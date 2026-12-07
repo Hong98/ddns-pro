@@ -3,6 +3,8 @@
 
 version: 2
 
+project_name: ddns-pro
+
 before:
   hooks:
     # You may remove this if you don't use go modules.
@@ -80,9 +82,10 @@ changelog:
 
 dockers:
   - image_templates:
-      - "{{ .Env.DOCKER_USERNAME }}/ddns-go:{{ .Tag }}-amd64"
+      - "{{ tolower .Env.DOCKER_USERNAME }}/ddns-pro:{{ .Tag }}-amd64"
       - "ghcr.io/{{ tolower .Env.GITHUB_REPOSITORY }}:{{ .Tag }}-amd64"
     use: buildx
+    dockerfile: Dockerfile.release
     extra_files:
       - zoneinfo
     build_flag_templates:
@@ -93,9 +96,10 @@ dockers:
       - "--label=org.opencontainers.image.version={{.Version}}"
 
   - image_templates:
-      - "{{ .Env.DOCKER_USERNAME }}/ddns-go:{{ .Tag }}-arm64"
+      - "{{ tolower .Env.DOCKER_USERNAME }}/ddns-pro:{{ .Tag }}-arm64"
       - "ghcr.io/{{ tolower .Env.GITHUB_REPOSITORY }}:{{ .Tag }}-arm64"
     use: buildx
+    dockerfile: Dockerfile.release
     extra_files:
       - zoneinfo
     build_flag_templates:
@@ -107,9 +111,10 @@ dockers:
     goarch: arm64
 
   - image_templates:
-      - "{{ .Env.DOCKER_USERNAME }}/ddns-go:{{ .Tag }}-armv7"
+      - "{{ tolower .Env.DOCKER_USERNAME }}/ddns-pro:{{ .Tag }}-armv7"
       - "ghcr.io/{{ tolower .Env.GITHUB_REPOSITORY }}:{{ .Tag }}-armv7"
     use: buildx
+    dockerfile: Dockerfile.release
     extra_files:
       - zoneinfo
     build_flag_templates:
@@ -122,9 +127,10 @@ dockers:
     goarm: 7
 
   - image_templates:
-      - "{{ .Env.DOCKER_USERNAME }}/ddns-go:{{ .Tag }}-riscv64"
+      - "{{ tolower .Env.DOCKER_USERNAME }}/ddns-pro:{{ .Tag }}-riscv64"
       - "ghcr.io/{{ tolower .Env.GITHUB_REPOSITORY }}:{{ .Tag }}-riscv64"
     use: buildx
+    dockerfile: Dockerfile.release
     extra_files:
       - zoneinfo
     build_flag_templates:
@@ -136,19 +142,19 @@ dockers:
     goarch: riscv64
 
 docker_manifests:
-  - name_template: "{{ .Env.DOCKER_USERNAME }}/ddns-go:{{ .Tag }}"
+  - name_template: "{{ tolower .Env.DOCKER_USERNAME }}/ddns-pro:{{ .Tag }}"
     image_templates:
-      - "{{ .Env.DOCKER_USERNAME }}/ddns-go:{{ .Tag }}-amd64"
-      - "{{ .Env.DOCKER_USERNAME }}/ddns-go:{{ .Tag }}-arm64"
-      - "{{ .Env.DOCKER_USERNAME }}/ddns-go:{{ .Tag }}-armv7"
-      - "{{ .Env.DOCKER_USERNAME }}/ddns-go:{{ .Tag }}-riscv64"
+      - "{{ tolower .Env.DOCKER_USERNAME }}/ddns-pro:{{ .Tag }}-amd64"
+      - "{{ tolower .Env.DOCKER_USERNAME }}/ddns-pro:{{ .Tag }}-arm64"
+      - "{{ tolower .Env.DOCKER_USERNAME }}/ddns-pro:{{ .Tag }}-armv7"
+      - "{{ tolower .Env.DOCKER_USERNAME }}/ddns-pro:{{ .Tag }}-riscv64"
 
-  - name_template: "{{ .Env.DOCKER_USERNAME }}/ddns-go:latest"
+  - name_template: "{{ tolower .Env.DOCKER_USERNAME }}/ddns-pro:latest"
     image_templates:
-      - "{{ .Env.DOCKER_USERNAME }}/ddns-go:{{ .Tag }}-amd64"
-      - "{{ .Env.DOCKER_USERNAME }}/ddns-go:{{ .Tag }}-arm64"
-      - "{{ .Env.DOCKER_USERNAME }}/ddns-go:{{ .Tag }}-armv7"
-      - "{{ .Env.DOCKER_USERNAME }}/ddns-go:{{ .Tag }}-riscv64"
+      - "{{ tolower .Env.DOCKER_USERNAME }}/ddns-pro:{{ .Tag }}-amd64"
+      - "{{ tolower .Env.DOCKER_USERNAME }}/ddns-pro:{{ .Tag }}-arm64"
+      - "{{ tolower .Env.DOCKER_USERNAME }}/ddns-pro:{{ .Tag }}-armv7"
+      - "{{ tolower .Env.DOCKER_USERNAME }}/ddns-pro:{{ .Tag }}-riscv64"
 
   - name_template: "ghcr.io/{{ tolower .Env.GITHUB_REPOSITORY }}:{{ .Tag }}"
     image_templates:

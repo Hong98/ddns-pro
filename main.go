@@ -15,21 +15,21 @@ import (
 	"strconv"
 	"time"
 
-	"github.com/jeessy2/ddns-go/v6/config"
-	"github.com/jeessy2/ddns-go/v6/dns"
-	"github.com/jeessy2/ddns-go/v6/util"
-	"github.com/jeessy2/ddns-go/v6/util/osutil"
-	"github.com/jeessy2/ddns-go/v6/util/update"
-	"github.com/jeessy2/ddns-go/v6/web"
+	"github.com/Hong98/ddns-pro/config"
+	"github.com/Hong98/ddns-pro/dns"
+	"github.com/Hong98/ddns-pro/util"
+	"github.com/Hong98/ddns-pro/util/osutil"
+	"github.com/Hong98/ddns-pro/util/update"
+	"github.com/Hong98/ddns-pro/web"
 	"github.com/kardianos/service"
 )
 
-// ddns-go 版本
-// ddns-go version
-var versionFlag = flag.Bool("v", false, "ddns-go version")
+// ddns-pro 版本
+// ddns-pro version
+var versionFlag = flag.Bool("v", false, "ddns-pro version")
 
-// 更新 ddns-go
-var updateFlag = flag.Bool("u", false, "Upgrade ddns-go to the latest version")
+// 更新 ddns-pro
+var updateFlag = flag.Bool("u", false, "Upgrade ddns-pro to the latest version")
 
 // 监听地址
 var listen = flag.String("l", ":9876", "Listen address")
@@ -81,7 +81,7 @@ func main() {
 		return
 	}
 
-	if *daemonize && os.Getenv("DDNS_GO_DAEMON") != "1" {
+	if *daemonize && os.Getenv("DDNS_PRO_DAEMON") != "1" {
 		if err := runAsDaemon(); err != nil {
 			log.Fatalf("Daemonize failed: %v", err)
 		}
@@ -130,7 +130,7 @@ func main() {
 	case "restart":
 		restartService()
 	default:
-		if util.IsRunInDocker() || os.Getenv("DDNS_GO_DAEMON") == "1" {
+		if util.IsRunInDocker() || os.Getenv("DDNS_PRO_DAEMON") == "1" {
 			run()
 		} else {
 			s := getService()
@@ -142,9 +142,9 @@ func main() {
 				// 非服务方式运行
 				switch s.Platform() {
 				case "windows-service":
-					util.Log("可使用 .\\ddns-go.exe -s install 安装服务运行")
+					util.Log("可使用 .\\ddns-pro.exe -s install 安装服务运行")
 				default:
-					util.Log("可使用 sudo ./ddns-go -s install 安装服务运行")
+					util.Log("可使用 sudo ./ddns-pro -s install 安装服务运行")
 				}
 				run()
 			}
@@ -279,8 +279,8 @@ func getService() service.Service {
 	}
 
 	svcConfig := &service.Config{
-		Name:         "ddns-go",
-		DisplayName:  "ddns-go",
+		Name:         "ddns-pro",
+		DisplayName:  "ddns-pro",
 		Description:  "Simple and easy to use DDNS. Automatically update domain name resolution to public IP (Support Aliyun, Tencent Cloud, Dnspod, Cloudflare, Callback, Huawei Cloud, Baidu Cloud, Porkbun, GoDaddy...)",
 		Arguments:    []string{"-l", *listen, "-f", strconv.Itoa(*every), "-cacheTimes", strconv.Itoa(*ipCacheTimes), "-c", *configFilePath},
 		Dependencies: depends,
@@ -312,14 +312,14 @@ func uninstallService() {
 	s := getService()
 	s.Stop()
 	if service.ChosenSystem().String() == "unix-systemv" {
-		if _, err := exec.Command("/etc/init.d/ddns-go", "stop").Output(); err != nil {
+		if _, err := exec.Command("/etc/init.d/ddns-pro", "stop").Output(); err != nil {
 			log.Println(err)
 		}
 	}
 	if err := s.Uninstall(); err == nil {
-		util.Log("ddns-go 服务卸载成功")
+		util.Log("ddns-pro 服务卸载成功")
 	} else {
-		util.Log("ddns-go 服务卸载失败, 异常信息: %s", err)
+		util.Log("ddns-pro 服务卸载失败, 异常信息: %s", err)
 	}
 }
 
@@ -332,22 +332,22 @@ func installService() {
 		// 服务未知，创建服务
 		if err = s.Install(); err == nil {
 			s.Start()
-			util.Log("安装 ddns-go 服务成功! 请打开浏览器并进行配置")
+			util.Log("安装 ddns-pro 服务成功! 请打开浏览器并进行配置")
 			if service.ChosenSystem().String() == "unix-systemv" {
-				if _, err := exec.Command("/etc/init.d/ddns-go", "enable").Output(); err != nil {
+				if _, err := exec.Command("/etc/init.d/ddns-pro", "enable").Output(); err != nil {
 					log.Println(err)
 				}
-				if _, err := exec.Command("/etc/init.d/ddns-go", "start").Output(); err != nil {
+				if _, err := exec.Command("/etc/init.d/ddns-pro", "start").Output(); err != nil {
 					log.Println(err)
 				}
 			}
 			return
 		}
-		util.Log("安装 ddns-go 服务失败, 异常信息: %s", err)
+		util.Log("安装 ddns-pro 服务失败, 异常信息: %s", err)
 	}
 
 	if status != service.StatusUnknown {
-		util.Log("ddns-go 服务已安装, 无需再次安装")
+		util.Log("ddns-pro 服务已安装, 无需再次安装")
 	}
 }
 
@@ -358,22 +358,22 @@ func restartService() {
 	if err == nil {
 		if status == service.StatusRunning {
 			if err = s.Restart(); err == nil {
-				util.Log("重启 ddns-go 服务成功")
+				util.Log("重启 ddns-pro 服务成功")
 			}
 		} else if status == service.StatusStopped {
 			if err = s.Start(); err == nil {
-				util.Log("启动 ddns-go 服务成功")
+				util.Log("启动 ddns-pro 服务成功")
 			}
 		}
 	} else {
-		util.Log("ddns-go 服务未安装, 请先安装服务")
+		util.Log("ddns-pro 服务未安装, 请先安装服务")
 	}
 }
 
 const sysvScript = `#!/bin/sh /etc/rc.common
 DESCRIPTION="{{.Description}}"
 cmd="{{.Path}}{{range .Arguments}} {{.|cmd}}{{end}}"
-name="ddns-go"
+name="ddns-pro"
 pid_file="/var/run/$name.pid"
 stdout_log="/var/log/$name.log"
 stderr_log="/var/log/$name.err"

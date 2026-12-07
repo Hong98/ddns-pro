@@ -5,9 +5,9 @@ import (
 	"net/http"
 	"strings"
 
-	"github.com/jeessy2/ddns-go/v6/config"
-	"github.com/jeessy2/ddns-go/v6/dns"
-	"github.com/jeessy2/ddns-go/v6/util"
+	"github.com/Hong98/ddns-pro/config"
+	"github.com/Hong98/ddns-pro/dns"
+	"github.com/Hong98/ddns-pro/util"
 )
 
 // Save 保存
@@ -85,6 +85,12 @@ func checkAndSave(request *http.Request) string {
 		dnsConf.DNS.ID = strings.TrimSpace(v.DnsID)
 		dnsConf.DNS.Secret = strings.TrimSpace(v.DnsSecret)
 		dnsConf.DNS.ExtParam = strings.TrimSpace(v.DnsExtParam)
+		if dnsConf.DNS.Name == "cloudflare" {
+			proxied := strings.ToLower(strings.TrimSpace(v.DnsProxied))
+			if proxied == "true" || proxied == "false" {
+				dnsConf.DNS.Proxied = proxied
+			}
+		}
 
 		if v.Ipv4Domains == "" && v.Ipv6Domains == "" {
 			util.Log("第 %s 个配置未填写域名", util.Ordinal(k+1, conf.Lang))

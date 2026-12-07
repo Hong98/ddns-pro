@@ -53,7 +53,8 @@ function startPress() {
     showMessage({
       content: i18n({
         "en": "Theme has been restored to auto mode",
-        "zh-cn": "主题已恢复自动跟随系统"
+        "zh-cn": "主题已恢复自动跟随系统",
+        "vi": "Đã khôi phục chế độ giao diện tự động theo hệ thống"
       }),
       type: "success",
       duration: 2000

@@ -1,275 +1,499 @@
 const I18N_MAP = {
   'Logs': {
     'en': 'Logs',
-    'zh-cn': '日志'
+    'zh-cn': '日志',
+    'vi': 'Nhật ký'
   },
   'Save': {
     'en': 'Save',
-    'zh-cn': '保存'
+    'zh-cn': '保存',
+    'vi': 'Lưu cấu hình'
   },
   'Config:': {
     'en': 'Config:',
-    'zh-cn': '配置切换:'
+    'zh-cn': '配置切换:',
+    'vi': 'Cấu hình:'
   },
   'Add': {
     'en': 'Add',
-    'zh-cn': '添加'
+    'zh-cn': '添加',
+    'vi': 'Thêm'
   },
   'Rename': {
     'en': 'Rename',
-    'zh-cn': '重命名'
+    'zh-cn': '重命名',
+    'vi': 'Đổi tên'
   },
   'RenameHelp': {
     'en': 'Enter a new name:',
-    'zh-cn': '输入新名称：'
+    'zh-cn': '输入新名称：',
+    'vi': 'Nhập tên cấu hình mới:'
   },
   'Delete': {
     'en': 'Delete',
-    'zh-cn': '删除'
+    'zh-cn': '删除',
+    'vi': 'Xóa'
+  },
+  'Deleted': {
+    'en': 'Deleted',
+    'zh-cn': '已删除',
+    'vi': 'Đã xóa'
   },
   'DNS Provider': {
     'en': 'DNS Provider',
-    'zh-cn': 'DNS服务商'
+    'zh-cn': 'DNS服务商',
+    'vi': 'Nhà cung cấp DNS'
   },
   'Create AccessKey': {
     'en': 'Create AccessKey',
-    'zh-cn': '创建 AccessKey'
+    'zh-cn': '创建 AccessKey',
+    'vi': 'Tạo AccessKey'
   },
   'Auto': {
     'en': 'Auto',
-    'zh-cn': '自动'
+    'zh-cn': '自动',
+    'vi': 'Tự động'
   },
   '1s': {
     'en': '1s',
-    'zh-cn': '1秒'
+    'zh-cn': '1秒',
+    'vi': '1 giây'
   },
   '5s': {
     'en': '5s',
-    'zh-cn': '5秒'
+    'zh-cn': '5秒',
+    'vi': '5 giây'
   },
   '10s': {
     'en': '10s',
-    'zh-cn': '10秒'
+    'zh-cn': '10秒',
+    'vi': '10 giây'
   },
   '1m': {
     'en': '1m',
-    'zh-cn': '1分钟'
+    'zh-cn': '1分钟',
+    'vi': '1 phút'
   },
   '2m': {
     'en': '2m',
-    'zh-cn': '2分钟'
+    'zh-cn': '2分钟',
+    'vi': '2 phút'
   },
   '10m': {
     'en': '10m',
-    'zh-cn': '10分钟'
+    'zh-cn': '10分钟',
+    'vi': '10 phút'
   },
   '30m': {
     'en': '30m',
-    'zh-cn': '30分钟'
+    'zh-cn': '30分钟',
+    'vi': '30 phút'
   },
   '1h': {
     'en': '1h',
-    'zh-cn': '1小时'
+    'zh-cn': '1小时',
+    'vi': '1 giờ'
   },
   'ttlHelp': {
     'en': 'You can modify it if the account supports a smaller TTL. The TTL will only be updated when the IP changes',
-    'zh-cn': '如账号支持更小的 TTL, 可修改。IP 有变化时才会更新TTL'
+    'zh-cn': '如账号支持更小的 TTL, 可修改。IP 有变化时才会更新TTL',
+    'vi': 'Có thể điều chỉnh nếu tài khoản hỗ trợ TTL thấp hơn. Giá trị TTL chỉ được cập nhật khi địa chỉ IP thay đổi'
   },
   'Enabled': {
     'en': 'Enabled',
-    'zh-cn': '是否启用'
+    'zh-cn': '是否启用',
+    'vi': 'Kích hoạt'
   },
   'Get IP method': {
     'en': 'Get IP method',
-    'zh-cn': '获取 IP 方式'
+    'zh-cn': '获取 IP 方式',
+    'vi': 'Phương thức lấy IP'
   },
   'By api': {
     'en': 'By api',
-    'zh-cn': '通过接口获取'
+    'zh-cn': '通过接口获取',
+    'vi': 'Qua API'
   },
   'By network card': {
     'en': 'By network card',
-    'zh-cn': '通过网卡获取'
+    'zh-cn': '通过网卡获取',
+    'vi': 'Qua card mạng'
   },
   'By command': {
     'en': 'By command',
-    'zh-cn': '通过命令获取'
+    'zh-cn': '通过命令获取',
+    'vi': 'Qua lệnh hệ thống'
+  },
+  'Domains': {
+    'en': 'Domains',
+    'zh-cn': '域名',
+    'vi': 'Tên miền'
   },
   'Expand': {
     'en': 'Expand',
-    'zh-cn': '展开'
+    'zh-cn': '展开',
+    'vi': 'Mở rộng'
   },
   'Collapse': {
     'en': 'Collapse',
-    'zh-cn': '收起'
+    'zh-cn': '收起',
+    'vi': 'Thu gọn'
   },
   'domainsHelp': {
     'en': `
-      Enter one domain per line.
-      If the domain is unregistrable, manually separate it into a subdomain and a root domain by using a colon. e.g. <code>www:domain.example.com</code><br />
-
-      Support for <a target="blank" href="https://github.com/jeessy2/ddns-go/wiki/传递自定义参数">custom parameters</a> (Simplified Chinese)
+      Enter standard domains or subdomains directly (e.g. <code>example.com</code>, <code>sub.example.com</code>).
+      Colon format (<code>sub:domain.local</code>) is only needed for unregistrable private suffixes.<br />
+      Support for <a target="blank" href="https://github.com/Hong98/ddns-pro">custom parameters</a>
     `,
     'zh-cn': `
-      每行一个域名。
-      如果域名不可注册，请使用冒号手动将其分为子域名和根域名。如 <code>www:domain.example.com</code><br />
-      支持<a target="blank" href="https://github.com/jeessy2/ddns-go/wiki/传递自定义参数">自定义参数</a>
+      每行一个域名，支持直接填写标准域名或子域名（如 <code>example.com</code>、<code>sub.example.com</code>）。
+      仅当域名后缀无法识别时才需使用冒号分隔，如 <code>www:domain.example.com</code><br />
+      支持<a target="blank" href="https://github.com/Hong98/ddns-pro">自定义参数</a>
+    `,
+    'vi': `
+      Nhập trực tiếp tên miền gốc hoặc tên miền phụ (ví dụ: <code>example.com</code>, <code>sub.example.com</code>).
+      Định dạng dấu hai chấm (<code>sub:domain.local</code>) chỉ cần thiết cho tên miền nội bộ không thuộc hậu tố công khai.<br />
+      Hỗ trợ <a target="blank" href="https://github.com/Hong98/ddns-pro">tham số tùy chỉnh</a>
     `
   },
   'Regular exp.': {
     'en': 'Regular exp.',
-    'zh-cn': '匹配正则表达式'
+    'zh-cn': '匹配正则表达式',
+    'vi': 'Biểu thức chính quy'
   },
   'regHelp': {
     'en': 'You can use @1 to specify the first IPv6 address, @2 to specify the second IPv6 address... You can also use regular expressions to match the specified IPv6 address, leave it blank to disable it',
-    'zh-cn': '可使用 @1 指定第一个IPv6地址, @2 指定第二个IPv6地址... 也可使用正则表达式匹配指定的IPv6地址, 留空则不启用'
+    'zh-cn': '可使用 @1 指定第一个IPv6地址, @2 指定第二个IPv6地址... 也可使用正则表达式匹配指定的IPv6地址, 留空则不启用',
+    'vi': 'Có thể dùng @1 để chọn địa chỉ IPv6 thứ nhất, @2 cho địa chỉ thứ hai... hoặc dùng biểu thức chính quy (Regex) để lọc địa chỉ IPv6; bỏ trống nếu không sử dụng'
   },
   'Others': {
     'en': 'Others',
-    'zh-cn': '其他'
+    'zh-cn': '其他',
+    'vi': 'Thiết lập khác'
   },
   'Deny from WAN': {
     'en': 'Deny from WAN',
-    'zh-cn': '禁止公网访问'
+    'zh-cn': '禁止公网访问',
+    'vi': 'Chặn truy cập WAN'
   },
   'NotAllowWanAccessHelp': {
     'en': 'Enable to deny access from the public network',
-    'zh-cn': '启用后禁止从公网访问此页面'
+    'zh-cn': '启用后禁止从公网访问此页面',
+    'vi': 'Khi bật, hệ thống chặn truy cập trang quản trị từ mạng công cộng (Internet)'
   },
   'Username': {
     'en': 'Username',
-    'zh-cn': '用户名'
+    'zh-cn': '用户名',
+    'vi': 'Tên đăng nhập'
   },
   'accountHelp': {
     'en': 'Username/Password is required',
-    'zh-cn': '必须输入用户名/密码'
+    'zh-cn': '必须输入用户名/密码',
+    'vi': 'Bắt buộc thiết lập tên đăng nhập và mật khẩu'
   },
   'passwordHelp': {
     'en': 'If you need to change the password, please enter it here',
-    'zh-cn': '如需修改密码，请在此处输入新密码'
+    'zh-cn': '如需修改密码，请在此处输入新密码',
+    'vi': 'Chỉ nhập vào đây khi cần thay đổi mật khẩu mới'
   },
   'Password': {
     'en': 'Password',
-    'zh-cn': '密码'
+    'zh-cn': '密码',
+    'vi': 'Mật khẩu'
   },
   'WebhookURLHelp': {
     'en': `
       <a
         target="blank"
-        href="https://github.com/jeessy2/ddns-go/blob/master/README_EN.md#webhook"
+        href="https://github.com/Hong98/ddns-pro/blob/main/README_EN.md#webhook"
       >Click to get more info</a
       ><br />
       Support variables #{ipv4Addr}, #{ipv4Result},
       #{ipv4Domains}, #{ipv6Addr}, #{ipv6Result}, #{ipv6Domains}, #{timestamp}
     `,
     'zh-cn': `
-      <a target="blank" href="https://github.com/jeessy2/ddns-go#webhook">点击参考官方 Webhook 说明</a>
+      <a target="blank" href="https://github.com/Hong98/ddns-pro#webhook">点击参考 Webhook 说明</a>
       <br />
       支持的变量 #{ipv4Addr}, #{ipv4Result}, #{ipv4Domains}, #{ipv6Addr}, #{ipv6Result}, #{ipv6Domains}, #{timestamp}
+    `,
+    'vi': `
+      <a
+        target="blank"
+        href="https://github.com/Hong98/ddns-pro#webhook"
+      >Xem tài liệu hướng dẫn Webhook</a
+      ><br />
+      Biến hỗ trợ: #{ipv4Addr}, #{ipv4Result},
+      #{ipv4Domains}, #{ipv6Addr}, #{ipv6Result}, #{ipv6Domains}, #{timestamp}
     `
   },
   'WebhookRequestBodyHelp': {
     'en': 'If RequestBody is empty, it is a GET request, otherwise it is a POST request. Supported variables are the same as above',
-    'zh-cn': '如果 RequestBody 为空, 则为 GET 请求, 否则为 POST 请求。支持的变量同上'
+    'zh-cn': '如果 RequestBody 为空, 则为 GET 请求, 否则为 POST 请求。支持的变量同上',
+    'vi': 'Nếu RequestBody trống sẽ gửi yêu cầu GET, ngược lại gửi POST. Hỗ trợ các biến tương tự như trên'
   },
   'WebhookHeadersHelp': {
     'en': 'One header per line, such as: Authorization: Bearer API_KEY',
-    'zh-cn': '一行一个Header, 如: Authorization: Bearer API_KEY'
+    'zh-cn': '一行一个Header, 如: Authorization: Bearer API_KEY',
+    'vi': 'Mỗi dòng một Header, ví dụ: Authorization: Bearer API_KEY'
   },
   'Try it': {
     'en': 'Try it',
-    'zh-cn': '模拟测试Webhook'
+    'zh-cn': '模拟测试Webhook',
+    'vi': 'Kiểm tra Webhook'
   },
   'Clear': {
     'en': 'Clear',
-    'zh-cn': '清空'
+    'zh-cn': '清空',
+    'vi': 'Xóa nhật ký'
   },
   'OK': {
     'en': 'OK',
-    'zh-cn': '确定'
+    'zh-cn': '确定',
+    'vi': 'Đóng'
   },
   'languageSelectTooltip': {
     'en': 'Select language',
-    'zh-cn': '选择语言'
+    'zh-cn': '选择语言',
+    'vi': 'Chọn ngôn ngữ'
   },
   "Ipv4UrlHelp": {
     'en': "https://api.ipify.org, https://ddns.oray.com/checkip, https://ip.3322.net, https://v4.yinghualuo.cn/bejson, https://myip.ipip.net",
-    'zh-cn': "https://ddns.oray.com/checkip, https://ip.3322.net, https://v4.yinghualuo.cn/bejson, https://myip.ipip.net"
+    'zh-cn': "https://ddns.oray.com/checkip, https://ip.3322.net, https://v4.yinghualuo.cn/bejson, https://myip.ipip.net",
+    'vi': "https://api.ipify.org, https://ipv4.icanhazip.com, https://checkip.amazonaws.com, https://ifconfig.me/ip"
   },
   "Ipv6UrlHelp": {
     'en': "https://speed.neu6.edu.cn/getIP.php, https://v6.ident.me, https://6.ipw.cn, https://v6.yinghualuo.cn/bejson",
-    'zh-cn': "https://speed.neu6.edu.cn/getIP.php, https://v6.ident.me, https://6.ipw.cn, https://v6.yinghualuo.cn/bejson"
+    'zh-cn': "https://speed.neu6.edu.cn/getIP.php, https://v6.ident.me, https://6.ipw.cn, https://v6.yinghualuo.cn/bejson",
+    'vi': "https://api64.ipify.org, https://ipv6.icanhazip.com, https://v6.ident.me"
   },
   "Ipv4NetInterfaceHelp": {
     'en': "Get IPv4 address through network card",
-    'zh-cn': "通过网卡获取IPv4"
+    'zh-cn': "通过网卡获取IPv4",
+    'vi': "Lấy địa chỉ IPv4 trực tiếp từ card mạng"
   },
   "Ipv6NetInterfaceHelp": {
     'en': "If you do not specify a matching regular expression, the first IPv6 address will be used by default",
-    'zh-cn': "如不指定匹配正则表达式，将默认使用第一个 IPv6 地址"
+    'zh-cn': "如不指定匹配正则表达式，将默认使用第一个 IPv6 地址",
+    'vi': "Nếu không chỉ định biểu thức chính quy, hệ thống tự động chọn địa chỉ IPv6 đầu tiên"
   },
   "Ipv4CmdHelp": {
     'en': "Get IPv4 through command, only use the first matching IPv4 address of standard output(stdout). Such as: ip -4 addr show eth1",
-    'zh-cn': `
-      通过命令获取IPv4, 仅使用标准输出(stdout)的第一个匹配的 IPv4 地址。如: ip -4 addr show eth1
-      <a target="blank" href="https://github.com/jeessy2/ddns-go/wiki/通过命令获取IP参考">点击参考更多</a>
-    `
+    'zh-cn': "通过命令获取IPv4, 仅使用标准输出(stdout)的第一个匹配的 IPv4 地址。如: ip -4 addr show eth1",
+    'vi': "Lấy IPv4 thông qua lệnh hệ thống, chỉ sử dụng địa chỉ IPv4 hợp lệ đầu tiên từ đầu ra chuẩn (stdout). Ví dụ: ip -4 addr show eth1"
   },
   "Ipv6CmdHelp": {
     'en': "Get IPv6 through command, only use the first matching IPv6 address of standard output(stdout). Such as: ip -6 addr show eth1",
-    'zh-cn': `
-      通过命令获取IPv6, 仅使用标准输出(stdout)的第一个匹配的 IPv6 地址。如: ip -6 addr show eth1
-      <a target="blank" href="https://github.com/jeessy2/ddns-go/wiki/通过命令获取IP参考">点击参考更多</a>
-    `
+    'zh-cn': "通过命令获取IPv6, 仅使用标准输出(stdout)的第一个匹配的 IPv6 地址。如: ip -6 addr show eth1",
+    'vi': "Lấy IPv6 thông qua lệnh hệ thống, chỉ sử dụng địa chỉ IPv6 hợp lệ đầu tiên từ đầu ra chuẩn (stdout). Ví dụ: ip -6 addr show eth1"
   },
   "NetInterfaceEmptyHelp": {
     'en': '<span style="color: red">No available network card found</span>',
-    'zh-cn': '<span style="color: red">没有找到可用的网卡</span>'
+    'zh-cn': '<span style="color: red">没有找到可用的网卡</span>',
+    'vi': '<span style="color: red">Không tìm thấy card mạng khả dụng</span>'
   },
   "Http Interface": {
     'en': 'Http Interface',
-    'zh-cn': 'HTTP 请求网卡'
+    'zh-cn': 'HTTP 请求网卡',
+    'vi': 'Card mạng HTTP'
   },
   "Default": {
     'en': 'Default',
-    'zh-cn': '默认'
+    'zh-cn': '默认',
+    'vi': 'Mặc định'
   },
   "HttpInterfaceHelp": {
     'en': 'Bind HTTP requests to a specific network interface (similar to curl --interface). Leave empty to use the default.',
-    'zh-cn': '发送 HTTP 请求时绑定指定网卡（类似 curl --interface）。留空则使用默认网卡。'
+    'zh-cn': '发送 HTTP 请求时绑定指定网卡（类似 curl --interface）。留空则使用默认网卡。',
+    'vi': 'Gắn kết các yêu cầu HTTP vào một card mạng cụ thể (tương tự tham số curl --interface). Chọn mặc định nếu không chỉ định.'
   },
   "Login": {
     'en': 'Login',
-    'zh-cn': '登录'
+    'zh-cn': '登录',
+    'vi': 'Đăng nhập'
   },
   "LoginInit": {
     'en': 'Login and configure as an administrator account',
-    'zh-cn': '登录并配置为管理员账号'
+    'zh-cn': '登录并配置为管理员账号',
+    'vi': 'Đăng nhập và khởi tạo tài khoản quản trị'
   },
   "Logout": {
     'en': 'Logout',
-    'zh-cn': '注销'
+    'zh-cn': '注销',
+    'vi': 'Đăng xuất'
   },
   "webhookTestTooltip": {
     'en': 'Send a fake data to the Webhook URL immediately to test if the Webhook is working properly',
-    'zh-cn': '立即发送一条假数据到Webhook URL，用于测试Webhook是否正常工作'
+    'zh-cn': '立即发送一条假数据到Webhook URL，用于测试Webhook是否正常工作',
+    'vi': 'Gửi ngay dữ liệu mô phỏng tới URL Webhook để kiểm tra khả năng kết nối'
   },
   "themeTooltip": {
     'en': 'Click: Switch theme<br>Long press: Restore auto mode',
-    'zh-cn': '单击：切换明暗主题<br>长按：恢复自动跟随系统'
+    'zh-cn': '单击：切换明暗主题<br>长按：恢复自动跟随系统',
+    'vi': 'Nhấn: Chuyển giao diện sáng/tối<br>Nhấn giữ: Khôi phục tự động theo hệ thống'
   },
   "extParamHelp": {
     'en': 'Optional. If you are using a Vercel Team account, please fill in the Team ID',
-    'zh-cn': '可选项，如果您使用的是 Vercel 团队账户，请填写团队 ID'
+    'zh-cn': '可选项，如果您使用的是 Vercel 团队账户，请填写团队 ID',
+    'vi': 'Tùy chọn. Điền Team ID nếu sử dụng tài khoản Vercel Team'
+  },
+  "Proxied": {
+    'en': 'Proxy Status',
+    'zh-cn': '代理状态',
+    'vi': 'Trạng thái Proxy'
+  },
+  "proxiedDefault": {
+    'en': 'Default (Keep existing / Per-domain param)',
+    'zh-cn': '默认 (保持现有状态 / 按域名参数)',
+    'vi': 'Mặc định (Giữ nguyên / Theo từng tên miền)'
+  },
+  "proxiedTrue": {
+    'en': 'Enabled (Proxied)',
+    'zh-cn': '开启代理 (Proxied)',
+    'vi': 'Bật Proxy (Cloudflare CDN)'
+  },
+  "proxiedFalse": {
+    'en': 'Disabled (DNS Only)',
+    'zh-cn': '关闭代理 (仅 DNS 解析)',
+    'vi': 'Tắt Proxy (Chỉ phân giải DNS)'
+  },
+  "proxiedHelp": {
+    'en': 'Controls Cloudflare Proxy (Orange Cloud). Per-domain <code>?proxied=true</code> or <code>?proxied=false</code> overrides this setting; when Proxied is enabled, Cloudflare forces TTL to Auto.',
+    'zh-cn': '控制 Cloudflare 代理状态（小黄云）。单个域名可附加 <code>?proxied=true</code> 或 <code>?proxied=false</code> 覆盖此设置；开启代理时 Cloudflare 会自动将 TTL 设为自动。',
+    'vi': 'Điều khiển chế độ Proxy của Cloudflare. Cấu hình riêng trên từng tên miền bên dưới sẽ ghi đè thiết lập chung này; khi bật Proxy, Cloudflare tự động đặt TTL về Tự động.'
+  },
+  "cfDomainProxyTitle": {
+    'en': 'Per-domain / subdomain Proxy',
+    'zh-cn': '按域名 / 子域名设置代理',
+    'vi': 'Tên miền & Proxy Cloudflare'
+  },
+  "domainListTitle": {
+    'en': 'Domains / Subdomains',
+    'zh-cn': '域名 / 子域名列表',
+    'vi': 'Danh sách tên miền & Tên miền phụ'
+  },
+  "cfSetAllDefault": {
+    'en': 'All Default',
+    'zh-cn': '全部默认',
+    'vi': 'Tất cả mặc định'
+  },
+  "cfSetAllProxied": {
+    'en': 'All Proxied',
+    'zh-cn': '全部代理',
+    'vi': 'Bật tất cả Proxy'
+  },
+  "cfSetAllDnsOnly": {
+    'en': 'All DNS Only',
+    'zh-cn': '全部仅DNS',
+    'vi': 'Chỉ DNS tất cả'
+  },
+  "cfDomainFollowGlobal": {
+    'en': 'Follow default',
+    'zh-cn': '跟随默认设置',
+    'vi': 'Theo mặc định'
+  },
+  "cfDomainProxiedOn": {
+    'en': 'Proxied (Orange)',
+    'zh-cn': '开启代理 (小黄云)',
+    'vi': 'Bật Proxy'
+  },
+  "cfDomainProxiedOff": {
+    'en': 'DNS Only (Gray)',
+    'zh-cn': '仅 DNS (灰云)',
+    'vi': 'Chỉ DNS'
+  },
+  "cfDomainAddPlaceholder": {
+    'en': 'Add domain or subdomain (e.g. sub.example.com)',
+    'zh-cn': '添加域名或子域名 (例如 sub.example.com)',
+    'vi': 'Nhập tên miền hoặc tên miền phụ (ví dụ: sub.example.com)'
+  },
+  "cfRawToggle": {
+    'en': 'Raw',
+    'zh-cn': '文本模式',
+    'vi': 'Văn bản thô'
+  },
+  "cfDomainAddBtn": {
+    'en': 'Add',
+    'zh-cn': '添加',
+    'vi': 'Thêm'
+  },
+  "cfDomainEmpty": {
+    'en': 'No domains yet. Enter above or add a domain/subdomain below.',
+    'zh-cn': '暂无域名，可在上方输入或在下方添加域名/子域名。',
+    'vi': 'Chưa có tên miền nào. Nhập tên miền hoặc tên miền phụ ở khung bên dưới để thêm.'
+  },
+  "cfDomainDeleteTitle": {
+    'en': 'Remove domain',
+    'zh-cn': '删除域名',
+    'vi': 'Xóa tên miền'
+  },
+  "navMenuLabel": {
+    'en': 'Navigation',
+    'zh-cn': '功能导航',
+    'vi': 'Danh mục'
+  },
+  "navProvider": {
+    'en': 'DNS Provider',
+    'zh-cn': 'DNS 服务商',
+    'vi': 'Nhà cung cấp DNS'
+  },
+  "navIpv4": {
+    'en': 'IPv4 Settings',
+    'zh-cn': 'IPv4 设置',
+    'vi': 'Cấu hình IPv4'
+  },
+  "navIpv6": {
+    'en': 'IPv6 Settings',
+    'zh-cn': 'IPv6 设置',
+    'vi': 'Cấu hình IPv6'
+  },
+  "navSystem": {
+    'en': 'System & Security',
+    'zh-cn': '系统与安全',
+    'vi': 'Hệ thống & Bảo mật'
+  },
+  "navWebhook": {
+    'en': 'Webhook',
+    'zh-cn': 'Webhook 通知',
+    'vi': 'Webhook'
+  },
+  "navLogs": {
+    'en': 'Activity Logs',
+    'zh-cn': '运行日志',
+    'vi': 'Nhật ký hoạt động'
+  },
+  "statusOn": {
+    'en': 'ON',
+    'zh-cn': '启用',
+    'vi': 'Bật'
+  },
+  "statusOff": {
+    'en': 'OFF',
+    'zh-cn': '关闭',
+    'vi': 'Tắt'
+  },
+  "openMenu": {
+    'en': 'Open navigation menu',
+    'zh-cn': '打开导航菜单',
+    'vi': 'Mở menu điều hướng'
+  },
+  "closeMenu": {
+    'en': 'Close navigation menu',
+    'zh-cn': '关闭导航菜单',
+    'vi': 'Đóng menu điều hướng'
+  },
+  "loginSubtitle": {
+    'en': 'Dynamic DNS Management Console',
+    'zh-cn': '动态域名解析控制台',
+    'vi': 'Bảng điều khiển quản lý DNS động'
   },
 };
 
 const getCurrentLang = () => {
-  const serverLang = window.__DDNS_GO_LANG__;
+  const serverLang = window.__DDNS_PRO_LANG__;
   if (serverLang) {
     return String(serverLang).replaceAll('_', '-').toLowerCase();
   }
-  return localStorage.getItem('lang') || (navigator.language || navigator.browserLanguage).replaceAll('_', '-').toLowerCase();
+  return localStorage.getItem('lang') || 'vi';
 };
 
 const getLocalLang = (langs) => {
@@ -285,7 +509,13 @@ const getLocalLang = (langs) => {
       return l;
     }
   }
-  return 'en';
+  if (langs.includes('vi')) {
+    return 'vi';
+  }
+  if (langs.includes('en')) {
+    return 'en';
+  }
+  return langs[0];
 }
 
 const i18n = (keyOrLangDict) => {

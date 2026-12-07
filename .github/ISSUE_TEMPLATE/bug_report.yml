@@ -1,5 +1,5 @@
 name: Bug
-description: Report a bug in ddns-go
+description: Report a bug in ddns-pro
 labels: ['bug']
 
 body:
@@ -43,7 +43,7 @@ body:
   - type: dropdown
     attributes:
       label: Operating System
-      description: The operating system you are running ddns-go on
+      description: The operating system you are running ddns-pro on
       options:
         - Linux
         - Windows
@@ -55,7 +55,7 @@ body:
   - type: dropdown
     attributes:
       label: Architecture
-      description: The architecture you are running ddns-go on
+      description: The architecture you are running ddns-pro on
       options:
         - i386
         - x86_64
@@ -73,14 +73,14 @@ body:
   - type: input
     attributes:
       label: Version
-      description: The version of ddns-go you are using
+      description: The version of ddns-pro you are using
       placeholder: v0.0.1
     validations:
       required: true
 
   - type: dropdown
     attributes:
-      label: How are you running ddns-go?
+      label: How are you running ddns-pro?
       options:
         - Docker
         - Service

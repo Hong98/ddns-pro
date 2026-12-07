@@ -83,3 +83,32 @@ func TestParseDomainArr(t *testing.T) {
 	}
 
 }
+
+func TestParseStandardSubdomainsWithProxied(t *testing.T) {
+	inputs := []string{
+		"example.com",
+		"sub.example.com",
+		"app.example.com?proxied=true",
+		"nas.home.example.com?proxied=false",
+	}
+	want := []Domain{
+		{DomainName: "example.com", SubDomain: ""},
+		{DomainName: "example.com", SubDomain: "sub"},
+		{DomainName: "example.com", SubDomain: "app", CustomParams: "proxied=true"},
+		{DomainName: "example.com", SubDomain: "nas.home", CustomParams: "proxied=false"},
+	}
+
+	got := checkParseDomains(inputs)
+	if len(got) != len(want) {
+		t.Fatalf("parsed count = %d, want %d", len(got), len(want))
+	}
+	for i := range want {
+		if got[i].DomainName != want[i].DomainName ||
+			got[i].SubDomain != want[i].SubDomain ||
+			got[i].CustomParams != want[i].CustomParams {
+			t.Errorf("case %d: got (%s, %s, %s), want (%s, %s, %s)",
+				i, got[i].DomainName, got[i].SubDomain, got[i].CustomParams,
+				want[i].DomainName, want[i].SubDomain, want[i].CustomParams)
+		}
+	}
+}

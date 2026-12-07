@@ -9,8 +9,8 @@ import (
 	"net/url"
 	"time"
 
-	"github.com/jeessy2/ddns-go/v6/config"
-	"github.com/jeessy2/ddns-go/v6/util"
+	"github.com/Hong98/ddns-pro/config"
+	"github.com/Hong98/ddns-pro/util"
 )
 
 //go:embed login.html
@@ -55,7 +55,7 @@ func Login(writer http.ResponseWriter, request *http.Request) {
 		Lang      string // 当前后端语言
 	}{
 		EmptyUser: conf.Username == "" && conf.Password == "",
-		Lang:      conf.Lang,
+		Lang:      util.NormalizeLang(conf.Lang),
 	})
 	if err != nil {
 		fmt.Println("Error happened..")
@@ -97,7 +97,7 @@ func LoginFunc(w http.ResponseWriter, r *http.Request) {
 	// 初始化用户名密码
 	if conf.Username == "" && conf.Password == "" {
 		if time.Since(startTime) > saveLimit {
-			returnError(w, util.LogStr("需在 %s 之前完成用户名密码设置,请重启ddns-go", startTime.Add(saveLimit).Format("2006-01-02 15:04:05")))
+			returnError(w, util.LogStr("需在 %s 之前完成用户名密码设置,请重启ddns-pro", startTime.Add(saveLimit).Format("2006-01-02 15:04:05")))
 			return
 		}
 

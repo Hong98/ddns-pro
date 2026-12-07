@@ -8,13 +8,13 @@ import (
 	"golang.org/x/text/message"
 )
 
-var logLang = language.English
+var logLang = language.Vietnamese
 var logPrinter = message.NewPrinter(logLang)
 
 func init() {
 
-	message.SetString(language.English, "可使用 .\\ddns-go.exe -s install 安装服务运行", "You can use '.\\ddns-go.exe -s install' to install service")
-	message.SetString(language.English, "可使用 sudo ./ddns-go -s install 安装服务运行", "You can use 'sudo ./ddns-go -s install' to install service")
+	message.SetString(language.English, "可使用 .\\ddns-pro.exe -s install 安装服务运行", "You can use '.\\ddns-pro.exe -s install' to install service")
+	message.SetString(language.English, "可使用 sudo ./ddns-pro -s install 安装服务运行", "You can use 'sudo ./ddns-pro -s install' to install service")
 	message.SetString(language.English, "监听 %s", "Listening on %s")
 	message.SetString(language.English, "配置文件已保存在: %s", "Config file has been saved to: %s")
 
@@ -92,14 +92,14 @@ func init() {
 
 	// main
 	message.SetString(language.English, "监听端口发生异常, 请检查端口是否被占用! %s", "Port listening failed, please check if the port is occupied! %s")
-	message.SetString(language.English, "ddns-go 服务卸载成功", "ddns-go service uninstalled successfully")
-	message.SetString(language.English, "ddns-go 服务卸载失败, 异常信息: %s", "ddns-go service uninstallation failed, Exception: %s")
-	message.SetString(language.English, "安装 ddns-go 服务成功! 请打开浏览器并进行配置", "Installed ddns-go service successfully! Please open the browser and configure it")
-	message.SetString(language.English, "安装 ddns-go 服务失败, 异常信息: %s", "Failed to install ddns-go service, Exception: %s")
-	message.SetString(language.English, "ddns-go 服务已安装, 无需再次安装", "ddns-go service has been installed, no need to install again")
-	message.SetString(language.English, "重启 ddns-go 服务成功", "Restarted ddns-go service successfully")
-	message.SetString(language.English, "启动 ddns-go 服务成功", "Started ddns-go service successfully")
-	message.SetString(language.English, "ddns-go 服务未安装, 请先安装服务", "ddns-go service is not installed, please install the service first")
+	message.SetString(language.English, "ddns-pro 服务卸载成功", "ddns-pro service uninstalled successfully")
+	message.SetString(language.English, "ddns-pro 服务卸载失败, 异常信息: %s", "ddns-pro service uninstallation failed, Exception: %s")
+	message.SetString(language.English, "安装 ddns-pro 服务成功! 请打开浏览器并进行配置", "Installed ddns-pro service successfully! Please open the browser and configure it")
+	message.SetString(language.English, "安装 ddns-pro 服务失败, 异常信息: %s", "Failed to install ddns-pro service, Exception: %s")
+	message.SetString(language.English, "ddns-pro 服务已安装, 无需再次安装", "ddns-pro service has been installed, no need to install again")
+	message.SetString(language.English, "重启 ddns-pro 服务成功", "Restarted ddns-pro service successfully")
+	message.SetString(language.English, "启动 ddns-pro 服务成功", "Started ddns-pro service successfully")
+	message.SetString(language.English, "ddns-pro 服务未安装, 请先安装服务", "ddns-pro service is not installed, please install the service first")
 
 	// webhook通知
 	message.SetString(language.English, "未改变", "unchanged")
@@ -113,14 +113,126 @@ func init() {
 	message.SetString(language.English, "%q 登录成功", "%q logged in successfully")
 	message.SetString(language.English, "用户名或密码错误", "Username or password is incorrect")
 	message.SetString(language.English, "登录失败次数过多，请稍后再试", "Too many login failures, please try again later")
-	message.SetString(language.English, "用户名 %s 的密码已重置成功! 请重启ddns-go", "The password of username %s has been reset successfully! Please restart ddns-go")
-	message.SetString(language.English, "需在 %s 之前完成用户名密码设置,请重启ddns-go", "Need to complete the username and password setting before %s, please restart ddns-go")
+	message.SetString(language.English, "用户名 %s 的密码已重置成功! 请重启ddns-pro", "The password of username %s has been reset successfully! Please restart ddns-pro")
+	message.SetString(language.English, "需在 %s 之前完成用户名密码设置,请重启ddns-pro", "Need to complete the username and password setting before %s, please restart ddns-pro")
 	message.SetString(language.English, "配置文件 %s 不存在, 可通过-c指定配置文件", "Config file %s does not exist, you can specify the configuration file through -c")
 
 	// 新增 DNS 提供商相关日志
 	message.SetString(language.English, "查询域名 %s 信息发生异常! %v", "Failed to query domain %s info! %v")
 	message.SetString(language.English, "在DNS服务商中未找到域名: %s", "Domain not found in DNS provider: %s")
 	message.SetString(language.English, "IP %s 没有变化，域名 %s", "IP %s has not changed, domain %s")
+	message.SetString(language.English, "登录成功", "Logged in successfully")
+
+	// Vietnamese translations
+	message.SetString(language.Vietnamese, "可使用 .\\ddns-pro.exe -s install 安装服务运行", "Có thể chạy '.\\ddns-pro.exe -s install' để cài đặt dịch vụ hệ thống")
+	message.SetString(language.Vietnamese, "可使用 sudo ./ddns-pro -s install 安装服务运行", "Có thể chạy 'sudo ./ddns-pro -s install' để cài đặt dịch vụ hệ thống")
+	message.SetString(language.Vietnamese, "监听 %s", "Đang lắng nghe tại %s")
+	message.SetString(language.Vietnamese, "配置文件已保存在: %s", "Tệp cấu hình đã được lưu tại: %s")
+
+	message.SetString(language.Vietnamese, "你的IP %s 没有变化, 域名 %s", "Địa chỉ IP %s không thay đổi, tên miền %s")
+	message.SetString(language.Vietnamese, "DNS 记录没有变化, 域名 %s", "Bản ghi DNS không thay đổi, tên miền %s")
+	message.SetString(language.Vietnamese, "Cloudflare 代理状态发生变化: %v -> %v! 域名 %s", "Trạng thái Proxy Cloudflare thay đổi: %v -> %v! Tên miền %s")
+	message.SetString(language.Vietnamese, "新增域名解析 %s 成功! IP: %s", "Thêm bản ghi DNS %s thành công! IP: %s")
+	message.SetString(language.Vietnamese, "新增域名解析 %s 失败! 异常信息: %s", "Thêm bản ghi DNS %s thất bại! Chi tiết: %s")
+
+	message.SetString(language.Vietnamese, "更新域名解析 %s 成功! IP: %s", "Cập nhật bản ghi DNS %s thành công! IP: %s")
+	message.SetString(language.Vietnamese, "更新域名解析 %s 失败! 异常信息: %s", "Cập nhật bản ghi DNS %s thất bại! Chi tiết: %s")
+
+	message.SetString(language.Vietnamese, "你的IPv4未变化, 未触发 %s 请求", "Địa chỉ IPv4 không thay đổi, không gửi yêu cầu %s")
+	message.SetString(language.Vietnamese, "你的IPv6未变化, 未触发 %s 请求", "Địa chỉ IPv6 không thay đổi, không gửi yêu cầu %s")
+	message.SetString(language.Vietnamese, "Namecheap 不支持更新 IPv6", "Namecheap không hỗ trợ cập nhật IPv6")
+
+	message.SetString(language.Vietnamese, "dynadot仅支持单域名配置, 多个域名请添加更多配置", "Dynadot chỉ hỗ trợ cấu hình đơn tên miền, vui lòng thêm cấu hình riêng cho các tên miền khác")
+
+	// http_util
+	message.SetString(language.Vietnamese, "异常信息: %s", "Lỗi hệ thống: %s")
+	message.SetString(language.Vietnamese, "查询域名信息发生异常! %s", "Truy vấn thông tin tên miền thất bại! %s")
+	message.SetString(language.Vietnamese, "返回内容: %s ,返回状态码: %d", "Nội dung phản hồi: %s, mã trạng thái HTTP: %d")
+	message.SetString(language.Vietnamese, "通过接口获取IPv4失败! 接口地址: %s", "Lấy IPv4 qua API thất bại! Địa chỉ API: %s")
+	message.SetString(language.Vietnamese, "通过接口获取IPv6失败! 接口地址: %s", "Lấy IPv6 qua API thất bại! Địa chỉ API: %s")
+	message.SetString(language.Vietnamese, "将不会触发Webhook, 仅在第 3 次失败时触发一次Webhook, 当前失败次数：%d", "Không kích hoạt Webhook, chỉ gửi cảnh báo 1 lần khi thất bại lần thứ 3. Số lần thất bại hiện tại: %d")
+	message.SetString(language.Vietnamese, "在DNS服务商中未找到根域名: %s", "Không tìm thấy tên miền gốc trên nhà cung cấp DNS: %s")
+
+	// webhook
+	message.SetString(language.Vietnamese, "Webhook配置中的URL不正确", "URL trong cấu hình Webhook không hợp lệ")
+	message.SetString(language.Vietnamese, "Webhook中的 RequestBody JSON 无效", "RequestBody JSON trong Webhook không hợp lệ")
+	message.SetString(language.Vietnamese, "Webhook调用成功! 返回数据：%s", "Gửi Webhook thành công! Phản hồi: %s")
+	message.SetString(language.Vietnamese, "Webhook调用失败! 异常信息：%s", "Gửi Webhook thất bại! Chi tiết: %s")
+	message.SetString(language.Vietnamese, "Webhook Header不正确: %s", "Webhook Header không hợp lệ: %s")
+	message.SetString(language.Vietnamese, "请输入Webhook的URL", "Vui lòng nhập URL của Webhook")
+
+	// callback
+	message.SetString(language.Vietnamese, "Callback的URL不正确", "URL của Callback không hợp lệ")
+	message.SetString(language.Vietnamese, "Callback调用成功, 域名: %s, IP: %s, 返回数据: %s", "Gửi Callback thành công, tên miền: %s, IP: %s, phản hồi: %s")
+	message.SetString(language.Vietnamese, "Callback调用失败, 异常信息: %s", "Gửi Callback thất bại, chi tiết: %s")
+
+	// save
+	message.SetString(language.Vietnamese, "必须输入用户名/密码", "Bắt buộc nhập tên đăng nhập và mật khẩu")
+	message.SetString(language.Vietnamese, "密码不安全！尝试使用更复杂的密码", "Mật khẩu chưa đủ mạnh, vui lòng sử dụng mật khẩu phức tạp hơn")
+	message.SetString(language.Vietnamese, "数据解析失败, 请刷新页面重试", "Phân tích dữ liệu thất bại, vui lòng tải lại trang và thử lại")
+	message.SetString(language.Vietnamese, "第 %s 个配置未填写域名", "Cấu hình thứ %s chưa nhập tên miền")
+
+	// config
+	message.SetString(language.Vietnamese, "从网卡获得IPv4失败", "Không thể lấy địa chỉ IPv4 từ card mạng")
+	message.SetString(language.Vietnamese, "从网卡中获得IPv4失败! 网卡名: %s", "Không thể lấy địa chỉ IPv4 từ card mạng! Tên card mạng: %s")
+	message.SetString(language.Vietnamese, "获取IPv4结果失败! 接口: %s ,返回值: %s", "Lấy kết quả IPv4 thất bại! Interface: %s, giá trị trả về: %s")
+	message.SetString(language.Vietnamese, "获取%s结果失败! 未能成功执行命令：%s, 错误：%q, 退出状态码：%s", "Lấy kết quả %s thất bại! Thực thi lệnh không thành công: %s, lỗi: %q, mã thoát: %s")
+	message.SetString(language.Vietnamese, "获取%s结果失败! 命令: %s, 标准输出: %q", "Lấy kết quả %s thất bại! Lệnh: %s, đầu ra chuẩn: %q")
+	message.SetString(language.Vietnamese, "从网卡获得IPv6失败", "Không thể lấy địa chỉ IPv6 từ card mạng")
+	message.SetString(language.Vietnamese, "从网卡中获得IPv6失败! 网卡名: %s", "Không thể lấy địa chỉ IPv6 từ card mạng! Tên card mạng: %s")
+	message.SetString(language.Vietnamese, "获取IPv6结果失败! 接口: %s ,返回值: %s", "Lấy kết quả IPv6 thất bại! Interface: %s, giá trị trả về: %s")
+	message.SetString(language.Vietnamese, "未找到第 %d 个IPv6地址! 将使用第一个IPv6地址", "Không tìm thấy địa chỉ IPv6 thứ %d, hệ thống sẽ sử dụng địa chỉ IPv6 đầu tiên")
+	message.SetString(language.Vietnamese, "IPv6匹配表达式 %s 不正确! 最小从1开始", "Biểu thức khớp IPv6 %s không hợp lệ, chỉ số tối thiểu bắt đầu từ 1")
+	message.SetString(language.Vietnamese, "IPv6将使用正则表达式 %s 进行匹配", "IPv6 sẽ sử dụng biểu thức chính quy %s để đối chiếu")
+	message.SetString(language.Vietnamese, "匹配成功! 匹配到地址: %s", "Đối chiếu thành công! Địa chỉ khớp: %s")
+	message.SetString(language.Vietnamese, "没有匹配到任何一个IPv6地址, 将使用第一个地址", "Không có địa chỉ IPv6 nào khớp biểu thức, hệ thống sẽ sử dụng địa chỉ đầu tiên")
+	message.SetString(language.Vietnamese, "未能获取IPv4地址, 将不会更新", "Không thể lấy địa chỉ IPv4, bỏ qua cập nhật")
+	message.SetString(language.Vietnamese, "未能获取IPv6地址, 将不会更新", "Không thể lấy địa chỉ IPv6, bỏ qua cập nhật")
+
+	// domains
+	message.SetString(language.Vietnamese, "域名: %s 不正确", "Tên miền không hợp lệ: %s")
+	message.SetString(language.Vietnamese, "域名: %s 解析失败", "Phân tích tên miền thất bại: %s")
+	message.SetString(language.Vietnamese, "域名 %s 解析未找到，且因添加了参数 %s=%s 导致无法创建。本次更新已被忽略", "Không tìm thấy bản ghi DNS cho tên miền %s và không thể tạo mới do có tham số %s=%s. Lần cập nhật này đã được bỏ qua")
+	message.SetString(language.Vietnamese, "IPv6未改变, 将等待 %d 次后与DNS服务商进行比对", "IPv6 không thay đổi, sẽ đối chiếu lại với nhà cung cấp DNS sau %d chu kỳ")
+	message.SetString(language.Vietnamese, "IPv4未改变, 将等待 %d 次后与DNS服务商进行比对", "IPv4 không thay đổi, sẽ đối chiếu lại với nhà cung cấp DNS sau %d chu kỳ")
+
+	message.SetString(language.Vietnamese, "本机DNS异常! 将默认使用 %s, 可参考文档通过 -dns 自定义 DNS 服务器", "DNS cục bộ gặp sự cố! Hệ thống sẽ dùng mặc định %s, có thể dùng tham số -dns để tùy chỉnh máy chủ DNS")
+	message.SetString(language.Vietnamese, "等待网络连接: %s", "Đang chờ kết nối mạng: %s")
+	message.SetString(language.Vietnamese, "%s 后重试...", "Thử lại sau %s...")
+	message.SetString(language.Vietnamese, "网络已连接", "Kết nối mạng đã sẵn sàng")
+
+	// main
+	message.SetString(language.Vietnamese, "监听端口发生异常, 请检查端口是否被占用! %s", "Khởi tạo cổng lắng nghe thất bại, vui lòng kiểm tra cổng đang bị chiếm dụng! %s")
+	message.SetString(language.Vietnamese, "ddns-pro 服务卸载成功", "Gỡ cài đặt dịch vụ ddns-pro thành công")
+	message.SetString(language.Vietnamese, "ddns-pro 服务卸载失败, 异常信息: %s", "Gỡ cài đặt dịch vụ ddns-pro thất bại, chi tiết: %s")
+	message.SetString(language.Vietnamese, "安装 ddns-pro 服务成功! 请打开浏览器并进行配置", "Cài đặt dịch vụ ddns-pro thành công! Vui lòng mở trình duyệt để thiết lập cấu hình")
+	message.SetString(language.Vietnamese, "安装 ddns-pro 服务失败, 异常信息: %s", "Cài đặt dịch vụ ddns-pro thất bại, chi tiết: %s")
+	message.SetString(language.Vietnamese, "ddns-pro 服务已安装, 无需再次安装", "Dịch vụ ddns-pro đã được cài đặt trước đó")
+	message.SetString(language.Vietnamese, "重启 ddns-pro 服务成功", "Khởi động lại dịch vụ ddns-pro thành công")
+	message.SetString(language.Vietnamese, "启动 ddns-pro 服务成功", "Khởi chạy dịch vụ ddns-pro thành công")
+	message.SetString(language.Vietnamese, "ddns-pro 服务未安装, 请先安装服务", "Dịch vụ ddns-pro chưa được cài đặt, vui lòng cài đặt dịch vụ trước")
+
+	// webhook通知
+	message.SetString(language.Vietnamese, "未改变", "không thay đổi")
+	message.SetString(language.Vietnamese, "失败", "thất bại")
+	message.SetString(language.Vietnamese, "成功", "thành công")
+
+	// Login
+	message.SetString(language.Vietnamese, "%q 配置文件为空, 超过3小时禁止从公网访问", "%q tệp cấu hình trống, quá 3 giờ không cho phép truy cập từ mạng công cộng")
+	message.SetString(language.Vietnamese, "%q 被禁止从公网访问", "%q bị chặn truy cập từ mạng công cộng")
+	message.SetString(language.Vietnamese, "%q 帐号密码不正确", "%q thông tin đăng nhập không chính xác")
+	message.SetString(language.Vietnamese, "%q 登录成功", "%q đăng nhập thành công")
+	message.SetString(language.Vietnamese, "登录成功", "Đăng nhập thành công")
+	message.SetString(language.Vietnamese, "用户名或密码错误", "Tên đăng nhập hoặc mật khẩu không chính xác")
+	message.SetString(language.Vietnamese, "登录失败次数过多，请稍后再试", "Đăng nhập sai quá nhiều lần, vui lòng thử lại sau")
+	message.SetString(language.Vietnamese, "用户名 %s 的密码已重置成功! 请重启ddns-pro", "Đã đặt lại mật khẩu cho tài khoản %s thành công! Vui lòng khởi động lại ddns-pro")
+	message.SetString(language.Vietnamese, "需在 %s 之前完成用户名密码设置,请重启ddns-pro", "Cần hoàn tất thiết lập tên đăng nhập và mật khẩu trước %s, vui lòng khởi động lại ddns-pro")
+	message.SetString(language.Vietnamese, "配置文件 %s 不存在, 可通过-c指定配置文件", "Tệp cấu hình %s không tồn tại, có thể chỉ định tệp cấu hình qua tham số -c")
+
+	// 新增 DNS 提供商相关日志
+	message.SetString(language.Vietnamese, "查询域名 %s 信息发生异常! %v", "Truy vấn thông tin tên miền %s thất bại! %v")
+	message.SetString(language.Vietnamese, "在DNS服务商中未找到域名: %s", "Không tìm thấy tên miền trên nhà cung cấp DNS: %s")
+	message.SetString(language.Vietnamese, "IP %s 没有变化，域名 %s", "Địa chỉ IP %s không thay đổi, tên miền %s")
 
 }
 
@@ -132,10 +244,29 @@ func LogStr(key string, args ...interface{}) string {
 	return logPrinter.Sprintf(key, args...)
 }
 
+// NormalizeLang returns the canonical supported language tag ("vi", "en", or "zh"),
+// defaulting to Vietnamese ("vi") when empty or unrecognized.
+func NormalizeLang(lang string) string {
+	lower := strings.ToLower(strings.TrimSpace(lang))
+	switch {
+	case strings.HasPrefix(lower, "zh"):
+		return language.Chinese.String()
+	case strings.HasPrefix(lower, "en"):
+		return language.English.String()
+	default:
+		return language.Vietnamese.String()
+	}
+}
+
 func InitLogLang(lang string) string {
-	newLang := language.English
-	if strings.HasPrefix(lang, "zh") {
+	var newLang language.Tag
+	switch NormalizeLang(lang) {
+	case language.Chinese.String():
 		newLang = language.Chinese
+	case language.English.String():
+		newLang = language.English
+	default:
+		newLang = language.Vietnamese
 	}
 	if newLang != logLang {
 		logLang = newLang

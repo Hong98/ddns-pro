@@ -1,12 +1,12 @@
-# DDNS-GO
+# DDNS-PRO
 
-[![GitHub release](https://img.shields.io/github/release/jeessy2/ddns-go.svg?logo=github&style=flat-square) ![GitHub release downloads](https://img.shields.io/github/downloads/jeessy2/ddns-go/total?logo=github)](https://github.com/jeessy2/ddns-go/releases/latest) [![Go version](https://img.shields.io/github/go-mod/go-version/jeessy2/ddns-go)](https://github.com/jeessy2/ddns-go/blob/master/go.mod) [![](https://goreportcard.com/badge/github.com/jeessy2/ddns-go/v6)](https://goreportcard.com/report/github.com/jeessy2/ddns-go/v6) [![](https://img.shields.io/docker/image-size/jeessy/ddns-go)](https://registry.hub.docker.com/r/jeessy/ddns-go) [![](https://img.shields.io/docker/pulls/jeessy/ddns-go)](https://registry.hub.docker.com/r/jeessy/ddns-go)
+[![Go version](https://img.shields.io/github/go-mod/go-version/Hong98/ddns-pro)](https://github.com/Hong98/ddns-pro/blob/main/go.mod) [![](https://img.shields.io/docker/image-size/hong9x/ddns-pro)](https://hub.docker.com/r/hong9x/ddns-pro) [![](https://img.shields.io/docker/pulls/hong9x/ddns-pro)](https://hub.docker.com/r/hong9x/ddns-pro)
 
-[中文](https://github.com/jeessy2/ddns-go/blob/master/README.md) | English
+[Tiếng Việt / 中文](https://github.com/Hong98/ddns-pro/blob/main/README.md) | English
 
 Automatically obtain your public IPv4 or IPv6 address and resolve it to the corresponding domain name service.
 
-- [DDNS-GO](#ddns-go)
+- [DDNS-PRO](#ddns-pro)
     - [Features](#features)
     - [Use in system](#use-in-system)
     - [Use in docker](#use-in-docker)
@@ -35,15 +35,15 @@ Automatically obtain your public IPv4 or IPv6 address and resolve it to the corr
 
 ## Use in system
 
-- Download and unzip ddns-go from [Releases](https://github.com/jeessy2/ddns-go/releases)
+- Download and unzip ddns-pro from [Releases](https://github.com/Hong98/ddns-pro/releases)
 - Run in service mode
-  - Mac/Linux: `sudo ./ddns-go -s install`
-  - Win(Run as administrator): `.\ddns-go.exe -s install`
+  - Mac/Linux: `sudo ./ddns-pro -s install`
+  - Win(Run as administrator): `.\ddns-pro.exe -s install`
 - Config
   - Please open the browser and visit `http://localhost:9876` for initial configuration
 - [Optional] Uninstall service
-  - Mac/Linux: `sudo ./ddns-go -s uninstall`
-  - Win(Run as administrator): `.\ddns-go.exe -s uninstall`
+  - Mac/Linux: `sudo ./ddns-pro -s uninstall`
+  - Win(Run as administrator): `.\ddns-pro.exe -s uninstall`
 - [Optional] Support installation with parameters
   - `-l` listen address
   - `-f` sync frequency(seconds)
@@ -56,23 +56,23 @@ Automatically obtain your public IPv4 or IPv6 address and resolve it to the corr
 - [Optional] Examples
   - 10 minutes to synchronize once, and the configuration file address is specified
     ```bash
-    ./ddns-go -s install -f 600 -c /Users/name/.ddns_go_config.yaml
+    ./ddns-pro -s install -f 600 -c /Users/name/.ddns_pro_config.yaml
     ```
   - Every 10 seconds to check the local IP changes, every 30 minutes to compare the IP changes, to achieve IP changes immediately trigger updates and will not be limited by the service providers, if the use of api to obtain IP, need to pay attention to the api side of the flow limit
     ```bash
-    ./ddns-go -s install -f 10 -cacheTimes 180
+    ./ddns-pro -s install -f 10 -cacheTimes 180
     ```
   - reset password
     ```bash
-    ./ddns-go -resetPassword 123456
+    ./ddns-pro -resetPassword 123456
     ```
 
 ## Use in docker
 
-- Mount the host directory, use the docker host mode. You can replace `/opt/ddns-go` with any directory on your host, the configuration file is a hidden file
+- Mount the host directory, use the docker host mode. You can replace `/opt/ddns-pro` with any directory on your host, the configuration file is a hidden file
 
   ```bash
-  docker run -d --name ddns-go --restart=always --net=host -v /opt/ddns-go:/root jeessy/ddns-go
+  docker run -d --name ddns-pro --restart=always --net=host -v /opt/ddns-pro:/root hong9x/ddns-pro
   ```
 
 - Please open the browser and visit `http://DOCKER_IP:9876` for initial configuration
@@ -80,26 +80,26 @@ Automatically obtain your public IPv4 or IPv6 address and resolve it to the corr
 - [Optional] Use `ghcr.io` mirror
 
   ```bash
-  docker run -d --name ddns-go --restart=always --net=host -v /opt/ddns-go:/root ghcr.io/jeessy2/ddns-go
+  docker run -d --name ddns-pro --restart=always --net=host -v /opt/ddns-pro:/root ghcr.io/hong98/ddns-pro
   ```
 
 - [Optional] Support startup with parameters `-l`listen address `-f`Sync frequency(seconds)
 
   ```bash
-  docker run -d --name ddns-go --restart=always --net=host -v /opt/ddns-go:/root jeessy/ddns-go -l :9877 -f 600
+  docker run -d --name ddns-pro --restart=always --net=host -v /opt/ddns-pro:/root hong9x/ddns-pro -l :9877 -f 600
   ```
 
 - [Optional] Without using docker host mode
 
   ```bash
-  docker run -d --name ddns-go --restart=always -p 9876:9876 -v /opt/ddns-go:/root jeessy/ddns-go
+  docker run -d --name ddns-pro --restart=always -p 9876:9876 -v /opt/ddns-pro:/root hong9x/ddns-pro
   ```
 
 - [Optional] Reset password
 
   ```bash
-  docker exec ddns-go ./ddns-go -resetPassword 123456
-  docker restart ddns-go
+  docker exec ddns-pro ./ddns-pro -resetPassword 123456
+  docker restart ddns-pro
   ```
 
 ## Webhook

@@ -14,7 +14,7 @@ import (
 	"strings"
 	"sync"
 
-	"github.com/jeessy2/ddns-go/v6/util"
+	"github.com/Hong98/ddns-pro/util"
 	passwordvalidator "github.com/wagslane/go-password-validator"
 	"gopkg.in/yaml.v3"
 )
@@ -64,6 +64,8 @@ type DNS struct {
 	Secret string
 	// ExtParam 扩展参数，用于某些DNS提供商的特殊需求（如Vercel的teamId）
 	ExtParam string
+	// Proxied Cloudflare 代理状态 ("", "true", "false")
+	Proxied string `yaml:"proxied,omitempty"`
 }
 
 type Config struct {
@@ -209,7 +211,7 @@ func (conf *Config) ResetPassword(newPassword string) {
 	// 保存配置
 	conf.Password = hashedPwd
 	conf.SaveConfig()
-	util.Log("用户名 %s 的密码已重置成功! 请重启ddns-go", conf.Username)
+	util.Log("用户名 %s 的密码已重置成功! 请重启ddns-pro", conf.Username)
 }
 
 // CheckPassword 检查密码

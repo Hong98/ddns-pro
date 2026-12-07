@@ -9,13 +9,14 @@ import (
 	"os"
 	"strings"
 
-	"github.com/jeessy2/ddns-go/v6/config"
+	"github.com/Hong98/ddns-pro/config"
+	"github.com/Hong98/ddns-pro/util"
 )
 
 //go:embed writing.html
 var writingEmbedFile embed.FS
 
-const VersionEnv = "DDNS_GO_VERSION"
+const VersionEnv = "DDNS_PRO_VERSION"
 
 // js中的dns配置
 type dnsConf4JS struct {
@@ -24,6 +25,7 @@ type dnsConf4JS struct {
 	DnsID            string
 	DnsSecret        string
 	DnsExtParam      string
+	DnsProxied       string
 	TTL              string
 	Ipv4Enable       bool
 	Ipv4GetType      string
@@ -85,7 +87,7 @@ func Writing(writer http.ResponseWriter, request *http.Request) {
 		DnsConf:           template.JS(getDnsConfStr(conf.DnsConf)),
 		NotAllowWanAccess: conf.NotAllowWanAccess,
 		Username:          conf.User.Username,
-		Lang:              conf.Lang,
+		Lang:              util.NormalizeLang(conf.Lang),
 		Webhook:           conf.Webhook,
 		Version:           os.Getenv(VersionEnv),
 		Ipv4:              ipv4,
@@ -109,6 +111,7 @@ func getDnsConfStr(dnsConf []config.DnsConfig) string {
 			DnsID:            idHide,
 			DnsSecret:        secretHide,
 			DnsExtParam:      conf.DNS.ExtParam,
+			DnsProxied:       conf.DNS.Proxied,
 			TTL:              conf.TTL,
 			Ipv4Enable:       conf.Ipv4.Enable,
 			Ipv4GetType:      conf.Ipv4.GetType,

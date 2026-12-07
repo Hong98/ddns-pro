@@ -30,5 +30,5 @@ jobs:
       - name: Upload artifact
         uses: actions/upload-artifact@v7
         with:
-          name: ddns-go_${{ matrix.goarch }}
-          path: ddns-go
+          name: ddns-pro_${{ matrix.goarch }}
+          path: ddns-pro

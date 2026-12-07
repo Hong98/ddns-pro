@@ -7,7 +7,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/jeessy2/ddns-go/v6/config"
+	"github.com/Hong98/ddns-pro/config"
 )
 
 type roundTripFunc func(*http.Request) (*http.Response, error)
@@ -20,6 +20,7 @@ func (f roundTripFunc) RoundTrip(request *http.Request) (*http.Response, error) 
 func TestCloudflareModifyProxied(t *testing.T) {
 	tests := []struct {
 		name          string
+		dnsProxied    string
 		customParams  string
 		recordIP      string
 		ipAddr        string
@@ -51,6 +52,44 @@ func TestCloudflareModifyProxied(t *testing.T) {
 			wantRequest:   true,
 			wantProxied:   false,
 		},
+		{
+			name:          "enable proxy globally from DNS config without IP changes",
+			dnsProxied:    "true",
+			recordIP:      "192.0.2.1",
+			ipAddr:        "192.0.2.1",
+			recordProxied: false,
+			wantRequest:   true,
+			wantProxied:   true,
+		},
+		{
+			name:          "disable proxy globally from DNS config without IP changes",
+			dnsProxied:    "false",
+			recordIP:      "192.0.2.1",
+			ipAddr:        "192.0.2.1",
+			recordProxied: true,
+			wantRequest:   true,
+			wantProxied:   false,
+		},
+		{
+			name:          "per-domain param overrides global proxied=true",
+			dnsProxied:    "true",
+			customParams:  "proxied=false",
+			recordIP:      "192.0.2.1",
+			ipAddr:        "192.0.2.1",
+			recordProxied: true,
+			wantRequest:   true,
+			wantProxied:   false,
+		},
+		{
+			name:          "per-domain param overrides global proxied=false",
+			dnsProxied:    "false",
+			customParams:  "proxied=true",
+			recordIP:      "192.0.2.1",
+			ipAddr:        "192.0.2.1",
+			recordProxied: false,
+			wantRequest:   true,
+			wantProxied:   true,
+		},
 	}
 
 	for _, tt := range tests {
@@ -71,7 +110,11 @@ func TestCloudflareModifyProxied(t *testing.T) {
 				}),
 			}
 
-			cf := Cloudflare{TTL: 1, httpClient: client}
+			cf := Cloudflare{
+				TTL:        1,
+				DNS:        config.DNS{Proxied: tt.dnsProxied},
+				httpClient: client,
+			}
 			domain := &config.Domain{
 				DomainName:   "example.com",
 				SubDomain:    "test",
@@ -90,6 +133,126 @@ func TestCloudflareModifyProxied(t *testing.T) {
 			}
 			if tt.wantRequest && updatedRecord.Proxied != tt.wantProxied {
 				t.Errorf("updated proxied = %v, want %v", updatedRecord.Proxied, tt.wantProxied)
+			}
+		})
+	}
+}
+
+func TestCloudflareCreateProxied(t *testing.T) {
+	tests := []struct {
+		name         string
+		dnsProxied   string
+		customParams string
+		wantProxied  bool
+	}{
+		{
+			name:        "default creates DNS-only record",
+			wantProxied: false,
+		},
+		{
+			name:        "global proxied=true creates proxied record",
+			dnsProxied:  "true",
+			wantProxied: true,
+		},
+		{
+			name:         "per-domain param overrides global setting",
+			dnsProxied:   "true",
+			customParams: "proxied=false",
+			wantProxied:  false,
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			var createdRecord CloudflareRecord
+			client := &http.Client{
+				Transport: roundTripFunc(func(request *http.Request) (*http.Response, error) {
+					if err := json.NewDecoder(request.Body).Decode(&createdRecord); err != nil {
+						t.Fatalf("decode request body: %v", err)
+					}
+					return &http.Response{
+						StatusCode: http.StatusOK,
+						Body:       io.NopCloser(strings.NewReader(`{"success":true}`)),
+						Header:     make(http.Header),
+					}, nil
+				}),
+			}
+
+			cf := Cloudflare{
+				TTL:        1,
+				DNS:        config.DNS{Proxied: tt.dnsProxied},
+				httpClient: client,
+			}
+			domain := &config.Domain{
+				DomainName:   "example.com",
+				SubDomain:    "test",
+				CustomParams: tt.customParams,
+			}
+			cf.create("zone-id", domain, "A", "192.0.2.1")
+
+			if createdRecord.Proxied != tt.wantProxied {
+				t.Errorf("created proxied = %v, want %v", createdRecord.Proxied, tt.wantProxied)
+			}
+		})
+	}
+}
+
+func TestCloudflareProxiedTTL(t *testing.T) {
+	tests := []struct {
+		name         string
+		customParams string
+		wantProxied  bool
+		wantTTL      int
+	}{
+		{
+			name:         "proxied subdomain forces Auto TTL (1)",
+			customParams: "proxied=true",
+			wantProxied:  true,
+			wantTTL:      1,
+		},
+		{
+			name:         "dns-only subdomain keeps configured TTL",
+			customParams: "proxied=false",
+			wantProxied:  false,
+			wantTTL:      600,
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			var sentRecord CloudflareRecord
+			client := &http.Client{
+				Transport: roundTripFunc(func(request *http.Request) (*http.Response, error) {
+					if err := json.NewDecoder(request.Body).Decode(&sentRecord); err != nil {
+						t.Fatalf("decode request body: %v", err)
+					}
+					return &http.Response{
+						StatusCode: http.StatusOK,
+						Body:       io.NopCloser(strings.NewReader(`{"success":true}`)),
+						Header:     make(http.Header),
+					}, nil
+				}),
+			}
+
+			cf := Cloudflare{TTL: 600, httpClient: client}
+			domain := &config.Domain{
+				DomainName:   "example.com",
+				SubDomain:    "sub",
+				CustomParams: tt.customParams,
+			}
+			cf.modify(CloudflareRecordsResp{
+				Result: []CloudflareRecord{{
+					ID:      "record-id",
+					Content: "192.0.2.1",
+					Proxied: !tt.wantProxied,
+				}},
+			}, "zone-id", domain, "192.0.2.2")
+
+			if sentRecord.Proxied != tt.wantProxied {
+				t.Errorf("proxied = %v, want %v", sentRecord.Proxied, tt.wantProxied)
+			}
+			if sentRecord.TTL != tt.wantTTL {
+				t.Errorf("ttl = %d, want %d", sentRecord.TTL, tt.wantTTL)
 			}
 		})
 	}

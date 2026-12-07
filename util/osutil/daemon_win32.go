@@ -16,7 +16,7 @@ func StartDetachedProcess(exe string, args []string, nullFile *os.File) (*os.Pro
 	)
 
 	attr := &os.ProcAttr{
-		Env:   append(os.Environ(), "DDNS_GO_DAEMON=1"),
+		Env:   append(os.Environ(), "DDNS_PRO_DAEMON=1"),
 		Files: []*os.File{nullFile, nullFile, nullFile},
 		Sys:   &syscall.SysProcAttr{CreationFlags: DETACHED_PROCESS | CREATE_NEW_PROCESS_GROUP | CREATE_NO_WINDOW, HideWindow: true},
 	}

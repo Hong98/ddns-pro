@@ -9,6 +9,7 @@ const DNS_PROVIDERS = {
     helpHtml: {
       "en": "<a target='_blank' href='https://ram.console.aliyun.com/manage/ak?spm=5176.12818093.nav-right.dak.488716d0mHaMgg'>Create AccessKey</a>",
       "zh-cn": "<a target='_blank' href='https://ram.console.aliyun.com/manage/ak?spm=5176.12818093.nav-right.dak.488716d0mHaMgg'>创建 AccessKey</a>",
+      "vi": "<a target='_blank' href='https://ram.console.aliyun.com/manage/ak?spm=5176.12818093.nav-right.dak.488716d0mHaMgg'>Tạo AccessKey</a>",
     }
   },
   aliesa: {
@@ -21,6 +22,7 @@ const DNS_PROVIDERS = {
     helpHtml: {
       "en": "<a target='_blank' href='https://ram.console.aliyun.com/manage/ak?spm=5176.12818093.nav-right.dak.488716d0mHaMgg'>Create AccessKey</a>",
       "zh-cn": "<a target='_blank' href='https://ram.console.aliyun.com/manage/ak?spm=5176.12818093.nav-right.dak.488716d0mHaMgg'>创建 AccessKey</a>",
+      "vi": "<a target='_blank' href='https://ram.console.aliyun.com/manage/ak?spm=5176.12818093.nav-right.dak.488716d0mHaMgg'>Tạo AccessKey</a>",
     }
   },
   tencentcloud: {
@@ -33,6 +35,7 @@ const DNS_PROVIDERS = {
     helpHtml: {
       "en": "<a target='_blank' href='https://console.dnspod.cn/account/token/apikey'>Create AccessKey</a>",
       "zh-cn": "<a target='_blank' href='https://console.dnspod.cn/account/token/apikey'>创建腾讯云 API 密钥</a>",
+      "vi": "<a target='_blank' href='https://console.dnspod.cn/account/token/apikey'>Tạo API Key</a>",
     }
   },
   dnspod: {
@@ -44,6 +47,7 @@ const DNS_PROVIDERS = {
     helpHtml: {
       "en": "<a target='_blank' href='https://console.dnspod.cn/account/token/token'>Create Token</a>",
       "zh-cn": "<a target='_blank' href='https://console.dnspod.cn/account/token/token'>创建 DNSPod Token</a>",
+      "vi": "<a target='_blank' href='https://console.dnspod.cn/account/token/token'>Tạo Token DnsPod</a>",
     }
   },
   cloudflare: {
@@ -52,9 +56,11 @@ const DNS_PROVIDERS = {
     },
     idLabel: "",
     secretLabel: "Token",
+    supportProxied: true,
     helpHtml: {
       "en": "<a target='_blank' href='https://dash.cloudflare.com/profile/api-tokens'>Create Token -> Edit Zone DNS (Use template)</a>",
       "zh-cn": "<a target='_blank' href='https://dash.cloudflare.com/profile/api-tokens'>创建令牌 -> 编辑区域 DNS (使用模板)</a>",
+      "vi": "<a target='_blank' href='https://dash.cloudflare.com/profile/api-tokens'>Tạo API Token -> Edit Zone DNS (Dùng mẫu có sẵn)</a>",
     }
   },
   huaweicloud: {
@@ -67,6 +73,7 @@ const DNS_PROVIDERS = {
     helpHtml: {
       "en": "<a target='_blank' href='https://console.huaweicloud.com/iam/?locale=zh-cn#/mine/accessKey'>Create</a>",
       "zh-cn": "<a target='_blank' href='https://console.huaweicloud.com/iam/?locale=zh-cn#/mine/accessKey'>新增访问密钥</a>",
+      "vi": "<a target='_blank' href='https://console.huaweicloud.com/iam/?locale=zh-cn#/mine/accessKey'>Tạo khóa truy cập</a>",
     }
   },
   callback: {
@@ -76,8 +83,9 @@ const DNS_PROVIDERS = {
     idLabel: "URL",
     secretLabel: "RequestBody",
     helpHtml: {
-      "en": "<a target='_blank' href='https://github.com/jeessy2/ddns-go/blob/master/README_EN.md#callback'>Callback</a> Support variables #{ip}, #{domain}, #{recordType}, #{ttl}",
-      "zh-cn": "<a target='_blank' href='https://github.com/jeessy2/ddns-go#callback'>自定义回调</a> 支持的变量 #{ip}, #{domain}, #{recordType}, #{ttl}",
+      "en": "<a target='_blank' href='https://github.com/Hong98/ddns-pro/blob/main/README_EN.md#callback'>Callback</a> Support variables #{ip}, #{domain}, #{recordType}, #{ttl}",
+      "zh-cn": "<a target='_blank' href='https://github.com/Hong98/ddns-pro#callback'>自定义回调</a> 支持的变量 #{ip}, #{domain}, #{recordType}, #{ttl}",
+      "vi": "<a target='_blank' href='https://github.com/Hong98/ddns-pro#callback'>Callback tùy chỉnh</a> — Biến hỗ trợ: #{ip}, #{domain}, #{recordType}, #{ttl}",
     }
   },
   baiducloud: {
@@ -90,6 +98,7 @@ const DNS_PROVIDERS = {
     helpHtml: {
       "en": "<a target='_blank' href='https://console.bce.baidu.com/iam/?_=1651763238057#/iam/accesslist'>Create AccessKey</a>",
       "zh-cn": "<a target='_blank' href='https://console.bce.baidu.com/iam/?_=1651763238057#/iam/accesslist'>创建 AccessKey</a>",
+      "vi": "<a target='_blank' href='https://console.bce.baidu.com/iam/?_=1651763238057#/iam/accesslist'>Tạo AccessKey</a>",
     }
   },
   porkbun: {
@@ -101,6 +110,7 @@ const DNS_PROVIDERS = {
     helpHtml: {
       "en": "<a target='_blank' href='https://porkbun.com/account/api'>Create Access</a>",
       "zh-cn": "<a target='_blank' href='https://porkbun.com/account/api'>创建 Access</a>",
+      "vi": "<a target='_blank' href='https://porkbun.com/account/api'>Tạo khóa API</a>",
     }
   },
   godaddy: {
@@ -112,6 +122,7 @@ const DNS_PROVIDERS = {
     helpHtml: {
       "en": "<a target='_blank' href='https://developer.godaddy.com/keys'>Create a Personal Access Token</a><br/><span>Requires scopes: domains.domain:read and domains.dns:update. The v1 Key/Secret (sso-key) no longer works.</span>",
       "zh-cn": "<a target='_blank' href='https://developer.godaddy.com/keys'>创建 Personal Access Token</a><br/><span>需要 scopes：domains.domain:read 和 domains.dns:update。v1 Key/Secret (sso-key) 已不再可用。</span>",
+      "vi": "<a target='_blank' href='https://developer.godaddy.com/keys'>Tạo Personal Access Token</a><br/><span>Yêu cầu quyền: domains.domain:read và domains.dns:update. API Key/Secret v1 (sso-key) không còn được hỗ trợ.</span>",
     }
   },
   namecheap: {
@@ -123,6 +134,7 @@ const DNS_PROVIDERS = {
     helpHtml: {
       "en": "<a target='_blank' href='https://www.namecheap.com/support/knowledgebase/article.aspx/36/11/how-do-i-start-using-dynamic-dns/'>How to get started</a> <span style='color: red'>Namecheap DDNS does not support updating IPv6</span>",
       "zh-cn": "<a target='_blank' href='https://www.namecheap.com/support/knowledgebase/article.aspx/36/11/how-do-i-start-using-dynamic-dns/'>开启namecheap动态域名解析</a> <span style='color: red'>Namecheap DDNS 不支持更新 IPv6</span>",
+      "vi": "<a target='_blank' href='https://www.namecheap.com/support/knowledgebase/article.aspx/36/11/how-do-i-start-using-dynamic-dns/'>Hướng dẫn kích hoạt DDNS</a> <span style='color: red'>Namecheap DDNS không hỗ trợ cập nhật IPv6</span>",
     }
   },
   namesilo: {
@@ -134,6 +146,7 @@ const DNS_PROVIDERS = {
     helpHtml: {
       "en": "<a target='_blank' href='https://www.namesilo.com/account/api-manager'>How to get started</a> <b>Please note that the TTL of namesilo is at least 1 hour</b>",
       "zh-cn": "<a target='_blank' href='https://www.namesilo.com/account/api-manager'>开启namesilo动态域名解析</a> <b>请注意namesilo的TTL最低1小时</b>",
+      "vi": "<a target='_blank' href='https://www.namesilo.com/account/api-manager'>Quản lý API NameSilo</a> <b>Lưu ý: TTL tối thiểu của NameSilo là 1 giờ</b>",
     }
   },
   vercel: {
@@ -145,11 +158,13 @@ const DNS_PROVIDERS = {
     helpHtml: {
       "en": "<a target='_blank' href='https://vercel.com/account/tokens'>Create Token</a>",
       "zh-cn": "<a target='_blank' href='https://vercel.com/account/tokens'>创建令牌</a>",
+      "vi": "<a target='_blank' href='https://vercel.com/account/tokens'>Tạo API Token</a>",
     },
     extParamLabel: "Team ID",
     extParamHelpHtml: {
       "en": "Optional. If you are using a Vercel Team account, please fill in the Team ID",
-      "zh-cn": "可选项，如果您使用的是 Vercel 团队账户，请填写团队 ID"
+      "zh-cn": "可选项，如果您使用的是 Vercel 团队账户，请填写团队 ID",
+      "vi": "Tùy chọn. Điền Team ID nếu sử dụng tài khoản Vercel Team"
     }
   },
   dynadot: {
@@ -161,6 +176,7 @@ const DNS_PROVIDERS = {
     helpHtml: {
       "en": "<a target='_blank' href='https://www.dynadot.com/community/help/question/enable-DDNS'>How to get started</a>",
       "zh-cn": "<a target='_blank' href='https://www.dynadot.com/community/help/question/enable-DDNS'>开启Dynadot动态域名解析</a>",
+      "vi": "<a target='_blank' href='https://www.dynadot.com/community/help/question/enable-DDNS'>Hướng dẫn kích hoạt DDNS</a>",
     }
   },
   trafficroute: {
@@ -173,6 +189,7 @@ const DNS_PROVIDERS = {
     helpHtml: {
       "en": "<a target='_blank' href='https://console.volcengine.com/iam/keymanage/'>Create AccessKey</a>",
       "zh-cn": "<a target='_blank' href='https://console.volcengine.com/iam/keymanage/'>创建火山引擎 API 密钥</a>",
+      "vi": "<a target='_blank' href='https://console.volcengine.com/iam/keymanage/'>Tạo API Key</a>",
     }
   },
   dynv6: {
@@ -184,6 +201,7 @@ const DNS_PROVIDERS = {
     helpHtml: {
       "en": "<a target='_blank' href='https://dynv6.com/keys'>Create Token</a>",
       "zh-cn": "<a target='_blank' href='https://dynv6.com/keys'>创建令牌</a>",
+      "vi": "<a target='_blank' href='https://dynv6.com/keys'>Tạo API Token</a>",
     }
   },
   spaceship: {
@@ -195,6 +213,7 @@ const DNS_PROVIDERS = {
     helpHtml: {
       "en": "<a target='_blank' href='https://www.spaceship.com/application/api-manager/'>Create API Key</a>",
       "zh-cn": "<a target='_blank' href='https://www.spaceship.com/application/api-manager/'>创建 API 密钥</a>",
+      "vi": "<a target='_blank' href='https://www.spaceship.com/application/api-manager/'>Tạo API Key</a>",
     }
   },
   dnsla: {
@@ -207,6 +226,7 @@ const DNS_PROVIDERS = {
     helpHtml: {
       "en": "<a target='_blank' href='https://console.dns.la/login?aksk=1'>Create AccessKey</a>",
       "zh-cn": "<a target='_blank' href='https://console.dns.la/login?aksk=1'>创建 AccessKey</a>",
+      "vi": "<a target='_blank' href='https://console.dns.la/login?aksk=1'>Tạo AccessKey</a>",
     }
   },
   nowcn: {
@@ -219,6 +239,7 @@ const DNS_PROVIDERS = {
     helpHtml: {
       "en": "<a target='_blank' href='https://help.now.cn/domain/resolve/20250703105121/'>AccessKeySecret</a>",
       "zh-cn": "<a target='_blank' href='https://help.now.cn/domain/resolve/20250703105121/'>获取 AccessKeySecret</a>",
+      "vi": "<a target='_blank' href='https://help.now.cn/domain/resolve/20250703105121/'>Lấy AccessKeySecret</a>",
     }
   },
   eranet: {
@@ -231,6 +252,7 @@ const DNS_PROVIDERS = {
     helpHtml: {
       "en": "<a target='_blank' href='https://help.eranet.com/domain/resolve/20260407170013/'>AccessKeySecret</a>",
       "zh-cn": "<a target='_blank' href='https://help.eranet.com/domain/resolve/20260407170013/'>获取 AccessKeySecret</a>",
+      "vi": "<a target='_blank' href='https://help.eranet.com/domain/resolve/20260407170013/'>Lấy AccessKeySecret</a>",
     }
   },
   tnethk: {
@@ -243,6 +265,7 @@ const DNS_PROVIDERS = {
     helpHtml: {
       "en": "<a target='_blank' href='https://help.tnet.hk/domain/resolve/20260407165549/'>AccessKeySecret</a>",
       "zh-cn": "<a target='_blank' href='https://help.tnet.hk/domain/resolve/20260407165549/'>获取 AccessKeySecret</a>",
+      "vi": "<a target='_blank' href='https://help.tnet.hk/domain/resolve/20260407165549/'>Lấy AccessKeySecret</a>",
     }
   },
   gcore: {
@@ -254,6 +277,7 @@ const DNS_PROVIDERS = {
     helpHtml: {
       "en": "<a target='_blank' href='https://portal.gcore.com/accounts/profile/api-tokens/create'>Create API Token</a>",
       "zh-cn": "<a target='_blank' href='https://portal.gcore.com/accounts/profile/api-tokens/create'>创建 API Token</a>",
+      "vi": "<a target='_blank' href='https://portal.gcore.com/accounts/profile/api-tokens/create'>Tạo API Token</a>",
     }
   },
   edgeone: {
@@ -266,6 +290,7 @@ const DNS_PROVIDERS = {
     helpHtml: {
       "en": "<a target='_blank' href='https://console.cloud.tencent.com/cam/capi'>Create AccessKey</a><br/>Origin group mode: append <code>?GroupId=origin-xxx</code> or <code>?OriginGroupName=your-group</code> to the domain entry.",
       "zh-cn": "<a target='_blank' href='https://console.cloud.tencent.com/cam/capi'>创建腾讯云 API 密钥</a><br/>源站组模式：在域名后追加 <code>?GroupId=origin-xxx</code> 或 <code>?OriginGroupName=your-group</code>。",
+      "vi": "<a target='_blank' href='https://console.cloud.tencent.com/cam/capi'>Tạo API Key</a><br/>Chế độ Origin Group: thêm <code>?GroupId=origin-xxx</code> hoặc <code>?OriginGroupName=your-group</code> sau tên miền.",
     }
   },
   nsone: {
@@ -278,6 +303,7 @@ const DNS_PROVIDERS = {
     helpHtml: {
       "en": "<a target='_blank' href='https://my.nsone.net/#/account/settings/keys'>Create API Key</a>",
       "zh-cn": "<a target='_blank' href='https://my.nsone.net/#/account/settings/keys'>创建 API 密钥</a>",
+      "vi": "<a target='_blank' href='https://my.nsone.net/#/account/settings/keys'>Tạo API Key</a>",
     }
   },
   name_com: {
@@ -290,6 +316,7 @@ const DNS_PROVIDERS = {
     helpHtml: {
       "en": "<a target='_blank' href='https://www.name.com/zh-cn/account/settings/api'>name.com Create API Token</a>",
       "zh-cn": "<a target='_blank' href='https://www.name.com/zh-cn/account/settings/api'>name.com 创建 API Token</a>",
+      "vi": "<a target='_blank' href='https://www.name.com/account/settings/api'>Tạo API Token name.com</a>",
     }
   },
   rainyun: {
@@ -304,6 +331,8 @@ const DNS_PROVIDERS = {
         " <a target='_blank' href='https://app.rainyun.com/account/settings/api-key'>Get API Token</a>",
       "zh-cn": "<a target='_blank' href='https://app.rainyun.com/apps/domain/manage'>获取 Domain ID</a>" +
         " <a target='_blank' href='https://app.rainyun.com/account/settings/api-key'>获取 API Token</a>",
+      "vi": "<a target='_blank' href='https://app.rainyun.com/apps/domain/manage'>Lấy Domain ID</a>" +
+        " <a target='_blank' href='https://app.rainyun.com/account/settings/api-key'>Lấy API Token</a>",
     }
   },
   hipmdnsmgr: {
@@ -316,6 +345,7 @@ const DNS_PROVIDERS = {
     helpHtml: {
       "en": "Enter your DNSMgr URL (e.g., http://localhost:3001) and API Token. Create token in DNSMgr Settings > API Tokens.",
       "zh-cn": "输入 DNSMgr 地址（如 http://localhost:3001）和 API Token。在 DNSMgr 设置 > API Token 中创建令牌。",
+      "vi": "Nhập địa chỉ DNSMgr (ví dụ: http://localhost:3001) và API Token. Tạo token tại DNSMgr Settings > API Tokens.",
     }
   },
   cloudns: {
@@ -327,6 +357,7 @@ const DNS_PROVIDERS = {
     helpHtml: {
       "en": "<a target='_blank' href='https://www.cloudns.net/wiki/article/42/'>Create API user</a>",
       "zh-cn": "<a target='_blank' href='https://www.cloudns.net/wiki/article/42/'>创建 API 用户</a>",
+      "vi": "<a target='_blank' href='https://www.cloudns.net/wiki/article/42/'>Tạo tài khoản API</a>",
     }
   },
   desec: {
@@ -338,6 +369,7 @@ const DNS_PROVIDERS = {
     helpHtml: {
       "en": "<a target='_blank' href='https://desec.io/tokens'>Create Token</a>",
       "zh-cn": "<a target='_blank' href='https://desec.io/tokens'>创建令牌</a>",
+      "vi": "<a target='_blank' href='https://desec.io/tokens'>Tạo API Token</a>",
     }
   },
 };

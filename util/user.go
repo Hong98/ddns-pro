@@ -20,7 +20,19 @@ func GetConfigFilePathDefault() string {
 	dir, err := os.UserHomeDir()
 	if err != nil {
 		// log.Println("Getting Home directory failed: ", err)
-		return "../.ddns_go_config.yaml"
+		if _, statErr := os.Stat("../.ddns_pro_config.yaml"); statErr != nil {
+			if _, legacyErr := os.Stat("../.ddns_go_config.yaml"); legacyErr == nil {
+				return "../.ddns_go_config.yaml"
+			}
+		}
+		return "../.ddns_pro_config.yaml"
 	}
-	return dir + string(os.PathSeparator) + ".ddns_go_config.yaml"
+	proPath := dir + string(os.PathSeparator) + ".ddns_pro_config.yaml"
+	if _, statErr := os.Stat(proPath); statErr != nil {
+		legacyPath := dir + string(os.PathSeparator) + ".ddns_go_config.yaml"
+		if _, legacyErr := os.Stat(legacyPath); legacyErr == nil {
+			return legacyPath
+		}
+	}
+	return proPath
 }

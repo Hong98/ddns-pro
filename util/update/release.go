@@ -6,7 +6,7 @@ package update
 import (
 	"fmt"
 
-	"github.com/jeessy2/ddns-go/v6/util"
+	"github.com/Hong98/ddns-pro/util"
 )
 
 type Release struct {

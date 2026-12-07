@@ -7,11 +7,11 @@ import (
 	"os"
 	"runtime"
 
-	"github.com/jeessy2/ddns-go/v6/util"
-	"github.com/jeessy2/ddns-go/v6/util/semver"
+	"github.com/Hong98/ddns-pro/util"
+	"github.com/Hong98/ddns-pro/util/semver"
 )
 
-// Self 更新 ddns-go 到最新版本（如果可用）。
+// Self 更新 ddns-pro 到最新版本（如果可用）。
 func Self(version string) {
 	// 如果不为语义化版本立即退出
 	v, err := semver.NewVersion(version)
@@ -20,7 +20,7 @@ func Self(version string) {
 		return
 	}
 
-	latest, found, err := detectLatest("jeessy2/ddns-go")
+	latest, found, err := detectLatest("Hong98/ddns-pro")
 	if err != nil {
 		log.Printf("Error happened when detecting latest version: %v", err)
 		return

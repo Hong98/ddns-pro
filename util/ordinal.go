@@ -12,8 +12,8 @@ import (
 func Ordinal(x int, lang string) string {
 	s := strconv.Itoa(x)
 
-	// Chinese doesn't require an ordinal
-	if lang == language.Chinese.String() {
+	// Chinese and Vietnamese don't require an English ordinal suffix
+	if lang == language.Chinese.String() || lang == language.Vietnamese.String() {
 		return s
 	}
 

@@ -1,0 +1,12 @@
+FROM alpine
+LABEL name=ddns-pro
+LABEL url=https://github.com/Hong98/ddns-pro
+RUN apk add --no-cache curl grep
+
+WORKDIR /app
+COPY ddns-pro /app/
+COPY zoneinfo /usr/share/zoneinfo
+ENV TZ=Asia/Ho_Chi_Minh
+EXPOSE 9876
+ENTRYPOINT ["/app/ddns-pro"]
+CMD ["-l", ":9876", "-f", "300"]

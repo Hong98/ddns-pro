@@ -8,8 +8,8 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/jeessy2/ddns-go/v6/config"
-	"github.com/jeessy2/ddns-go/v6/util"
+	"github.com/Hong98/ddns-pro/config"
+	"github.com/Hong98/ddns-pro/util"
 )
 
 type Vercel struct {
@@ -132,7 +132,7 @@ func (v *Vercel) createRecord(domain *config.Domain, recordType string, recordVa
 		"type":    recordType,
 		"value":   recordValue,
 		"ttl":     v.TTL,
-		"comment": "Created by ddns-go",
+		"comment": "Created by ddns-pro",
 	}, nil)
 	return
 }

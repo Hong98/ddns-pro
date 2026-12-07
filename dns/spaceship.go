@@ -9,8 +9,8 @@ import (
 	"net/url"
 	"strconv"
 
-	"github.com/jeessy2/ddns-go/v6/config"
-	"github.com/jeessy2/ddns-go/v6/util"
+	"github.com/Hong98/ddns-pro/config"
+	"github.com/Hong98/ddns-pro/util"
 )
 
 const spaceshipAPI = "https://spaceship.dev/api/v1/dns/records"

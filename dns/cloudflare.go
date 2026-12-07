@@ -9,8 +9,8 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/jeessy2/ddns-go/v6/config"
-	"github.com/jeessy2/ddns-go/v6/util"
+	"github.com/Hong98/ddns-pro/config"
+	"github.com/Hong98/ddns-pro/util"
 )
 
 const zonesAPI = "https://api.cloudflare.com/client/v4/zones"
@@ -152,17 +152,38 @@ func (cf *Cloudflare) addUpdateDomainRecords(recordType string) {
 	}
 }
 
+// resolveProxied resolves whether Cloudflare proxy state is managed and its target value.
+// Per-domain ?proxied=true/false overrides the provider-level DNS.Proxied setting.
+func (cf *Cloudflare) resolveProxied(domain *config.Domain) (manage bool, desired bool) {
+	customParams := domain.GetCustomParams()
+	if customParams.Has("proxied") {
+		return true, strings.EqualFold(strings.TrimSpace(customParams.Get("proxied")), "true")
+	}
+	switch strings.ToLower(strings.TrimSpace(cf.DNS.Proxied)) {
+	case "true":
+		return true, true
+	case "false":
+		return true, false
+	default:
+		return false, false
+	}
+}
+
 // 创建
 func (cf *Cloudflare) create(zoneID string, domain *config.Domain, recordType string, ipAddr string) {
+	_, desiredProxied := cf.resolveProxied(domain)
+	ttl := cf.TTL
+	if desiredProxied {
+		ttl = 1
+	}
 	record := &CloudflareRecord{
 		Type:    recordType,
 		Name:    domain.ToASCII(),
 		Content: ipAddr,
-		Proxied: false,
-		TTL:     cf.TTL,
+		Proxied: desiredProxied,
+		TTL:     ttl,
 		Comment: domain.GetCustomParams().Get("comment"),
 	}
-	record.Proxied = domain.GetCustomParams().Get("proxied") == "true"
 	var status CloudflareStatus
 	err := cf.request(
 		"POST",
@@ -188,9 +209,7 @@ func (cf *Cloudflare) create(zoneID string, domain *config.Domain, recordType st
 
 // 修改
 func (cf *Cloudflare) modify(result CloudflareRecordsResp, zoneID string, domain *config.Domain, ipAddr string) {
-	customParams := domain.GetCustomParams()
-	manageProxied := customParams.Has("proxied")
-	desiredProxied := customParams.Get("proxied") == "true"
+	manageProxied, desiredProxied := cf.resolveProxied(domain)
 
 	for _, record := range result.Result {
 		ipChanged := record.Content != ipAddr
@@ -214,9 +233,13 @@ func (cf *Cloudflare) modify(result CloudflareRecordsResp, zoneID string, domain
 		var status CloudflareStatus
 
 		record.Content = ipAddr
-		record.TTL = cf.TTL
 		if manageProxied {
 			record.Proxied = desiredProxied
+		}
+		if record.Proxied {
+			record.TTL = 1
+		} else {
+			record.TTL = cf.TTL
 		}
 
 		err := cf.request(

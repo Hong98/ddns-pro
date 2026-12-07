@@ -1,12 +1,12 @@
-# DDNS-GO
+# DDNS-PRO
 
-[![GitHub release](https://img.shields.io/github/release/jeessy2/ddns-go.svg?logo=github&style=flat-square) ![GitHub release downloads](https://img.shields.io/github/downloads/jeessy2/ddns-go/total?logo=github)](https://github.com/jeessy2/ddns-go/releases/latest) [![Go version](https://img.shields.io/github/go-mod/go-version/jeessy2/ddns-go)](https://github.com/jeessy2/ddns-go/blob/master/go.mod) [![](https://goreportcard.com/badge/github.com/jeessy2/ddns-go/v6)](https://goreportcard.com/report/github.com/jeessy2/ddns-go/v6) [![](https://img.shields.io/docker/image-size/jeessy/ddns-go)](https://registry.hub.docker.com/r/jeessy/ddns-go) [![](https://img.shields.io/docker/pulls/jeessy/ddns-go)](https://registry.hub.docker.com/r/jeessy/ddns-go)
+[![Go version](https://img.shields.io/github/go-mod/go-version/Hong98/ddns-pro)](https://github.com/Hong98/ddns-pro/blob/main/go.mod) [![](https://img.shields.io/docker/image-size/hong9x/ddns-pro)](https://hub.docker.com/r/hong9x/ddns-pro) [![](https://img.shields.io/docker/pulls/hong9x/ddns-pro)](https://hub.docker.com/r/hong9x/ddns-pro)
 
-中文 | [English](https://github.com/jeessy2/ddns-go/blob/master/README_EN.md)
+Tiếng Việt / 中文 | [English](https://github.com/Hong98/ddns-pro/blob/main/README_EN.md)
 
 自动获得你的公网 IPv4 或 IPv6 地址，并解析到对应的域名服务。
 
-- [DDNS-GO](#ddns-go)
+- [DDNS-PRO](#ddns-pro)
     - [特性](#特性)
     - [系统中使用](#系统中使用)
     - [Docker中使用](#docker中使用)
@@ -37,15 +37,15 @@
 
 ## 系统中使用
 
-- 从 [Releases](https://github.com/jeessy2/ddns-go/releases) 下载并解压 ddns-go
+- 从 [Releases](https://github.com/Hong98/ddns-pro/releases) 下载并解压 ddns-pro
 - 安装服务
-  - Mac/Linux: `sudo ./ddns-go -s install`
-  - Win(以管理员打开cmd): `.\ddns-go.exe -s install`
+  - Mac/Linux: `sudo ./ddns-pro -s install`
+  - Win(以管理员打开cmd): `.\ddns-pro.exe -s install`
 - 配置
   - 打开浏览器并访问`http://localhost:9876`进行初始化配置
 - [可选] 服务卸载
-  - Mac/Linux: `sudo ./ddns-go -s uninstall`
-  - Win(以管理员打开cmd): `.\ddns-go.exe -s uninstall`
+  - Mac/Linux: `sudo ./ddns-pro -s uninstall`
+  - Win(以管理员打开cmd): `.\ddns-pro.exe -s uninstall`
 - [可选] 支持安装带参数
   - `-l` 监听地址
   - `-f` 同步间隔时间(秒)
@@ -58,24 +58,24 @@
 - [可选] 参考示例
   - 10分钟同步一次, 并指定了配置文件地址
     ```bash
-    ./ddns-go -s install -f 600 -c /Users/name/.ddns_go_config.yaml
+    ./ddns-pro -s install -f 600 -c /Users/name/.ddns_pro_config.yaml
     ```
   - 每 10 秒检查一次本地 IP 变化, 每 30 分钟对比一下 IP 变化, 实现 IP 变化即时触发更新且不会被服务商限流, 如果使用接口获取IP, 需要注意接口限流
     ```bash
-    ./ddns-go -s install -f 10 -cacheTimes 180
+    ./ddns-pro -s install -f 10 -cacheTimes 180
     ```
   - 重置密码
     ```bash
-    ./ddns-go -resetPassword 123456
-    ./ddns-go -resetPassword 123456 -c /Users/name/.ddns_go_config.yaml
+    ./ddns-pro -resetPassword 123456
+    ./ddns-pro -resetPassword 123456 -c /Users/name/.ddns_pro_config.yaml
     ```
 
 ## Docker中使用
 
-- 挂载主机目录, 使用docker host模式。可把 `/opt/ddns-go` 替换为你主机任意目录, 配置文件为隐藏文件
+- 挂载主机目录, 使用docker host模式。可把 `/opt/ddns-pro` 替换为你主机任意目录, 配置文件为隐藏文件
 
   ```bash
-  docker run -d --name ddns-go --restart=always --net=host -v /opt/ddns-go:/root jeessy/ddns-go
+  docker run -d --name ddns-pro --restart=always --net=host -v /opt/ddns-pro:/root hong9x/ddns-pro
   ```
 
 - 打开浏览器并访问`http://Docker主机IP:9876`进行初始化配置
@@ -83,26 +83,26 @@
 - [可选] 使用 `ghcr.io` 镜像
 
   ```bash
-  docker run -d --name ddns-go --restart=always --net=host -v /opt/ddns-go:/root ghcr.io/jeessy2/ddns-go
+  docker run -d --name ddns-pro --restart=always --net=host -v /opt/ddns-pro:/root ghcr.io/hong98/ddns-pro
   ```
 
 - [可选] 支持启动带参数 `-l`监听地址 `-f`间隔时间(秒)
 
   ```bash
-  docker run -d --name ddns-go --restart=always --net=host -v /opt/ddns-go:/root jeessy/ddns-go -l :9877 -f 600
+  docker run -d --name ddns-pro --restart=always --net=host -v /opt/ddns-pro:/root hong9x/ddns-pro -l :9877 -f 600
   ```
 
 - [可选] 不使用docker host模式
 
   ```bash
-  docker run -d --name ddns-go --restart=always -p 9876:9876 -v /opt/ddns-go:/root jeessy/ddns-go
+  docker run -d --name ddns-pro --restart=always -p 9876:9876 -v /opt/ddns-pro:/root hong9x/ddns-pro
   ```
 
 - [可选] 重置密码
 
   ```bash
-  docker exec ddns-go ./ddns-go -resetPassword 123456
-  docker restart ddns-go
+  docker exec ddns-pro ./ddns-pro -resetPassword 123456
+  docker restart ddns-pro
   ```
 
 ## 使用IPv6
@@ -111,8 +111,8 @@
 - Windows/Mac：推荐 [系统中使用](#系统中使用)，Windows/Mac桌面版的docker不支持`--net=host`
 - 群晖：
   - 套件中心下载docker并打开
-  - 注册表中搜索`ddns-go`并下载
-  - 映像 -> 选择`jeessy/ddns-go` -> 启动 -> 高级设置 -> 网络中勾选`使用与 Docker Host 相同的网络`，高级设置中勾选`启动自动重新启动`
+  - 注册表中搜索`hong9x/ddns-pro`并下载
+  - 映像 -> 选择`hong9x/ddns-pro` -> 启动 -> 高级设置 -> 网络中勾选`使用与 Docker Host 相同的网络`，高级设置中勾选`启动自动重新启动`
   - 在浏览器中打开`http://群晖IP:9876`，修改你的配置，成功
 - Linux的x86或arm架构，推荐使用Docker的`--net=host`模式。参考 [Docker中使用](#Docker中使用)
 - 虚拟机中使用有可能正常获取IPv6，但不能正常访问IPv6
@@ -295,5 +295,43 @@
 ## 开发&自行编译
 
 - 如果喜欢从源代码编译自己的版本，可以使用本项目提供的 Makefile 构建
-- 使用 `make build` 生成本地编译后的 `ddns-go` 可执行文件
+- 使用 `make build` 生成本地编译后的 `ddns-pro` 可执行文件
 - 使用 `make build_docker_image` 自行编译 Docker 镜像
+
+## Changelog
+
+### v1.4.0 — 2026-12-07
+- Thiết kế lại toàn bộ giao diện quản trị và trang đăng nhập theo phong cách hiện đại với chế độ Sáng/Tối đồng bộ
+- Bổ sung thanh điều hướng slider bên trái cho các mục (`Nhà cung cấp DNS`, `Cấu hình IPv4`, `Cấu hình IPv6`, `Hệ thống & Bảo mật`, `Webhook`, `Nhật ký hoạt động`) kèm trạng thái Bật/Tắt và cảnh báo nhật ký mới
+- Tối ưu responsive cho thiết bị di động với ngăn kéo trượt bên trái, khóa cuộn nền, đóng bằng phím `Esc` hoặc nhấp vùng mờ bên ngoài
+- Nâng cấp lưới chọn nhà cung cấp DNS và công tắc gạt trạng thái hiện đại
+
+### v1.3.1 — 2026-12-07
+- Chuyển đổi toàn bộ tên dự án, module Go (`github.com/Hong98/ddns-pro`), binary (`ddns-pro`), tiêu đề giao diện web (`DDNS-PRO`), dịch vụ hệ thống và tài liệu sang `ddns-pro`
+- Bổ sung cơ chế tương thích ngược tự động nhận diện tệp cấu hình `.ddns_go_config.yaml` cũ nếu `.ddns_pro_config.yaml` chưa tồn tại
+
+### v1.3.0 — 2026-12-07
+- Bổ sung ngôn ngữ **Tiếng Việt** làm ngôn ngữ mặc định và giữ nguyên Tiếng Anh (`English`), Tiếng Trung (`中文`)
+- Việt hóa toàn bộ giao diện quản trị, hướng dẫn các nhà cung cấp DNS, thông báo hệ thống và nhật ký hoạt động theo văn phong kỹ thuật chuẩn xác
+
+### v1.2.2 — 2026-12-07
+- Áp dụng giao diện thêm, sửa, xóa tên miền từng dòng đồng nhất cho tất cả nhà cung cấp DNS (tự động ẩn các nút/tùy chọn `Proxied` ở những nhà cung cấp không hỗ trợ)
+
+### v1.2.1 — 2026-12-07
+- Ẩn khung nhập tên miền lớn mặc định khi chọn Cloudflare (có nút `Raw` để mở lại khi cần nhập hàng loạt), giữ giao diện gọn với trình quản lý từng dòng
+- Chuẩn hóa hướng dẫn và bổ sung unit test định dạng subdomain chuẩn (`sub.example.com`, `app.example.com`) bên cạnh khả năng tương thích ngược với dạng `sub:root` cũ
+
+### v1.2.0 — 2026-12-07
+- Bổ sung giao diện quản lý và chỉnh sửa `Proxied` riêng cho từng domain và subdomain (IPv4 & IPv6) khi chọn Cloudflare, đồng bộ 2 chiều với khung danh sách tên miền và hỗ trợ thao tác hàng loạt
+- Tự động đặt `TTL = Auto (1)` cho các bản ghi Cloudflare đang bật `Proxied` và giữ nguyên `TTL` cấu hình cho các tên miền `DNS Only`
+
+### v1.1.0 — 2026-12-07
+- Thêm tùy chọn bật/tắt trạng thái Proxy (`Proxied`) cho nhà cung cấp Cloudflare trực tiếp trên giao diện web (hỗ trợ giữ nguyên mặc định, bật toàn bộ hoặc tắt toàn bộ, vẫn cho phép ghi đè từng tên miền bằng `?proxied=true`/`false`)
+- Bổ sung unit test cho `Cloudflare.create` và `Cloudflare.modify` với cấu hình `Proxied`
+
+### v1.0.0 — 2026-12-07
+- Chuẩn hóa hiển thị số phiên bản `v1.0.0` từ tệp `VERSION` cho giao diện web và Docker image tag
+- Khắc phục cú pháp kiểm tra `secrets` trong các workflow GitHub Actions (`release.yml`, `dockerhub-description.yml`)
+- Khởi tạo nhánh tùy biến `ddns-pro` từ `jeessy2/ddns-go` (`v6.18.0`)
+- Chuyển `Dockerfile` sang cấu trúc multi-stage (Go 1.26 Alpine) với múi giờ mặc định `Asia/Ho_Chi_Minh`
+- Bổ sung workflow tự động build và đẩy Docker image đa kiến trúc (`linux/amd64`, `linux/arm64`) lên `ghcr.io/hong98/ddns-pro` và Docker Hub `hong9x/ddns-pro`

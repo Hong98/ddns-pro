@@ -1,12 +1,29 @@
-FROM alpine
-LABEL name=ddns-go
-LABEL url=https://github.com/jeessy2/ddns-go
-RUN apk add --no-cache curl grep
+# Stage 1: Build Go binary
+FROM --platform=$BUILDPLATFORM golang:1.26-alpine AS builder
+ARG TARGETOS
+ARG TARGETARCH
+ARG TARGETVARIANT
+ARG VERSION
+
+WORKDIR /src
+COPY go.mod go.sum ./
+RUN go mod download
+
+COPY . .
+RUN APP_VER="${VERSION:-$(tr -d '[:space:]' < VERSION 2>/dev/null || echo DEV)}" && \
+    GOARM=$(echo "${TARGETVARIANT}" | sed 's/v//') \
+    CGO_ENABLED=0 GOOS=${TARGETOS:-linux} GOARCH=${TARGETARCH:-amd64} \
+    go build -trimpath -ldflags="-s -w -X main.version=${APP_VER}" -o /out/ddns-pro .
+
+# Stage 2: Runtime image
+FROM alpine:latest
+LABEL name=ddns-pro
+LABEL url=https://github.com/Hong98/ddns-pro
+RUN apk add --no-cache curl grep tzdata
 
 WORKDIR /app
-COPY ddns-go /app/
-COPY zoneinfo /usr/share/zoneinfo
-ENV TZ=Asia/Shanghai
+COPY --from=builder /out/ddns-pro /app/ddns-pro
+ENV TZ=Asia/Ho_Chi_Minh
 EXPOSE 9876
-ENTRYPOINT ["/app/ddns-go"]
-CMD ["-l", ":9876", "-f", "300"] 
+ENTRYPOINT ["/app/ddns-pro"]
+CMD ["-l", ":9876", "-f", "300"]
