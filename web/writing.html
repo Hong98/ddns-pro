@@ -260,7 +260,7 @@
                 </div>
 
                 <div class="form-group row">
-                  <label data-i18n="Get IP method" for="Ipv4Url" class="col-sm-3 col-md-2 col-form-label">Phương thức lấy IP</label>
+                  <label data-i18n="Get IP method" for="Ipv4CustomUrl" class="col-sm-3 col-md-2 col-form-label">Phương thức lấy IP</label>
                   <div class="col-sm-9 col-md-10">
                     <div class="ip-method-radios">
                       <div class="form-check form-check-inline">
@@ -276,18 +276,26 @@
                         <label data-i18n="By command" class="form-check-label" for="cmdRadioIpv4">Qua lệnh hệ thống</label>
                       </div>
                     </div>
-                    <div class="ip-url-row" data-visible="url">
-                      <input type="url" class="form-control form" name="Ipv4Url" id="Ipv4Url"
-                        data-i18n-attr="placeholder:ipApiPlaceholder" aria-describedby="Ipv4UrlHelp" />
-                      <button type="button" class="btn btn-outline-primary btn-sm ip-test-btn" data-ip-test="ipv4"
-                        data-target-input="Ipv4Url" data-i18n="ipApiTestBtn">Kiểm tra IP</button>
-                    </div>
-                    <div class="ip-api-picker" data-ip-picker="ipv4" data-target-input="Ipv4Url" data-visible="url">
+                    <input type="hidden" name="Ipv4Url" id="Ipv4Url" />
+                    <div class="ip-api-picker" data-ip-picker="ipv4" data-target-input="Ipv4Url" data-custom-input="Ipv4CustomUrl" data-visible="url">
                       <div class="ip-api-picker__head">
-                        <span data-i18n="ipApiPickerTitle">Chọn nhanh API kiểm tra IP công khai (nhấn để bật/tắt)</span>
-                        <span class="ip-test-result" data-ip-result="ipv4"></span>
+                        <span data-i18n="ipApiPickerTitle">API kiểm tra IP công khai có sẵn (nhấn để bật/tắt)</span>
+                        <div class="ip-api-picker__actions">
+                          <button type="button" class="btn btn-outline-secondary btn-sm ip-reset-btn" data-ip-reset="ipv4"
+                            data-i18n="ipApiResetBtn">Mặc định</button>
+                          <button type="button" class="btn btn-outline-primary btn-sm ip-test-btn" data-ip-test="ipv4"
+                            data-target-input="Ipv4Url" data-i18n="ipApiTestBtn">Kiểm tra IP</button>
+                        </div>
                       </div>
                       <div class="ip-api-chips"></div>
+                      <div class="ip-test-status">
+                        <span class="ip-test-result" data-ip-result="ipv4"></span>
+                      </div>
+                      <div class="ip-api-custom">
+                        <label for="Ipv4CustomUrl" class="ip-api-custom__label" data-i18n="ipApiCustomLabel">API tùy chỉnh thêm (tùy chọn)</label>
+                        <input type="text" class="form-control form-control-sm form" id="Ipv4CustomUrl"
+                          data-i18n-attr="placeholder:ipApiPlaceholder" aria-describedby="Ipv4UrlHelp" />
+                      </div>
                     </div>
                     <select class="form-control" id="Ipv4NetInterface" name="Ipv4NetInterface" aria-describedby="Ipv4NetInterfaceHelp" data-visible="netInterface">
                       {{range .Ipv4}}
@@ -363,7 +371,7 @@
                 </div>
 
                 <div class="form-group row">
-                  <label data-i18n="Get IP method" for="Ipv6Url" class="col-sm-3 col-md-2 col-form-label">Phương thức lấy IP</label>
+                  <label data-i18n="Get IP method" for="Ipv6CustomUrl" class="col-sm-3 col-md-2 col-form-label">Phương thức lấy IP</label>
                   <div class="col-sm-9 col-md-10">
                     <div class="ip-method-radios">
                       <div class="form-check form-check-inline">
@@ -379,18 +387,26 @@
                         <label data-i18n="By command" class="form-check-label" for="cmdRadioIpv6">Qua lệnh hệ thống</label>
                       </div>
                     </div>
-                    <div class="ip-url-row" data-visible="url">
-                      <input type="url" class="form-control form" id="Ipv6Url" name="Ipv6Url"
-                        data-i18n-attr="placeholder:ipApiPlaceholder" aria-describedby="Ipv6UrlHelp" />
-                      <button type="button" class="btn btn-outline-primary btn-sm ip-test-btn" data-ip-test="ipv6"
-                        data-target-input="Ipv6Url" data-i18n="ipApiTestBtn">Kiểm tra IP</button>
-                    </div>
-                    <div class="ip-api-picker" data-ip-picker="ipv6" data-target-input="Ipv6Url" data-visible="url">
+                    <input type="hidden" id="Ipv6Url" name="Ipv6Url" />
+                    <div class="ip-api-picker" data-ip-picker="ipv6" data-target-input="Ipv6Url" data-custom-input="Ipv6CustomUrl" data-visible="url">
                       <div class="ip-api-picker__head">
-                        <span data-i18n="ipApiPickerTitle">Chọn nhanh API kiểm tra IP công khai (nhấn để bật/tắt)</span>
-                        <span class="ip-test-result" data-ip-result="ipv6"></span>
+                        <span data-i18n="ipApiPickerTitle">API kiểm tra IP công khai có sẵn (nhấn để bật/tắt)</span>
+                        <div class="ip-api-picker__actions">
+                          <button type="button" class="btn btn-outline-secondary btn-sm ip-reset-btn" data-ip-reset="ipv6"
+                            data-i18n="ipApiResetBtn">Mặc định</button>
+                          <button type="button" class="btn btn-outline-primary btn-sm ip-test-btn" data-ip-test="ipv6"
+                            data-target-input="Ipv6Url" data-i18n="ipApiTestBtn">Kiểm tra IP</button>
+                        </div>
                       </div>
                       <div class="ip-api-chips"></div>
+                      <div class="ip-test-status">
+                        <span class="ip-test-result" data-ip-result="ipv6"></span>
+                      </div>
+                      <div class="ip-api-custom">
+                        <label for="Ipv6CustomUrl" class="ip-api-custom__label" data-i18n="ipApiCustomLabel">API tùy chỉnh thêm (tùy chọn)</label>
+                        <input type="text" class="form-control form-control-sm form" id="Ipv6CustomUrl"
+                          data-i18n-attr="placeholder:ipApiPlaceholder" aria-describedby="Ipv6UrlHelp" />
+                      </div>
                     </div>
                     <select class="form-control" id="Ipv6NetInterface" name="Ipv6NetInterface" aria-describedby="Ipv6NetInterfaceHelp" data-visible="netInterface">
                       {{range .Ipv6}}
@@ -1332,19 +1348,67 @@
       .filter(Boolean);
   }
 
-  function syncIpApiPicker($picker) {
+  function getIpPresetSet(ipType) {
+    const presets = (typeof IP_CHECK_APIS !== "undefined" && IP_CHECK_APIS[ipType]) || [];
+    return new Set(presets.map(p => p.url));
+  }
+
+  function writeIpUrlsFromControls($picker) {
     const targetId = $picker.getAttribute("data-target-input");
-    const $input = document.getElementById(targetId);
-    if (!$input) {
+    const customId = $picker.getAttribute("data-custom-input");
+    const $hiddenInput = document.getElementById(targetId);
+    const $customInput = document.getElementById(customId);
+    if (!$hiddenInput) {
       return;
     }
-    const activeSet = new Set(parseUrlList($input.value));
+
+    const combined = [];
+    const seen = new Set();
+    $picker.querySelectorAll(".ip-api-chip.is-active").forEach($chip => {
+      const url = $chip.getAttribute("data-api-url");
+      if (url && !seen.has(url)) {
+        seen.add(url);
+        combined.push(url);
+      }
+    });
+    parseUrlList($customInput?.value || "").forEach(url => {
+      if (!seen.has(url)) {
+        seen.add(url);
+        combined.push(url);
+      }
+    });
+
+    $hiddenInput.value = combined.join(", ");
+    const fieldName = $hiddenInput.getAttribute("name");
+    if (dnsConf[configIndex] && fieldName) {
+      dnsConf[configIndex][fieldName] = $hiddenInput.value;
+    }
+  }
+
+  function syncIpApiPicker($picker) {
+    const ipType = $picker.getAttribute("data-ip-picker");
+    const targetId = $picker.getAttribute("data-target-input");
+    const customId = $picker.getAttribute("data-custom-input");
+    const $hiddenInput = document.getElementById(targetId);
+    const $customInput = document.getElementById(customId);
+    if (!$hiddenInput) {
+      return;
+    }
+
+    const allUrls = parseUrlList($hiddenInput.value);
+    const activeSet = new Set(allUrls);
+    const presetSet = getIpPresetSet(ipType);
+
     $picker.querySelectorAll(".ip-api-chip").forEach($chip => {
       const url = $chip.getAttribute("data-api-url");
       const active = activeSet.has(url);
       $chip.classList.toggle("is-active", active);
       $chip.setAttribute("aria-pressed", active ? "true" : "false");
     });
+
+    if ($customInput) {
+      $customInput.value = allUrls.filter(url => !presetSet.has(url)).join(", ");
+    }
   }
 
   function syncAllIpApiPickers() {
@@ -1361,8 +1425,11 @@
   document.querySelectorAll("[data-ip-picker]").forEach($picker => {
     const ipType = $picker.getAttribute("data-ip-picker");
     const targetId = $picker.getAttribute("data-target-input");
-    const $input = document.getElementById(targetId);
+    const customId = $picker.getAttribute("data-custom-input");
+    const $hiddenInput = document.getElementById(targetId);
+    const $customInput = document.getElementById(customId);
     const $chipsWrap = $picker.querySelector(".ip-api-chips");
+    const $resetBtn = $picker.querySelector("[data-ip-reset]");
     const presets = (typeof IP_CHECK_APIS !== "undefined" && IP_CHECK_APIS[ipType]) || [];
 
     presets.forEach(item => {
@@ -1381,25 +1448,30 @@
       $chip.appendChild($dot);
       $chip.appendChild($label);
       $chip.addEventListener("click", () => {
-        const list = parseUrlList($input.value);
-        const idx = list.indexOf(item.url);
-        if (idx >= 0) {
-          list.splice(idx, 1);
-        } else {
-          list.push(item.url);
-        }
-        $input.value = list.join(", ");
-        const fieldName = $input.getAttribute("name");
-        if (dnsConf[configIndex] && fieldName) {
-          dnsConf[configIndex][fieldName] = $input.value;
-        }
-        syncIpApiPicker($picker);
+        const nextActive = !$chip.classList.contains("is-active");
+        $chip.classList.toggle("is-active", nextActive);
+        $chip.setAttribute("aria-pressed", nextActive ? "true" : "false");
+        writeIpUrlsFromControls($picker);
       });
 
       $chipsWrap.appendChild($chip);
     });
 
-    $input?.addEventListener("input", () => syncIpApiPicker($picker));
+    $customInput?.addEventListener("input", () => {
+      writeIpUrlsFromControls($picker);
+    });
+
+    $resetBtn?.addEventListener("click", () => {
+      const fieldName = $hiddenInput?.getAttribute("name");
+      const defaultSet = new Set(parseUrlList(defaultDnsConf[fieldName] || ""));
+      $picker.querySelectorAll(".ip-api-chip").forEach($chip => {
+        const url = $chip.getAttribute("data-api-url");
+        const active = defaultSet.has(url);
+        $chip.classList.toggle("is-active", active);
+        $chip.setAttribute("aria-pressed", active ? "true" : "false");
+      });
+      writeIpUrlsFromControls($picker);
+    });
   });
 
   document.querySelectorAll("[data-ip-test]").forEach($btn => {

@@ -384,6 +384,9 @@ const IP_CHECK_APIS = {
     { label: "ident.me", url: "https://v4.ident.me" },
     { label: "Oray", url: "https://ddns.oray.com/checkip" },
     { label: "3322.net", url: "https://ip.3322.net" },
+    { label: "4.ipw.cn", url: "https://4.ipw.cn" },
+    { label: "yinghualuo", url: "https://v4.yinghualuo.cn/bejson" },
+    { label: "ipip.net", url: "https://myip.ipip.net" },
   ],
   ipv6: [
     { label: "ipify64", url: "https://api64.ipify.org" },
@@ -392,6 +395,7 @@ const IP_CHECK_APIS = {
     { label: "ip.sb", url: "https://api.ip.sb/ip" },
     { label: "6.ipw.cn", url: "https://6.ipw.cn" },
     { label: "NEU6", url: "https://speed.neu6.edu.cn/getIP.php" },
+    { label: "yinghualuo6", url: "https://v6.yinghualuo.cn/bejson" },
   ],
 };
 

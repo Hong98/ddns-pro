@@ -257,14 +257,14 @@ const I18N_MAP = {
     'vi': 'Chọn ngôn ngữ'
   },
   "Ipv4UrlHelp": {
-    'en': "Select preset APIs below or enter custom URLs separated by commas (,). Tried in order until one responds.",
-    'zh-cn': "点击下方预设接口或手动输入 URL（多个以英文逗号分隔），系统按顺序依次尝试直到获取成功。",
-    'vi': "Chọn nhanh API bên dưới hoặc nhập URL tùy chỉnh cách nhau bởi dấu phẩy (,). Hệ thống thử lần lượt theo thứ tự."
+    'en': "Select built-in APIs above. Only fill the custom field if you need additional third-party endpoints.",
+    'zh-cn': "在上方选择内置检测接口即可；仅当需要额外自定义接口时才填写下方的手动输入框。",
+    'vi': "Chọn các API có sẵn ở trên. Chỉ nhập vào ô tùy chỉnh bên dưới khi cần bổ sung API ngoài danh sách."
   },
   "Ipv6UrlHelp": {
-    'en': "Select preset APIs below or enter custom URLs separated by commas (,). Tried in order until one responds.",
-    'zh-cn': "点击下方预设接口或手动输入 URL（多个以英文逗号分隔），系统按顺序依次尝试直到获取成功。",
-    'vi': "Chọn nhanh API bên dưới hoặc nhập URL tùy chỉnh cách nhau bởi dấu phẩy (,). Hệ thống thử lần lượt theo thứ tự."
+    'en': "Select built-in APIs above. Only fill the custom field if you need additional third-party endpoints.",
+    'zh-cn': "在上方选择内置检测接口即可；仅当需要额外自定义接口时才填写下方的手动输入框。",
+    'vi': "Chọn các API có sẵn ở trên. Chỉ nhập vào ô tùy chỉnh bên dưới khi cần bổ sung API ngoài danh sách."
   },
   "Ipv4NetInterfaceHelp": {
     'en': "Get IPv4 address through network card",
@@ -487,9 +487,19 @@ const I18N_MAP = {
     'vi': 'Bảng điều khiển quản lý DNS động'
   },
   "ipApiPickerTitle": {
-    'en': 'Quick API presets (click to toggle)',
-    'zh-cn': '快速选择检测接口（点击切换）',
-    'vi': 'Chọn nhanh API kiểm tra IP công khai (nhấn để bật/tắt)'
+    'en': 'Built-in IP check APIs (click to enable/disable)',
+    'zh-cn': '内置公网 IP 检测接口（点击启用/停用）',
+    'vi': 'API kiểm tra IP công khai có sẵn (nhấn để bật/tắt)'
+  },
+  "ipApiResetBtn": {
+    'en': 'Reset defaults',
+    'zh-cn': '恢复默认',
+    'vi': 'Mặc định'
+  },
+  "ipApiCustomLabel": {
+    'en': 'Custom APIs (optional)',
+    'zh-cn': '自定义接口（可选）',
+    'vi': 'API tùy chỉnh thêm (tùy chọn)'
   },
   "ipApiTestBtn": {
     'en': 'Test IP',
@@ -502,9 +512,9 @@ const I18N_MAP = {
     'vi': 'Đang kiểm tra...'
   },
   "ipApiPlaceholder": {
-    'en': 'Enter public IP API URLs separated by commas',
-    'zh-cn': '输入获取公网 IP 的接口 URL，多个以英文逗号分隔',
-    'vi': 'Nhập URL API kiểm tra IP công khai, phân tách bằng dấu phẩy'
+    'en': 'Optional: enter extra API URLs separated by commas',
+    'zh-cn': '可选：输入其他自定义 API 地址，多个以英文逗号分隔',
+    'vi': 'Tùy chọn: nhập thêm URL API khác ngoài danh sách, phân tách bằng dấu phẩy'
   },
 };
 

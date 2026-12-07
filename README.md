@@ -300,6 +300,9 @@ Tiếng Việt / 中文 | [English](https://github.com/Hong98/ddns-pro/blob/main
 
 ## Changelog
 
+### v1.5.1 — 2026-12-07
+- Tách riêng phần chọn nhanh các API kiểm tra IP công khai có sẵn (kèm nút `Mặc định` và `Kiểm tra IP`) với ô nhập API thủ công chỉ dùng cho các đường dẫn tùy chỉnh bổ sung
+
 ### v1.5.0 — 2026-12-07
 - Thu gọn danh sách chọn nhà cung cấp DNS thành menu xổ xuống (`<select>`)
 - Bổ sung bộ chọn nhanh API kiểm tra IPv4/IPv6 công khai kèm nút `Kiểm tra IP` trực tiếp từ máy chủ và tự động chuyển sang API dự phòng khi API trước trả về nội dung không hợp lệ
