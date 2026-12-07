@@ -2,9 +2,12 @@ package config
 
 import (
 	"fmt"
+	"net"
 	"net/http"
 	"net/http/httptest"
 	"testing"
+
+	"golang.org/x/net/dns/dnsmessage"
 )
 
 func TestFetchIPFromURLsFallback(t *testing.T) {
@@ -31,5 +34,81 @@ func TestFetchIPFromURLsFallback(t *testing.T) {
 	ip6, usedV6URL := fetchIPFromURLs("tcp", "", badSrv.URL+","+goodV6Srv.URL, "IPv6", findIPv6InText)
 	if ip6 != "2001:db8::10" || usedV6URL != goodV6Srv.URL {
 		t.Fatalf("got (%q, %q), want (%q, %q)", ip6, usedV6URL, "2001:db8::10", goodV6Srv.URL)
+	}
+}
+
+func TestFetchIPFromCloudflareTrace(t *testing.T) {
+	traceV4Srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		// Simulate 1.1.1.1/cdn-cgi/trace where h=1.1.1.1 precedes the real client ip= line.
+		fmt.Fprint(w, "fl=123f45\nh=1.1.1.1\nip=198.51.100.77\nts=1796629260.000\n")
+	}))
+	defer traceV4Srv.Close()
+
+	ip, usedURL := fetchIPFromURLs("tcp", "", traceV4Srv.URL, "IPv4", Ipv4Reg.FindString)
+	if ip != "198.51.100.77" || usedURL != traceV4Srv.URL {
+		t.Fatalf("trace v4 got (%q, %q), want (%q, %q)", ip, usedURL, "198.51.100.77", traceV4Srv.URL)
+	}
+
+	traceV6Srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		fmt.Fprint(w, "fl=123f45\nh=cloudflare.com\nip=2001:db8:cafe::88\n")
+	}))
+	defer traceV6Srv.Close()
+
+	ip6, _ := fetchIPFromURLs("tcp", "", traceV6Srv.URL, "IPv6", findIPv6InText)
+	if ip6 != "2001:db8:cafe::88" {
+		t.Fatalf("trace v6 got %q, want %q", ip6, "2001:db8:cafe::88")
+	}
+}
+
+func TestFetchIPFromDNS(t *testing.T) {
+	pc, err := net.ListenPacket("udp4", "127.0.0.1:0")
+	if err != nil {
+		t.Fatalf("listen udp: %v", err)
+	}
+	defer pc.Close()
+
+	done := make(chan struct{})
+	go func() {
+		defer close(done)
+		buf := make([]byte, 512)
+		n, addr, readErr := pc.ReadFrom(buf)
+		if readErr != nil {
+			return
+		}
+		var req dnsmessage.Message
+		if unpackErr := req.Unpack(buf[:n]); unpackErr != nil || len(req.Questions) == 0 {
+			return
+		}
+		resp := dnsmessage.Message{
+			Header: dnsmessage.Header{
+				ID:       req.ID,
+				Response: true,
+			},
+			Questions: req.Questions,
+			Answers: []dnsmessage.Resource{
+				{
+					Header: dnsmessage.ResourceHeader{
+						Name:  req.Questions[0].Name,
+						Type:  dnsmessage.TypeA,
+						Class: dnsmessage.ClassINET,
+						TTL:   60,
+					},
+					Body: &dnsmessage.AResource{A: [4]byte{198, 51, 100, 99}},
+				},
+			},
+		}
+		packed, packErr := resp.Pack()
+		if packErr != nil {
+			return
+		}
+		_, _ = pc.WriteTo(packed, addr)
+	}()
+
+	dnsURL := "dns://" + pc.LocalAddr().String() + "/myip.opendns.com"
+	ip, usedURL := fetchIPFromURLs("tcp4", "", dnsURL, "IPv4", Ipv4Reg.FindString)
+	<-done
+
+	if ip != "198.51.100.99" || usedURL != dnsURL {
+		t.Fatalf("dns lookup got (%q, %q), want (%q, %q)", ip, usedURL, "198.51.100.99", dnsURL)
 	}
 }

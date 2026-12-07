@@ -300,6 +300,11 @@ Tiếng Việt / 中文 | [English](https://github.com/Hong98/ddns-pro/blob/main
 
 ## Changelog
 
+### v1.5.2 — 2026-12-07
+- Bổ sung loạt API kiểm tra IP công khai quốc tế cho IPv4 & IPv6 (`Cloudflare 1.1.1.1`, `Cloudflare`, `OpenDNS`, `Akamai`, `ifconfig.co`, `ifconfig.io`, `ipinfo.io`, `ipecho.net`, `wtfismyip`)
+- Hỗ trợ phân giải chuẩn xác định dạng `cdn-cgi/trace` (lấy đúng dòng `ip=` thay vì nhầm `1.1.1.1`) và giao thức tra cứu IP qua DNS `dns://resolver/domain`
+- Bổ sung unit test cho `cdn-cgi/trace` và `dns://`
+
 ### v1.5.1 — 2026-12-07
 - Tách riêng phần chọn nhanh các API kiểm tra IP công khai có sẵn (kèm nút `Mặc định` và `Kiểm tra IP`) với ô nhập API thủ công chỉ dùng cho các đường dẫn tùy chỉnh bổ sung
 

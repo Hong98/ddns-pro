@@ -512,9 +512,9 @@ const I18N_MAP = {
     'vi': 'Đang kiểm tra...'
   },
   "ipApiPlaceholder": {
-    'en': 'Optional: enter extra API URLs separated by commas',
-    'zh-cn': '可选：输入其他自定义 API 地址，多个以英文逗号分隔',
-    'vi': 'Tùy chọn: nhập thêm URL API khác ngoài danh sách, phân tách bằng dấu phẩy'
+    'en': 'Optional: enter extra API URLs (https://... or dns://resolver/domain) separated by commas',
+    'zh-cn': '可选：输入其他自定义 API 地址（https://... 或 dns://...），多个以英文逗号分隔',
+    'vi': 'Tùy chọn: nhập thêm URL API (https://... hoặc dns://resolver/domain), phân tách bằng dấu phẩy'
   },
 };
 

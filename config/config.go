@@ -1,11 +1,14 @@
 package config
 
 import (
+	"context"
 	"errors"
+	"fmt"
 	"io"
 	"log"
 	"net"
 	"net/http"
+	"net/url"
 	"os"
 	"os/exec"
 	"regexp"
@@ -13,6 +16,7 @@ import (
 	"strconv"
 	"strings"
 	"sync"
+	"time"
 
 	"github.com/Hong98/ddns-pro/util"
 	passwordvalidator "github.com/wagslane/go-password-validator"
@@ -250,6 +254,16 @@ func (conf *DnsConfig) getIpv4AddrFromInterface() string {
 	return ""
 }
 
+func extractTraceIP(body string) string {
+	for _, line := range strings.Split(body, "\n") {
+		line = strings.TrimSpace(line)
+		if strings.HasPrefix(line, "ip=") {
+			return strings.TrimSpace(strings.TrimPrefix(line, "ip="))
+		}
+	}
+	return ""
+}
+
 func fetchIPFromURL(client *http.Client, targetURL string, extract func(string) string) (string, string, error) {
 	resp, err := client.Get(targetURL)
 	if err != nil {
@@ -263,15 +277,98 @@ func fetchIPFromURL(client *http.Client, targetURL string, extract func(string) 
 		return "", "", err
 	}
 	bodyStr := string(body)
+	if traceIP := extractTraceIP(bodyStr); traceIP != "" {
+		return extract(traceIP), bodyStr, nil
+	}
 	return extract(bodyStr), bodyStr, nil
 }
 
+func fetchIPFromDNS(network, httpInterface, rawURL string) (string, error) {
+	parsedURL, err := url.Parse(rawURL)
+	if err != nil || parsedURL.Host == "" {
+		return "", fmt.Errorf("invalid dns url: %s", rawURL)
+	}
+	queryDomain := strings.Trim(strings.TrimSpace(parsedURL.Path), "/")
+	if queryDomain == "" {
+		return "", fmt.Errorf("missing domain in dns url: %s", rawURL)
+	}
+
+	resolverAddr := parsedURL.Host
+	if _, _, splitErr := net.SplitHostPort(resolverAddr); splitErr != nil {
+		resolverAddr = net.JoinHostPort(resolverAddr, "53")
+	}
+
+	dialNetwork := "udp4"
+	lookupNetwork := "ip4"
+	if network == "tcp6" {
+		dialNetwork = "udp6"
+		lookupNetwork = "ip6"
+	}
+
+	dialer := &net.Dialer{Timeout: 5 * time.Second}
+	if httpInterface != "" {
+		ipv4, ipv6, ifErr := GetNetInterface()
+		if ifErr == nil {
+			ifaces := ipv4
+			if network == "tcp6" {
+				ifaces = ipv6
+			}
+			for _, item := range ifaces {
+				if item.Name == httpInterface && len(item.Address) > 0 {
+					if localIP := net.ParseIP(item.Address[0]); localIP != nil {
+						dialer.LocalAddr = &net.UDPAddr{IP: localIP}
+					}
+					break
+				}
+			}
+		}
+	}
+
+	resolver := &net.Resolver{
+		PreferGo: true,
+		Dial: func(ctx context.Context, _, _ string) (net.Conn, error) {
+			return dialer.DialContext(ctx, dialNetwork, resolverAddr)
+		},
+	}
+
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	defer cancel()
+
+	ips, err := resolver.LookupIP(ctx, lookupNetwork, queryDomain)
+	if err != nil {
+		return "", err
+	}
+	for _, ip := range ips {
+		if network == "tcp6" {
+			if ip.To4() == nil {
+				return ip.String(), nil
+			}
+		} else if ip4 := ip.To4(); ip4 != nil {
+			return ip4.String(), nil
+		}
+	}
+	return "", fmt.Errorf("no matching IP for %s", queryDomain)
+}
+
 func fetchIPFromURLs(network, httpInterface, rawURLs, ipLabel string, extract func(string) string) (string, string) {
-	client := util.CreateBoundNoProxyHTTPClient(network, httpInterface)
+	var client *http.Client
 	for _, raw := range strings.Split(rawURLs, ",") {
 		u := strings.TrimSpace(raw)
 		if u == "" {
 			continue
+		}
+		if strings.HasPrefix(strings.ToLower(u), "dns://") {
+			ip, err := fetchIPFromDNS(network, httpInterface, u)
+			if err != nil {
+				util.Log("通过接口获取"+ipLabel+"失败! 接口地址: %s", u)
+				util.Log("异常信息: %s", err)
+				continue
+			}
+			return ip, u
+		}
+
+		if client == nil {
+			client = util.CreateBoundNoProxyHTTPClient(network, httpInterface)
 		}
 		result, bodyStr, err := fetchIPFromURL(client, u, extract)
 		if err != nil {
