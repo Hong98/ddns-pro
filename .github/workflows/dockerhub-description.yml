@@ -2,6 +2,7 @@ name: Update Docker Hub Description
 on:
   push:
     branches:
+      - main
       - master
     paths:
       - README.md
@@ -10,15 +11,17 @@ on:
 jobs:
   dockerHubDescription:
     runs-on: ubuntu-latest
-    if: github.repository == 'jeessy2/ddns-go'
+    if: github.repository == 'Hong98/ddns-pro'
     steps:
     - name: Checkout
+      if: secrets.DOCKER_PASSWORD != ''
       uses: actions/checkout@v7
 
     - name: Docker Hub Description
+      if: secrets.DOCKER_PASSWORD != ''
       uses: peter-evans/dockerhub-description@v5
       with:
-        username: ${{ secrets.DOCKER_USERNAME }}
+        username: ${{ secrets.DOCKER_USERNAME || 'hong9x' }}
         password: ${{ secrets.DOCKER_PASSWORD }}
-        repository: ${{ secrets.DOCKER_USERNAME }}/ddns-go
+        repository: hong9x/ddns-pro
         short-description: ${{ github.event.repository.description }}

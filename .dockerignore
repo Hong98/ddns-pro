@@ -1,0 +1,6 @@
+.git
+.github
+dist
+ddns-go
+ddns-go.exe
+*.log

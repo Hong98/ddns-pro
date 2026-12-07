@@ -297,3 +297,10 @@
 - 如果喜欢从源代码编译自己的版本，可以使用本项目提供的 Makefile 构建
 - 使用 `make build` 生成本地编译后的 `ddns-go` 可执行文件
 - 使用 `make build_docker_image` 自行编译 Docker 镜像
+
+## Changelog
+
+### v6.18.0-pro.1 — 2026-12-07
+- Khởi tạo nhánh tùy biến `ddns-pro` từ `jeessy2/ddns-go` (`v6.18.0`)
+- Chuyển `Dockerfile` sang cấu trúc multi-stage (Go 1.26 Alpine) với múi giờ mặc định `Asia/Ho_Chi_Minh`
+- Bổ sung workflow tự động build và đẩy Docker image đa kiến trúc (`linux/amd64`, `linux/arm64`) lên `ghcr.io/hong98/ddns-pro` và Docker Hub `hong9x/ddns-pro`
