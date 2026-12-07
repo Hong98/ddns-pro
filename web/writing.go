@@ -73,11 +73,14 @@ func Writing(writer http.ResponseWriter, request *http.Request) {
 		allInterfaces = append(allInterfaces, config.NetInterface{Name: name})
 	}
 
+	_, _, csrfToken := getSessionSnapshot()
+
 	err = tmpl.Execute(writer, struct {
 		DnsConf           template.JS
 		NotAllowWanAccess bool
 		Username          string
 		Lang              string
+		CsrfToken         string
 		config.Webhook
 		Version       string
 		Ipv4          []config.NetInterface
@@ -88,6 +91,7 @@ func Writing(writer http.ResponseWriter, request *http.Request) {
 		NotAllowWanAccess: conf.NotAllowWanAccess,
 		Username:          conf.User.Username,
 		Lang:              util.NormalizeLang(conf.Lang),
+		CsrfToken:         csrfToken,
 		Webhook:           conf.Webhook,
 		Version:           os.Getenv(VersionEnv),
 		Ipv4:              ipv4,

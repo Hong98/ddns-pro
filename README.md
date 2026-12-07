@@ -300,6 +300,12 @@ Tiếng Việt / 中文 | [English](https://github.com/Hong98/ddns-pro/blob/main
 
 ## Changelog
 
+### v1.5.5 — 2026-12-07
+- Vá bảo mật xác thực và phiên đăng nhập: tạo session/CSRF token bằng `crypto/rand`, loại bỏ lộ token khỏi JSON phản hồi, dùng so sánh hằng thời gian (`subtle.ConstantTimeCompare`), bổ sung `SameSite=Lax` và `Secure` tự động khi chạy qua HTTPS
+- Vá lỗi logic `shouldAllowWanOnInit` vô tình tắt `NotAllowWanAccess` khi thiếu header `Referer` ở lần thiết lập đầu tiên; sửa race condition và rò rỉ goroutine ở bộ đếm khóa đăng nhập sai
+- Bổ sung cơ chế chống CSRF (`X-CSRF-Token`, kiểm tra `POST`, `Origin` và `Sec-Fetch-Site`) cho `/save`, `/setLang`, `/clearLog`, `/webhookTest`, `/testIp`, `/logout`; thêm các HTTP security header (`X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy`, `Cache-Control: no-store`)
+- Khắc phục nguy cơ Stored XSS tại `appendConfigToIndex`, bảo vệ đồng bộ `MemoryLogs` bằng `sync.RWMutex`, chặn chuyển hướng/truy vấn tới URL siêu dữ liệu đám mây (SSRF IMDS) và trích dẫn an toàn đường dẫn xóa tệp khi tự cập nhật trên Windows
+
 ### v1.5.4 — 2026-12-07
 - Tinh chỉnh cơ chế kích hoạt cập nhật IP khi lưu cấu hình: bỏ qua cập nhật IP khi chỉ thay đổi các mục không liên quan (Hệ thống & Bảo mật, Webhook, đổi tên hiển thị cấu hình hoặc ngôn ngữ); chỉ đồng bộ IP đối với cấu hình nhà cung cấp DNS, tham số lấy IP hoặc danh sách tên miền được thêm mới / thay đổi
 - Bảo vệ luồng cập nhật `Ipcache` bằng mutex (`runMu`) và bổ sung unit test cho `dns` và `web/save`

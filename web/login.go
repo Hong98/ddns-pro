@@ -1,12 +1,15 @@
 package web
 
 import (
+	"crypto/subtle"
 	"embed"
 	"encoding/json"
 	"fmt"
 	"html/template"
 	"net/http"
 	"net/url"
+	"strings"
+	"sync"
 	"time"
 
 	"github.com/Hong98/ddns-pro/config"
@@ -19,7 +22,7 @@ var loginEmbedFile embed.FS
 // CookieName cookie name
 const cookieName = "token"
 
-// CookieInSystem only one cookie
+// CookieInSystem only one cookie (guarded by sessionMu in auth.go)
 var cookieInSystem = &http.Cookie{}
 
 // 服务启动时间
@@ -31,16 +34,49 @@ const saveLimit = time.Duration(30) * time.Minute
 // 登录失败锁定时间
 const loginFailLockDuration = time.Duration(30) * time.Minute
 
-// 登录检测
+// 登录检测 (mutex-protected, no leaked ticker goroutines)
 type loginDetect struct {
-	failedTimes uint32       // 失败次数
-	ticker      *time.Ticker // 定时器
+	mu          sync.Mutex
+	failedTimes uint32
+	lockedUntil time.Time
 }
 
-var ld = &loginDetect{ticker: time.NewTicker(5 * time.Minute)}
+var ld = &loginDetect{}
+
+func (l *loginDetect) isLocked(now time.Time) bool {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	if l.lockedUntil.IsZero() {
+		return false
+	}
+	if now.Before(l.lockedUntil) {
+		return true
+	}
+	// Lock duration expired; reset counter cleanly
+	l.failedTimes = 0
+	l.lockedUntil = time.Time{}
+	return false
+}
+
+func (l *loginDetect) recordFailure(now time.Time) {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	l.failedTimes++
+	if l.failedTimes >= 5 {
+		l.lockedUntil = now.Add(loginFailLockDuration)
+	}
+}
+
+func (l *loginDetect) reset() {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	l.failedTimes = 0
+	l.lockedUntil = time.Time{}
+}
 
 // Login login page
 func Login(writer http.ResponseWriter, request *http.Request) {
+	setSecurityHeaders(writer, true)
 	tmpl, err := template.ParseFS(loginEmbedFile, "login.html")
 	if err != nil {
 		fmt.Println("Error happened..")
@@ -63,13 +99,26 @@ func Login(writer http.ResponseWriter, request *http.Request) {
 	}
 }
 
+func shouldAllowWanOnInit(r *http.Request) bool {
+	if !util.IsPrivateNetwork(r.RemoteAddr) {
+		return true
+	}
+	ref := strings.TrimSpace(r.Header.Get("Referer"))
+	if ref == "" {
+		return false
+	}
+	u, err := url.Parse(ref)
+	return err == nil && u.Host != "" && !util.IsPrivateNetwork(u.Host)
+}
+
 // LoginFunc login func
 func LoginFunc(w http.ResponseWriter, r *http.Request) {
+	setSecurityHeaders(w, true)
 	conf, _ := config.GetConfigCached()
 	util.InitLogLang(conf.Lang)
 
-	if ld.failedTimes >= 5 {
-		loginUnlock()
+	now := time.Now()
+	if ld.isLocked(now) {
 		returnError(w, util.LogStr("登录失败次数过多，请稍后再试"))
 		return
 	}
@@ -81,7 +130,6 @@ func LoginFunc(w http.ResponseWriter, r *http.Request) {
 	}
 
 	err := json.NewDecoder(r.Body).Decode(&data)
-
 	if err != nil {
 		returnError(w, err.Error())
 		return
@@ -93,7 +141,6 @@ func LoginFunc(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-
 	// 初始化用户名密码
 	if conf.Username == "" && conf.Password == "" {
 		if time.Since(startTime) > saveLimit {
@@ -101,11 +148,7 @@ func LoginFunc(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 
-		conf.NotAllowWanAccess = true
-		u, err := url.Parse(r.Header.Get("referer"))
-		if err == nil && !util.IsPrivateNetwork(u.Host) {
-			conf.NotAllowWanAccess = false
-		}
+		conf.NotAllowWanAccess = !shouldAllowWanOnInit(r)
 
 		conf.Username = data.Username
 		hashedPwd, err := conf.CheckPassword(data.Password)
@@ -114,13 +157,17 @@ func LoginFunc(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		conf.Password = hashedPwd
-		conf.SaveConfig()
+		if err := conf.SaveConfig(); err != nil {
+			returnError(w, err.Error())
+			return
+		}
 	}
 
-	// 登录
-	if data.Username == conf.Username && util.PasswordOK(conf.Password, data.Password) {
-		ld.ticker.Stop()
-		ld.failedTimes = 0
+	// 恒定时间比较用户名并始终校验密码哈希，避免用户名枚举侧信道
+	userOK := subtle.ConstantTimeCompare([]byte(data.Username), []byte(conf.Username)) == 1
+	pwdOK := util.PasswordOK(conf.Password, data.Password)
+	if userOK && pwdOK {
+		ld.reset()
 
 		// 设置cookie过期时间为1天
 		timeoutDays := 1
@@ -129,38 +176,26 @@ func LoginFunc(w http.ResponseWriter, r *http.Request) {
 			timeoutDays = 30
 		}
 
-		// 覆盖cookie
-		cookieInSystem = &http.Cookie{
+		newCookie := &http.Cookie{
 			Name:     cookieName,
-			Value:    util.GenerateToken(data.Username), // 生成token
+			Value:    util.GenerateToken(data.Username),
 			Path:     "/",
-			Expires:  time.Now().AddDate(0, 0, timeoutDays), // 设置过期时间
+			Expires:  time.Now().AddDate(0, 0, timeoutDays),
 			HttpOnly: true,
+			SameSite: http.SameSiteLaxMode,
+			Secure:   isHTTPSRequest(r),
 		}
-		// 写入cookie
-		http.SetCookie(w, cookieInSystem)
+		csrfToken := util.GenerateToken("csrf")
+		setSession(newCookie, csrfToken)
+		http.SetCookie(w, newCookie)
 
 		util.Log("%q 登录成功", util.GetRequestIPStr(r))
 
-		returnOK(w, util.LogStr("登录成功"), cookieInSystem.Value)
+		returnOK(w, util.LogStr("登录成功"), nil)
 		return
 	}
 
-	ld.failedTimes = ld.failedTimes + 1
+	ld.recordFailure(now)
 	util.Log("%q 帐号密码不正确", util.GetRequestIPStr(r))
 	returnError(w, util.LogStr("用户名或密码错误"))
-}
-
-// loginUnlock login unlock, reset failed login attempts
-func loginUnlock() {
-	ld.failedTimes = ld.failedTimes + 1
-	ld.ticker.Reset(loginFailLockDuration)
-
-	go func(ticker *time.Ticker) {
-		for range ticker.C {
-			ld.failedTimes = 4
-			ticker.Stop()
-		}
-	}(ld.ticker)
-
 }

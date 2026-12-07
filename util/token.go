@@ -1,31 +1,21 @@
 package util
 
 import (
-	"crypto/hmac"
-	"crypto/sha256"
+	"crypto/rand"
 	"encoding/base64"
+	"encoding/binary"
 	"fmt"
-	"math/rand"
 	"time"
 )
 
-// GenerateToken 生成Token
+// GenerateToken generates a 256-bit cryptographically random URL-safe token.
 func GenerateToken(username string) string {
-	key := []byte(generateRandomKey())
-	h := hmac.New(sha256.New, key)
-	msg := fmt.Sprintf("%s%d", username, time.Now().Unix())
-	h.Write([]byte(msg))
-	return base64.StdEncoding.EncodeToString(h.Sum(nil))
-}
-
-// generateRandomKey 生成随机密钥
-func generateRandomKey() string {
-	// 设置随机种子
-	source := rand.NewSource(time.Now().UnixNano())
-	random := rand.New(source)
-
-	// 生成随机的64位整数
-	randomNumber := random.Uint64()
-
-	return fmt.Sprint(randomNumber)
+	var buf [32]byte
+	if _, err := rand.Read(buf[:]); err == nil {
+		return base64.RawURLEncoding.EncodeToString(buf[:])
+	}
+	// Fallback mixing timestamp and stack entropy only if OS CSPRNG fails
+	var fallback [8]byte
+	binary.LittleEndian.PutUint64(fallback[:], uint64(time.Now().UnixNano()))
+	return base64.RawURLEncoding.EncodeToString([]byte(fmt.Sprintf("%s:%x", username, fallback)))
 }

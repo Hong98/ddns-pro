@@ -32,6 +32,7 @@ func SetLang(writer http.ResponseWriter, request *http.Request) {
 		return
 	}
 
+	writer.Header().Set("Content-Type", "application/json; charset=utf-8")
 	byt, _ := json.Marshal(map[string]string{"result": "ok", "lang": conf.Lang})
 	writer.Write(byt)
 }

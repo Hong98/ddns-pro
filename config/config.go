@@ -264,8 +264,51 @@ func extractTraceIP(body string) string {
 	return ""
 }
 
+func isBlockedMetadataURL(raw string) bool {
+	u, err := url.Parse(strings.TrimSpace(raw))
+	if err != nil {
+		return true
+	}
+	host := strings.ToLower(u.Hostname())
+	if host == "" {
+		return true
+	}
+	if host == "metadata.google.internal" || host == "metadata.goog" || host == "100.100.100.200" {
+		return true
+	}
+	if ip := net.ParseIP(host); ip != nil && ip.IsLinkLocalUnicast() {
+		return true
+	}
+	return false
+}
+
+func validatePublicIPFetchURL(raw string) (string, bool) {
+	u, err := url.Parse(strings.TrimSpace(raw))
+	if err != nil || u.Host == "" {
+		return "", false
+	}
+	scheme := strings.ToLower(u.Scheme)
+	if scheme != "http" && scheme != "https" && scheme != "dns" {
+		return "", false
+	}
+	if isBlockedMetadataURL(raw) {
+		return "", false
+	}
+	return scheme, true
+}
+
 func fetchIPFromURL(client *http.Client, targetURL string, extract func(string) string) (string, string, error) {
-	resp, err := client.Get(targetURL)
+	c := *client
+	c.CheckRedirect = func(req *http.Request, via []*http.Request) error {
+		if len(via) >= 5 {
+			return errors.New("stopped after 5 redirects")
+		}
+		if req.URL == nil || (req.URL.Scheme != "http" && req.URL.Scheme != "https") || isBlockedMetadataURL(req.URL.String()) {
+			return errors.New("disallowed redirect target")
+		}
+		return nil
+	}
+	resp, err := c.Get(targetURL)
 	if err != nil {
 		return "", "", err
 	}
@@ -357,7 +400,12 @@ func fetchIPFromURLs(network, httpInterface, rawURLs, ipLabel string, extract fu
 		if u == "" {
 			continue
 		}
-		if strings.HasPrefix(strings.ToLower(u), "dns://") {
+		scheme, valid := validatePublicIPFetchURL(u)
+		if !valid {
+			util.Log("通过接口获取"+ipLabel+"失败! 接口地址: %s", u)
+			continue
+		}
+		if scheme == "dns" {
 			ip, err := fetchIPFromDNS(network, httpInterface, u)
 			if err != nil {
 				util.Log("通过接口获取"+ipLabel+"失败! 接口地址: %s", u)

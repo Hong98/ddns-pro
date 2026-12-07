@@ -10,6 +10,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"runtime"
+	"strings"
 )
 
 // apply 使用给定的 io.Reader 的内容来更新 targetPath 的可执行文件。
@@ -97,7 +98,9 @@ func apply(update io.Reader, targetPath string) error {
 			// 外部进程会等待一会以确保进程已退出。
 			//
 			// https://stackoverflow.com/a/73585620
-			exec.Command("cmd.exe", "/c", "ping 127.0.0.1 -n 2 > NUL & del "+oldPath).Start()
+			if !strings.ContainsAny(oldPath, "\"\r\n") {
+				exec.Command("cmd.exe", "/c", fmt.Sprintf(`ping 127.0.0.1 -n 2 > NUL & del "%s"`, oldPath)).Start()
+			}
 			return nil
 		}
 

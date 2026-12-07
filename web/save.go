@@ -18,6 +18,7 @@ var triggerDnsUpdateAfterSave = func(oldDnsConf, newDnsConf []config.DnsConfig) 
 
 // Save 保存
 func Save(writer http.ResponseWriter, request *http.Request) {
+	writer.Header().Set("Content-Type", "application/json; charset=utf-8")
 	result := checkAndSave(request)
 	dnsConfJsonStr := "[]"
 	if result == "ok" {

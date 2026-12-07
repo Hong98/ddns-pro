@@ -1,7 +1,11 @@
 package web
 
 import (
+	"crypto/subtle"
 	"net/http"
+	"net/url"
+	"strings"
+	"sync"
 	"time"
 
 	"github.com/Hong98/ddns-pro/config"
@@ -11,9 +15,122 @@ import (
 // ViewFunc func
 type ViewFunc func(http.ResponseWriter, *http.Request)
 
+var (
+	sessionMu         sync.RWMutex
+	csrfTokenInSystem string
+)
+
+func getSessionSnapshot() (token string, expires time.Time, csrf string) {
+	sessionMu.RLock()
+	defer sessionMu.RUnlock()
+	if cookieInSystem == nil {
+		return "", time.Time{}, ""
+	}
+	return cookieInSystem.Value, cookieInSystem.Expires, csrfTokenInSystem
+}
+
+func setSession(cookie *http.Cookie, csrf string) {
+	sessionMu.Lock()
+	defer sessionMu.Unlock()
+	cookieInSystem = cookie
+	csrfTokenInSystem = csrf
+}
+
+func clearSessionCookie(w http.ResponseWriter, r *http.Request) {
+	expired := &http.Cookie{
+		Name:     cookieName,
+		Value:    "",
+		Path:     "/",
+		Expires:  time.Unix(0, 0),
+		MaxAge:   -1,
+		HttpOnly: true,
+		SameSite: http.SameSiteLaxMode,
+		Secure:   isHTTPSRequest(r),
+	}
+	setSession(expired, "")
+	http.SetCookie(w, expired)
+}
+
+func isHTTPSRequest(r *http.Request) bool {
+	if r == nil {
+		return false
+	}
+	if r.TLS != nil {
+		return true
+	}
+	return strings.EqualFold(r.Header.Get("X-Forwarded-Proto"), "https")
+}
+
+func setSecurityHeaders(w http.ResponseWriter, noStore bool) {
+	h := w.Header()
+	h.Set("X-Content-Type-Options", "nosniff")
+	h.Set("X-Frame-Options", "DENY")
+	h.Set("Referrer-Policy", "same-origin")
+	if noStore {
+		h.Set("Cache-Control", "no-store")
+	}
+}
+
+func verifySameOrigin(r *http.Request) bool {
+	if fetchSite := strings.TrimSpace(r.Header.Get("Sec-Fetch-Site")); fetchSite != "" {
+		if strings.EqualFold(fetchSite, "cross-site") {
+			return false
+		}
+	}
+	if origin := strings.TrimSpace(r.Header.Get("Origin")); origin != "" {
+		u, err := url.Parse(origin)
+		if err != nil || u.Host == "" {
+			return false
+		}
+		if !strings.EqualFold(u.Host, r.Host) {
+			return false
+		}
+	}
+	return true
+}
+
+// RequirePost restricts an endpoint to POST requests from same-origin callers.
+func RequirePost(f ViewFunc) ViewFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		setSecurityHeaders(w, true)
+		if r.Method != http.MethodPost {
+			http.Error(w, "Method Not Allowed", http.StatusMethodNotAllowed)
+			return
+		}
+		if !verifySameOrigin(r) {
+			http.Error(w, "Forbidden", http.StatusForbidden)
+			return
+		}
+		f(w, r)
+	}
+}
+
+// RequirePostCSRF restricts an authenticated state-changing endpoint to POST + valid CSRF token.
+func RequirePostCSRF(f ViewFunc) ViewFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		setSecurityHeaders(w, true)
+		if r.Method != http.MethodPost {
+			http.Error(w, "Method Not Allowed", http.StatusMethodNotAllowed)
+			return
+		}
+		if !verifySameOrigin(r) {
+			http.Error(w, "Forbidden", http.StatusForbidden)
+			return
+		}
+		_, _, expectedCSRF := getSessionSnapshot()
+		gotCSRF := r.Header.Get("X-CSRF-Token")
+		if expectedCSRF == "" || subtle.ConstantTimeCompare([]byte(expectedCSRF), []byte(gotCSRF)) != 1 {
+			http.Error(w, "Invalid CSRF token", http.StatusForbidden)
+			return
+		}
+		f(w, r)
+	}
+}
+
 // Auth 验证Token是否已经通过
 func Auth(f ViewFunc) ViewFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
+		setSecurityHeaders(w, true)
 		cookieInWeb, err := r.Cookie(cookieName)
 		if err != nil {
 			http.Redirect(w, r, "./login", http.StatusTemporaryRedirect)
@@ -32,9 +149,10 @@ func Auth(f ViewFunc) ViewFunc {
 		}
 
 		// 验证token
-		if cookieInSystem.Value != "" &&
-			cookieInSystem.Value == cookieInWeb.Value &&
-			cookieInSystem.Expires.After(time.Now()) {
+		token, expires, _ := getSessionSnapshot()
+		if token != "" &&
+			subtle.ConstantTimeCompare([]byte(token), []byte(cookieInWeb.Value)) == 1 &&
+			expires.After(time.Now()) {
 			f(w, r) // 执行被装饰的函数
 			return
 		}
@@ -46,6 +164,7 @@ func Auth(f ViewFunc) ViewFunc {
 // AuthAssert 保护静态等文件不被公网访问
 func AuthAssert(f ViewFunc) ViewFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
+		setSecurityHeaders(w, false)
 
 		conf, err := config.GetConfigCached()
 

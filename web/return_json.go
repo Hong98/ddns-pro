@@ -14,21 +14,21 @@ type Result struct {
 
 // returnError 返回错误信息
 func returnError(w http.ResponseWriter, msg string) {
-	result := &Result{}
-
-	result.Code = http.StatusInternalServerError
-	result.Msg = msg
-
+	w.Header().Set("Content-Type", "application/json; charset=utf-8")
+	result := &Result{
+		Code: http.StatusInternalServerError,
+		Msg:  msg,
+	}
 	json.NewEncoder(w).Encode(result)
 }
 
-// returnOK	返回成功信息
+// returnOK 返回成功信息
 func returnOK(w http.ResponseWriter, msg string, data interface{}) {
-	result := &Result{}
-
-	result.Code = http.StatusOK
-	result.Msg = msg
-	result.Data = data
-
+	w.Header().Set("Content-Type", "application/json; charset=utf-8")
+	result := &Result{
+		Code: http.StatusOK,
+		Msg:  msg,
+		Data: data,
+	}
 	json.NewEncoder(w).Encode(result)
 }

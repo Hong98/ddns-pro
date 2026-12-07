@@ -112,3 +112,28 @@ func TestFetchIPFromDNS(t *testing.T) {
 		t.Fatalf("dns lookup got (%q, %q), want (%q, %q)", ip, usedURL, "198.51.100.99", dnsURL)
 	}
 }
+
+func TestValidatePublicIPFetchURLBlocksUnsafeAndMetadataTargets(t *testing.T) {
+	blocked := []string{
+		"http://169.254.169.254/latest/meta-data/",
+		"http://metadata.google.internal/computeMetadata/v1/",
+		"http://[fe80::1]/",
+		"file:///etc/passwd",
+		"javascript:alert(1)",
+	}
+	for _, raw := range blocked {
+		if _, ok := validatePublicIPFetchURL(raw); ok {
+			t.Fatalf("expected %q to be blocked", raw)
+		}
+	}
+
+	allowed := []string{
+		"https://1.1.1.1/cdn-cgi/trace",
+		"dns://1.1.1.1/whoami.cloudflare",
+	}
+	for _, raw := range allowed {
+		if _, ok := validatePublicIPFetchURL(raw); !ok {
+			t.Fatalf("expected %q to be allowed", raw)
+		}
+	}
+}

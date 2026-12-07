@@ -101,11 +101,18 @@ const request = {
     return await (parseFunc||this.parse)(response)
   },
   post: async function(path, data, parseFunc) {
+    const headers = {}
+    const csrfMeta = document.querySelector('meta[name="csrf-token"]')
+    if (csrfMeta && csrfMeta.content) {
+      headers['X-CSRF-Token'] = csrfMeta.content
+    }
     if (typeof data === 'object') {
       data = JSON.stringify(data)
+      headers['Content-Type'] = 'application/json'
     }
     const response = await fetch(`${this.baseURL}${path}`, {
       method: 'POST',
+      headers,
       body: data
     })
     if (response.redirected) {

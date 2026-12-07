@@ -194,16 +194,16 @@ func runWebServer() error {
 	http.HandleFunc("/static/", web.AuthAssert(staticFsFunc))
 	http.HandleFunc("/favicon.ico", web.AuthAssert(faviconFsFunc))
 	http.HandleFunc("/login", web.AuthAssert(web.Login))
-	http.HandleFunc("/loginFunc", web.AuthAssert(web.LoginFunc))
+	http.HandleFunc("/loginFunc", web.AuthAssert(web.RequirePost(web.LoginFunc)))
 
 	http.HandleFunc("/", web.Auth(web.Writing))
-	http.HandleFunc("/save", web.Auth(web.Save))
-	http.HandleFunc("/setLang", web.Auth(web.SetLang))
+	http.HandleFunc("/save", web.Auth(web.RequirePostCSRF(web.Save)))
+	http.HandleFunc("/setLang", web.Auth(web.RequirePostCSRF(web.SetLang)))
 	http.HandleFunc("/logs", web.Auth(web.Logs))
-	http.HandleFunc("/clearLog", web.Auth(web.ClearLog))
-	http.HandleFunc("/webhookTest", web.Auth(web.WebhookTest))
-	http.HandleFunc("/testIp", web.Auth(web.TestIP))
-	http.HandleFunc("/logout", web.Auth(web.Logout))
+	http.HandleFunc("/clearLog", web.Auth(web.RequirePostCSRF(web.ClearLog)))
+	http.HandleFunc("/webhookTest", web.Auth(web.RequirePostCSRF(web.WebhookTest)))
+	http.HandleFunc("/testIp", web.Auth(web.RequirePostCSRF(web.TestIP)))
+	http.HandleFunc("/logout", web.Auth(web.RequirePostCSRF(web.Logout)))
 
 	util.Log("监听 %s", *listen)
 

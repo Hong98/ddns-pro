@@ -8,6 +8,7 @@
   <meta name="author" content="jeessy2" />
   <title>DDNS-PRO</title>
   <meta name="color-scheme" content="light dark">
+  <meta name="csrf-token" content="{{.CsrfToken}}">
   <link rel="stylesheet" href="./static/bootstrap.min.css" />
   <link class="theme" rel="stylesheet" type="text/css" href="./static/common.css" />
   <link rel="stylesheet" href="./static/theme-button.css" />
@@ -121,14 +122,14 @@
             <option value="zh">中文</option>
           </select>
         </div>
-        <a href="./logout" class="logout-button">
+        <button type="button" id="logoutBtn" class="logout-button">
           <svg viewBox="0 0 24 24" aria-hidden="true">
             <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
             <polyline points="16 17 21 12 16 7" />
             <line x1="21" y1="12" x2="9" y2="12" />
           </svg>
           <span data-i18n="Logout">Đăng xuất</span>
-        </a>
+        </button>
       </div>
     </aside>
 
@@ -892,10 +893,10 @@
   function appendConfigToIndex(idx) {
     const $index = document.getElementById('index');
 
-    const $option = html2Element(`
-        <option id="index_${idx}" value="${idx}">
-          ${getConfName(idx)}
-        </option>`);
+    const $option = document.createElement('option');
+    $option.id = `index_${idx}`;
+    $option.value = String(idx);
+    $option.textContent = getConfName(idx);
     $index.append($option);
   }
 
@@ -1602,7 +1603,7 @@
   document.getElementById("clearLogBtn").addEventListener('click', async e => {
     e.preventDefault();
     try {
-      await request.get("./clearLog");
+      await request.post("./clearLog", {});
       getLogs();
     } catch (err) {
       showMessage({
@@ -1611,6 +1612,15 @@
         duration: 5000,
       });
     }
+  });
+
+  document.getElementById("logoutBtn")?.addEventListener('click', async e => {
+    e.preventDefault();
+    try {
+      await request.post("./logout", {});
+    } catch (_) {
+    }
+    window.location.href = "./login";
   });
 
   document.addEventListener('DOMContentLoaded', () => {
