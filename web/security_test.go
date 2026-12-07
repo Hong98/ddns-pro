@@ -91,6 +91,22 @@ func TestLoginSecurityAndLockout(t *testing.T) {
 		}
 	})
 
+	t.Run("rejects oversized body and hides raw JSON decode error", func(t *testing.T) {
+		oversized := strings.Repeat("a", maxJSONBodyBytes+128)
+		req := httptest.NewRequest(http.MethodPost, "/loginFunc", strings.NewReader(`{"Username":"`+oversized+`"}`))
+		req.RemoteAddr = "127.0.0.1:9999"
+		rec := httptest.NewRecorder()
+		RequirePost(LoginFunc)(rec, req)
+
+		var res Result
+		if err := json.Unmarshal(rec.Body.Bytes(), &res); err != nil {
+			t.Fatalf("decode JSON: %v", err)
+		}
+		if res.Code == http.StatusOK || strings.Contains(res.Msg, "http: request body too large") {
+			t.Fatalf("expected generic error for oversized JSON body, got %+v", res)
+		}
+	})
+
 	t.Run("lockout blocks after 5 failed attempts and recovers after expiry", func(t *testing.T) {
 		ld.reset()
 		now := time.Now()

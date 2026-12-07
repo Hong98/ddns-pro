@@ -2,7 +2,6 @@ package config
 
 import (
 	"encoding/json"
-	"errors"
 	"net/http"
 	"net/url"
 	"strconv"
@@ -72,12 +71,12 @@ func ExecWebhook(domains *Domains, conf *Config) (v4Status updateStatusType, v6S
 			}
 		}
 		requestURL := replacePara(domains, conf.WebhookURL, v4Status, v6Status, timestamp)
-		u, err := url.Parse(requestURL)
-		scheme := ""
-		if u != nil {
-			scheme = strings.ToLower(u.Scheme)
+		if _, ok := util.ValidateOutboundURL(requestURL, false); !ok {
+			util.Log("Webhook配置中的URL不正确")
+			return
 		}
-		if err != nil || (scheme != "http" && scheme != "https") || u.Host == "" || isBlockedMetadataURL(requestURL) {
+		u, err := url.Parse(requestURL)
+		if err != nil {
 			util.Log("Webhook配置中的URL不正确")
 			return
 		}
@@ -98,15 +97,7 @@ func ExecWebhook(domains *Domains, conf *Config) (v4Status updateStatusType, v6S
 		req.Header.Add("content-type", contentType)
 
 		clt := *util.CreateHTTPClient()
-		clt.CheckRedirect = func(r *http.Request, via []*http.Request) error {
-			if len(via) >= 5 {
-				return errors.New("stopped after 5 redirects")
-			}
-			if r.URL == nil || (r.URL.Scheme != "http" && r.URL.Scheme != "https") || isBlockedMetadataURL(r.URL.String()) {
-				return errors.New("disallowed redirect target")
-			}
-			return nil
-		}
+		clt.CheckRedirect = util.SafeCheckRedirect
 		resp, err := clt.Do(req)
 		body, err := util.GetHTTPResponseOrg(resp, err)
 		if err == nil {

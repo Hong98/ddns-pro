@@ -264,50 +264,9 @@ func extractTraceIP(body string) string {
 	return ""
 }
 
-func isBlockedMetadataURL(raw string) bool {
-	u, err := url.Parse(strings.TrimSpace(raw))
-	if err != nil {
-		return true
-	}
-	host := strings.ToLower(u.Hostname())
-	if host == "" {
-		return true
-	}
-	if host == "metadata.google.internal" || host == "metadata.goog" || host == "100.100.100.200" {
-		return true
-	}
-	if ip := net.ParseIP(host); ip != nil && ip.IsLinkLocalUnicast() {
-		return true
-	}
-	return false
-}
-
-func validatePublicIPFetchURL(raw string) (string, bool) {
-	u, err := url.Parse(strings.TrimSpace(raw))
-	if err != nil || u.Host == "" {
-		return "", false
-	}
-	scheme := strings.ToLower(u.Scheme)
-	if scheme != "http" && scheme != "https" && scheme != "dns" {
-		return "", false
-	}
-	if isBlockedMetadataURL(raw) {
-		return "", false
-	}
-	return scheme, true
-}
-
 func fetchIPFromURL(client *http.Client, targetURL string, extract func(string) string) (string, string, error) {
 	c := *client
-	c.CheckRedirect = func(req *http.Request, via []*http.Request) error {
-		if len(via) >= 5 {
-			return errors.New("stopped after 5 redirects")
-		}
-		if req.URL == nil || (req.URL.Scheme != "http" && req.URL.Scheme != "https") || isBlockedMetadataURL(req.URL.String()) {
-			return errors.New("disallowed redirect target")
-		}
-		return nil
-	}
+	c.CheckRedirect = util.SafeCheckRedirect
 	resp, err := c.Get(targetURL)
 	if err != nil {
 		return "", "", err
@@ -348,7 +307,7 @@ func fetchIPFromDNS(network, httpInterface, rawURL string) (string, error) {
 		lookupNetwork = "ip6"
 	}
 
-	dialer := &net.Dialer{Timeout: 5 * time.Second}
+	dialer := &net.Dialer{Timeout: 5 * time.Second, Control: util.SafeDialControl}
 	if httpInterface != "" {
 		ipv4, ipv6, ifErr := GetNetInterface()
 		if ifErr == nil {
@@ -400,7 +359,7 @@ func fetchIPFromURLs(network, httpInterface, rawURLs, ipLabel string, extract fu
 		if u == "" {
 			continue
 		}
-		scheme, valid := validatePublicIPFetchURL(u)
+		scheme, valid := util.ValidateOutboundURL(u, true)
 		if !valid {
 			util.Log("通过接口获取"+ipLabel+"失败! 接口地址: %s", u)
 			continue

@@ -4,7 +4,9 @@ import (
 	"bytes"
 	"encoding/json"
 	"fmt"
+	"io"
 	"net/http"
+	"net/url"
 	"strconv"
 	"strings"
 
@@ -187,7 +189,10 @@ func (h *HiPMDnsMgr) request(baseURL, apiToken, method, path string, body interf
 		normalizedPath = "/" + normalizedPath
 	}
 
-	url := base + "/api" + normalizedPath
+	reqURL := base + "/api" + normalizedPath
+	if _, ok := util.ValidateOutboundURL(reqURL, false); !ok {
+		return nil, fmt.Errorf("invalid HiPMDnsMgr URL")
+	}
 
 	var bodyReader *bytes.Buffer
 	if body != nil {
@@ -200,7 +205,7 @@ func (h *HiPMDnsMgr) request(baseURL, apiToken, method, path string, body interf
 		bodyReader = bytes.NewBuffer(nil)
 	}
 
-	req, err := http.NewRequest(method, url, bodyReader)
+	req, err := http.NewRequest(method, reqURL, bodyReader)
 	if err != nil {
 		return nil, err
 	}
@@ -211,14 +216,16 @@ func (h *HiPMDnsMgr) request(baseURL, apiToken, method, path string, body interf
 		req.Header.Set(key, value)
 	}
 
-	resp, err := h.httpClient.Do(req)
+	clt := *h.httpClient
+	clt.CheckRedirect = util.SafeCheckRedirect
+	resp, err := clt.Do(req)
 	if err != nil {
 		return nil, err
 	}
 	defer resp.Body.Close()
 
 	var apiResp DnsMgrApiResponse
-	if err := json.NewDecoder(resp.Body).Decode(&apiResp); err != nil {
+	if err := json.NewDecoder(io.LimitReader(resp.Body, 1024000)).Decode(&apiResp); err != nil {
 		return nil, err
 	}
 
@@ -229,7 +236,7 @@ func (h *HiPMDnsMgr) request(baseURL, apiToken, method, path string, body interf
 // Prefer using keyword parameter for direct query, with list matching as fallback
 func (h *HiPMDnsMgr) getDomainID(baseURL, apiToken, domainName string) (int, error) {
 	// Method 1: Use keyword parameter for direct query (efficient)
-	path := fmt.Sprintf("/domains?page=1&pageSize=1&keyword=%s", domainName)
+	path := fmt.Sprintf("/domains?page=1&pageSize=1&keyword=%s", url.QueryEscape(domainName))
 
 	apiResp, err := h.request(baseURL, apiToken, "GET", path, nil)
 	if err != nil {

@@ -11,6 +11,9 @@ import (
 
 func setLinuxBindToDevice(boundDialer *net.Dialer, ifaceName string) {
 	boundDialer.Control = func(network, address string, c syscall.RawConn) error {
+		if err := SafeDialControl(network, address, c); err != nil {
+			return err
+		}
 		var socketErr error
 		err := c.Control(func(fd uintptr) {
 			socketErr = unix.SetsockoptString(int(fd), unix.SOL_SOCKET, unix.SO_BINDTODEVICE, ifaceName)

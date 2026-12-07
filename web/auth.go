@@ -89,16 +89,26 @@ func verifySameOrigin(r *http.Request) bool {
 	return true
 }
 
+const maxJSONBodyBytes = 1 << 20 // 1 MB
+
+func preparePostRequest(w http.ResponseWriter, r *http.Request) bool {
+	setSecurityHeaders(w, true)
+	if r.Method != http.MethodPost {
+		http.Error(w, "Method Not Allowed", http.StatusMethodNotAllowed)
+		return false
+	}
+	if !verifySameOrigin(r) {
+		http.Error(w, "Forbidden", http.StatusForbidden)
+		return false
+	}
+	r.Body = http.MaxBytesReader(w, r.Body, maxJSONBodyBytes)
+	return true
+}
+
 // RequirePost restricts an endpoint to POST requests from same-origin callers.
 func RequirePost(f ViewFunc) ViewFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
-		setSecurityHeaders(w, true)
-		if r.Method != http.MethodPost {
-			http.Error(w, "Method Not Allowed", http.StatusMethodNotAllowed)
-			return
-		}
-		if !verifySameOrigin(r) {
-			http.Error(w, "Forbidden", http.StatusForbidden)
+		if !preparePostRequest(w, r) {
 			return
 		}
 		f(w, r)
@@ -108,13 +118,7 @@ func RequirePost(f ViewFunc) ViewFunc {
 // RequirePostCSRF restricts an authenticated state-changing endpoint to POST + valid CSRF token.
 func RequirePostCSRF(f ViewFunc) ViewFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
-		setSecurityHeaders(w, true)
-		if r.Method != http.MethodPost {
-			http.Error(w, "Method Not Allowed", http.StatusMethodNotAllowed)
-			return
-		}
-		if !verifySameOrigin(r) {
-			http.Error(w, "Forbidden", http.StatusForbidden)
+		if !preparePostRequest(w, r) {
 			return
 		}
 		_, _, expectedCSRF := getSessionSnapshot()

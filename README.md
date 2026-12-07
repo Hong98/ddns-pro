@@ -300,6 +300,11 @@ Tiếng Việt / 中文 | [English](https://github.com/Hong98/ddns-pro/blob/main
 
 ## Changelog
 
+### v1.5.6 — 2026-12-07
+- Giới hạn kích thước payload JSON (`1 MB` qua `http.MaxBytesReader`) trên toàn bộ các API `POST` và ẩn thông báo lỗi giải mã JSON thô tại `LoginFunc`
+- Bổ sung `SafeDialControl` ở tầng `net.Dialer` để chặn kết nối sau phân giải DNS tới dải địa chỉ siêu dữ liệu đám mây và link-local (`169.254.0.0/16`, `100.100.100.200`, `fd00:ec2::254`, `fe80::/10`, chống DNS rebinding trên cả Windows và Linux)
+- Hợp nhất kiểm tra URL/chuyển hướng (`ValidateOutboundURL`, `SafeCheckRedirect`) và áp dụng cho `Callback` cùng `HiPMDnsMgr`, đồng thời giới hạn kích thước phản hồi và mã hóa tham số truy vấn tại `HiPMDnsMgr`
+
 ### v1.5.5 — 2026-12-07
 - Vá bảo mật xác thực và phiên đăng nhập: tạo session/CSRF token bằng `crypto/rand`, loại bỏ lộ token khỏi JSON phản hồi, dùng so sánh hằng thời gian (`subtle.ConstantTimeCompare`), bổ sung `SameSite=Lax` và `Secure` tự động khi chạy qua HTTPS
 - Vá lỗi logic `shouldAllowWanOnInit` vô tình tắt `NotAllowWanAccess` khi thiếu header `Referer` ở lần thiết lập đầu tiên; sửa race condition và rò rỉ goroutine ở bộ đếm khóa đăng nhập sai

@@ -3,11 +3,99 @@ package util
 import (
 	"context"
 	"crypto/tls"
+	"errors"
 	"fmt"
 	"net"
 	"net/http"
+	"net/url"
+	"strings"
+	"syscall"
 	"time"
 )
+
+var (
+	alibabaMetadataIP = net.ParseIP("100.100.100.200")
+	awsIPv6MetadataIP = net.ParseIP("fd00:ec2::254")
+)
+
+// IsBlockedMetadataIP reports whether ip points to a cloud instance metadata or link-local address.
+func IsBlockedMetadataIP(ip net.IP) bool {
+	if ip == nil {
+		return false
+	}
+	if ip4 := ip.To4(); ip4 != nil {
+		return ip4.IsLinkLocalUnicast() || ip4.Equal(alibabaMetadataIP)
+	}
+	return ip.IsLinkLocalUnicast() || ip.Equal(awsIPv6MetadataIP)
+}
+
+// IsBlockedMetadataURL reports whether raw targets a known cloud metadata hostname or IP.
+func IsBlockedMetadataURL(raw string) bool {
+	u, err := url.Parse(strings.TrimSpace(raw))
+	if err != nil {
+		return true
+	}
+	host := strings.ToLower(u.Hostname())
+	if host == "" {
+		return true
+	}
+	if host == "metadata.google.internal" || host == "metadata.goog" {
+		return true
+	}
+	if ip := net.ParseIP(host); ip != nil && IsBlockedMetadataIP(ip) {
+		return true
+	}
+	return false
+}
+
+// ValidateOutboundURL validates scheme and rejects cloud metadata hosts.
+func ValidateOutboundURL(raw string, allowDNS bool) (string, bool) {
+	u, err := url.Parse(strings.TrimSpace(raw))
+	if err != nil || u.Host == "" {
+		return "", false
+	}
+	scheme := strings.ToLower(u.Scheme)
+	switch scheme {
+	case "http", "https":
+	case "dns":
+		if !allowDNS {
+			return "", false
+		}
+	default:
+		return "", false
+	}
+	if IsBlockedMetadataURL(raw) {
+		return "", false
+	}
+	return scheme, true
+}
+
+// SafeDialControl rejects resolved cloud metadata / link-local IPs right before connect(),
+// preventing DNS rebinding attacks against IMDS endpoints.
+func SafeDialControl(_, address string, _ syscall.RawConn) error {
+	host, _, err := net.SplitHostPort(address)
+	if err != nil {
+		host = address
+	}
+	if zoneIdx := strings.IndexByte(host, '%'); zoneIdx != -1 {
+		host = host[:zoneIdx]
+	}
+	if ip := net.ParseIP(host); ip != nil && IsBlockedMetadataIP(ip) {
+		return fmt.Errorf("blocked connection to metadata/link-local address %s", ip.String())
+	}
+	return nil
+}
+
+// SafeCheckRedirect limits HTTP redirects and rejects redirects to unsafe schemes or metadata targets.
+func SafeCheckRedirect(req *http.Request, via []*http.Request) error {
+	if len(via) >= 5 {
+		return errors.New("stopped after 5 redirects")
+	}
+	if req.URL == nil || (req.URL.Scheme != "http" && req.URL.Scheme != "https") || IsBlockedMetadataURL(req.URL.String()) {
+		return errors.New("disallowed redirect target")
+	}
+	return nil
+}
 
 func getLocalAddrFromInterfaceByNetwork(ifaceName, network string) (string, error) {
 	iface, err := net.InterfaceByName(ifaceName)
@@ -58,6 +146,7 @@ func localTCPAddr(ip net.IP, network, ifaceName string) *net.TCPAddr {
 var dialer = &net.Dialer{
 	Timeout:   30 * time.Second,
 	KeepAlive: 30 * time.Second,
+	Control:   SafeDialControl,
 }
 
 // newHTTPDialer creates a dialer that preserves the custom DNS resolver set by SetDNS.
@@ -67,6 +156,7 @@ func newHTTPDialer(localAddr *net.TCPAddr) *net.Dialer {
 		KeepAlive: 30 * time.Second,
 		LocalAddr: localAddr,
 		Resolver:  dialer.Resolver,
+		Control:   SafeDialControl,
 	}
 }
 

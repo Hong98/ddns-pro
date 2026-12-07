@@ -7,6 +7,7 @@ import (
 	"net/http/httptest"
 	"testing"
 
+	"github.com/Hong98/ddns-pro/util"
 	"golang.org/x/net/dns/dnsmessage"
 )
 
@@ -122,7 +123,7 @@ func TestValidatePublicIPFetchURLBlocksUnsafeAndMetadataTargets(t *testing.T) {
 		"javascript:alert(1)",
 	}
 	for _, raw := range blocked {
-		if _, ok := validatePublicIPFetchURL(raw); ok {
+		if _, ok := util.ValidateOutboundURL(raw, true); ok {
 			t.Fatalf("expected %q to be blocked", raw)
 		}
 	}
@@ -132,7 +133,7 @@ func TestValidatePublicIPFetchURLBlocksUnsafeAndMetadataTargets(t *testing.T) {
 		"dns://1.1.1.1/whoami.cloudflare",
 	}
 	for _, raw := range allowed {
-		if _, ok := validatePublicIPFetchURL(raw); !ok {
+		if _, ok := util.ValidateOutboundURL(raw, true); !ok {
 			t.Fatalf("expected %q to be allowed", raw)
 		}
 	}

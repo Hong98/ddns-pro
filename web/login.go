@@ -131,7 +131,7 @@ func LoginFunc(w http.ResponseWriter, r *http.Request) {
 
 	err := json.NewDecoder(r.Body).Decode(&data)
 	if err != nil {
-		returnError(w, err.Error())
+		returnError(w, util.LogStr("数据解析失败, 请刷新页面重试"))
 		return
 	}
 
