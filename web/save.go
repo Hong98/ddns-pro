@@ -10,6 +10,12 @@ import (
 	"github.com/Hong98/ddns-pro/util"
 )
 
+var triggerDnsUpdateAfterSave = func(oldDnsConf, newDnsConf []config.DnsConfig) {
+	if dns.NeedsRunForSavedChanges(oldDnsConf, newDnsConf) {
+		go dns.ApplySavedConfig(oldDnsConf, newDnsConf)
+	}
+}
+
 // Save 保存
 func Save(writer http.ResponseWriter, request *http.Request) {
 	result := checkAndSave(request)
@@ -25,6 +31,7 @@ func Save(writer http.ResponseWriter, request *http.Request) {
 
 func checkAndSave(request *http.Request) string {
 	conf, _ := config.GetConfigCached()
+	oldDnsConf := conf.DnsConf
 
 	// 从请求中读取 JSON 数据
 	var data struct {
@@ -129,14 +136,12 @@ func checkAndSave(request *http.Request) string {
 
 	// 保存到用户目录
 	err = conf.SaveConfig()
-
-	// 只运行一次
-	util.ForceCompareGlobal = true
-	go dns.RunOnce()
-
-	// 回写错误信息
 	if err != nil {
 		return err.Error()
 	}
+
+	// 仅在 DNS 提供商、IP 配置或域名发生变更/新增时触发更新
+	triggerDnsUpdateAfterSave(oldDnsConf, conf.DnsConf)
+
 	return "ok"
 }

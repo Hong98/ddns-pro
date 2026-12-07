@@ -1,6 +1,9 @@
 package dns
 
 import (
+	"reflect"
+	"strings"
+	"sync"
 	"time"
 
 	"github.com/Hong98/ddns-pro/config"
@@ -36,6 +39,7 @@ var (
 	}
 
 	Ipcache = [][2]util.IpCache{}
+	runMu   sync.Mutex
 )
 
 // RunTimer 定时运行
@@ -48,93 +52,247 @@ func RunTimer(delay time.Duration) {
 
 // RunOnce RunOnce
 func RunOnce() {
+	runMu.Lock()
+	defer runMu.Unlock()
+
 	conf, err := config.GetConfigCached()
 	if err != nil {
 		return
 	}
 	if util.ForceCompareGlobal || len(Ipcache) != len(conf.DnsConf) {
-		Ipcache = [][2]util.IpCache{}
-		for range conf.DnsConf {
-			Ipcache = append(Ipcache, [2]util.IpCache{{}, {}})
-		}
+		Ipcache = make([][2]util.IpCache, len(conf.DnsConf))
 	}
 
 	for i, dc := range conf.DnsConf {
-		var dnsSelected DNS
-		switch dc.DNS.Name {
-		case "alidns":
-			dnsSelected = &Alidns{}
-		case "aliesa":
-			dnsSelected = &Aliesa{}
-		case "tencentcloud":
-			dnsSelected = &TencentCloud{}
-		case "trafficroute":
-			dnsSelected = &TrafficRoute{}
-		case "dnspod":
-			dnsSelected = &Dnspod{}
-		case "dnsla":
-			dnsSelected = &Dnsla{}
-		case "cloudflare":
-			dnsSelected = &Cloudflare{}
-		case "huaweicloud":
-			dnsSelected = &Huaweicloud{}
-		case "callback":
-			dnsSelected = &Callback{}
-		case "baiducloud":
-			dnsSelected = &BaiduCloud{}
-		case "porkbun":
-			dnsSelected = &Porkbun{}
-		case "godaddy":
-			dnsSelected = &GoDaddyDNS{}
-		case "namecheap":
-			dnsSelected = &NameCheap{}
-		case "namesilo":
-			dnsSelected = &NameSilo{}
-		case "vercel":
-			dnsSelected = &Vercel{}
-		case "dynadot":
-			dnsSelected = &Dynadot{}
-		case "dynv6":
-			dnsSelected = &Dynv6{}
-		case "spaceship":
-			dnsSelected = &Spaceship{}
-		case "nowcn":
-			dnsSelected = &Nowcn{}
-		case "eranet":
-			dnsSelected = &Eranet{}
-		case "tnethk":
-			dnsSelected = &Tnethk{}
-		case "gcore":
-			dnsSelected = &Gcore{}
-		case "edgeone":
-			dnsSelected = &EdgeOne{}
-		case "nsone":
-			dnsSelected = &NSOne{}
-		case "name_com":
-			dnsSelected = &NameCom{}
-		case "rainyun":
-			dnsSelected = &Rainyun{}
-		case "hipmdnsmgr":
-			dnsSelected = &HiPMDnsMgr{}
-		case "cloudns":
-			dnsSelected = &ClouDNS{}
-		case "desec":
-			dnsSelected = &DeSEC{}
-		default:
-			dnsSelected = &Alidns{}
-		}
-		dnsSelected.Init(&dc, &Ipcache[i][0], &Ipcache[i][1])
-		domains := dnsSelected.AddUpdateDomainRecords()
-		// webhook
-		v4Status, v6Status := config.ExecWebhook(&domains, &conf)
-		// 重置单个cache
-		if v4Status == config.UpdatedFailed {
-			Ipcache[i][0] = util.IpCache{}
-		}
-		if v6Status == config.UpdatedFailed {
-			Ipcache[i][1] = util.IpCache{}
-		}
+		runSingleConfig(i, dc, &conf)
 	}
 
 	util.ForceCompareGlobal = false
+}
+
+// DnsConfigUpdateEqual reports whether two DNS configurations are identical with respect
+// to IP lookup and DNS record updates (ignoring UI display Name and empty domain whitespace).
+func DnsConfigUpdateEqual(a, b config.DnsConfig) bool {
+	a.Name = ""
+	b.Name = ""
+
+	if !a.Ipv4.Enable && !b.Ipv4.Enable {
+		a.Ipv4 = struct {
+			Enable       bool
+			GetType      string
+			URL          string
+			NetInterface string
+			Cmd          string
+			Domains      []string
+		}{}
+		b.Ipv4 = a.Ipv4
+	} else {
+		a.Ipv4.Domains = normalizeDomainsForCompare(a.Ipv4.Domains)
+		b.Ipv4.Domains = normalizeDomainsForCompare(b.Ipv4.Domains)
+	}
+
+	if !a.Ipv6.Enable && !b.Ipv6.Enable {
+		a.Ipv6 = struct {
+			Enable       bool
+			GetType      string
+			URL          string
+			NetInterface string
+			Cmd          string
+			Ipv6Reg      string
+			Domains      []string
+		}{}
+		b.Ipv6 = a.Ipv6
+	} else {
+		a.Ipv6.Domains = normalizeDomainsForCompare(a.Ipv6.Domains)
+		b.Ipv6.Domains = normalizeDomainsForCompare(b.Ipv6.Domains)
+	}
+
+	return reflect.DeepEqual(a, b)
+}
+
+func normalizeDomainsForCompare(domains []string) []string {
+	var normalized []string
+	for _, d := range domains {
+		trimmed := strings.TrimSpace(d)
+		if trimmed != "" {
+			normalized = append(normalized, trimmed)
+		}
+	}
+	return normalized
+}
+
+func hasActiveDomains(dc config.DnsConfig) bool {
+	return (dc.Ipv4.Enable && len(normalizeDomainsForCompare(dc.Ipv4.Domains)) > 0) ||
+		(dc.Ipv6.Enable && len(normalizeDomainsForCompare(dc.Ipv6.Domains)) > 0)
+}
+
+// DiffDnsConfigs matches unchanged configurations from oldConfs to newConfs and returns
+// the matched old index per new config (-1 if new or changed) plus the list of changed/added indices.
+func DiffDnsConfigs(oldConfs, newConfs []config.DnsConfig) (matchedOld []int, changedIndices []int) {
+	matchedOld = make([]int, len(newConfs))
+	usedOld := make([]bool, len(oldConfs))
+	for i := range matchedOld {
+		matchedOld[i] = -1
+	}
+
+	// Pass 1: preserve same-index matches first
+	minLen := len(oldConfs)
+	if len(newConfs) < minLen {
+		minLen = len(newConfs)
+	}
+	for i := 0; i < minLen; i++ {
+		if DnsConfigUpdateEqual(oldConfs[i], newConfs[i]) {
+			matchedOld[i] = i
+			usedOld[i] = true
+		}
+	}
+
+	// Pass 2: match shifted configs (e.g. after deleting an earlier config)
+	for i := range newConfs {
+		if matchedOld[i] != -1 {
+			continue
+		}
+		for j := range oldConfs {
+			if !usedOld[j] && DnsConfigUpdateEqual(oldConfs[j], newConfs[i]) {
+				matchedOld[i] = j
+				usedOld[j] = true
+				break
+			}
+		}
+	}
+
+	for i, oldIdx := range matchedOld {
+		if oldIdx == -1 {
+			changedIndices = append(changedIndices, i)
+		}
+	}
+	return matchedOld, changedIndices
+}
+
+// NeedsRunForSavedChanges reports whether saving newConfs over oldConfs requires
+// updating Ipcache alignment or executing DNS updates for changed/added configs.
+func NeedsRunForSavedChanges(oldConfs, newConfs []config.DnsConfig) bool {
+	matchedOld, changedIndices := DiffDnsConfigs(oldConfs, newConfs)
+	if len(changedIndices) > 0 || len(oldConfs) != len(newConfs) {
+		return true
+	}
+	for i, oldIdx := range matchedOld {
+		if oldIdx != i {
+			return true
+		}
+	}
+	return false
+}
+
+// ApplySavedConfig realigns Ipcache for unchanged configs and runs DNS updates
+// only for newly added or IP/provider-modified configs that have active domains.
+func ApplySavedConfig(oldConfs, newConfs []config.DnsConfig) {
+	runMu.Lock()
+	defer runMu.Unlock()
+
+	matchedOld, changedIndices := DiffDnsConfigs(oldConfs, newConfs)
+	nextCache := make([][2]util.IpCache, len(newConfs))
+	for i, oldIdx := range matchedOld {
+		if oldIdx >= 0 && oldIdx < len(Ipcache) {
+			nextCache[i] = Ipcache[oldIdx]
+		}
+	}
+	Ipcache = nextCache
+
+	if len(changedIndices) == 0 {
+		return
+	}
+
+	conf, err := config.GetConfigCached()
+	if err != nil {
+		return
+	}
+
+	for _, idx := range changedIndices {
+		if idx < 0 || idx >= len(conf.DnsConf) {
+			continue
+		}
+		dc := conf.DnsConf[idx]
+		if !hasActiveDomains(dc) {
+			continue
+		}
+		runSingleConfig(idx, dc, &conf)
+	}
+}
+
+func runSingleConfig(i int, dc config.DnsConfig, conf *config.Config) {
+	var dnsSelected DNS
+	switch dc.DNS.Name {
+	case "alidns":
+		dnsSelected = &Alidns{}
+	case "aliesa":
+		dnsSelected = &Aliesa{}
+	case "tencentcloud":
+		dnsSelected = &TencentCloud{}
+	case "trafficroute":
+		dnsSelected = &TrafficRoute{}
+	case "dnspod":
+		dnsSelected = &Dnspod{}
+	case "dnsla":
+		dnsSelected = &Dnsla{}
+	case "cloudflare":
+		dnsSelected = &Cloudflare{}
+	case "huaweicloud":
+		dnsSelected = &Huaweicloud{}
+	case "callback":
+		dnsSelected = &Callback{}
+	case "baiducloud":
+		dnsSelected = &BaiduCloud{}
+	case "porkbun":
+		dnsSelected = &Porkbun{}
+	case "godaddy":
+		dnsSelected = &GoDaddyDNS{}
+	case "namecheap":
+		dnsSelected = &NameCheap{}
+	case "namesilo":
+		dnsSelected = &NameSilo{}
+	case "vercel":
+		dnsSelected = &Vercel{}
+	case "dynadot":
+		dnsSelected = &Dynadot{}
+	case "dynv6":
+		dnsSelected = &Dynv6{}
+	case "spaceship":
+		dnsSelected = &Spaceship{}
+	case "nowcn":
+		dnsSelected = &Nowcn{}
+	case "eranet":
+		dnsSelected = &Eranet{}
+	case "tnethk":
+		dnsSelected = &Tnethk{}
+	case "gcore":
+		dnsSelected = &Gcore{}
+	case "edgeone":
+		dnsSelected = &EdgeOne{}
+	case "nsone":
+		dnsSelected = &NSOne{}
+	case "name_com":
+		dnsSelected = &NameCom{}
+	case "rainyun":
+		dnsSelected = &Rainyun{}
+	case "hipmdnsmgr":
+		dnsSelected = &HiPMDnsMgr{}
+	case "cloudns":
+		dnsSelected = &ClouDNS{}
+	case "desec":
+		dnsSelected = &DeSEC{}
+	default:
+		dnsSelected = &Alidns{}
+	}
+	dnsSelected.Init(&dc, &Ipcache[i][0], &Ipcache[i][1])
+	domains := dnsSelected.AddUpdateDomainRecords()
+	// webhook
+	v4Status, v6Status := config.ExecWebhook(&domains, conf)
+	// 重置单个cache
+	if v4Status == config.UpdatedFailed {
+		Ipcache[i][0] = util.IpCache{}
+	}
+	if v6Status == config.UpdatedFailed {
+		Ipcache[i][1] = util.IpCache{}
+	}
 }

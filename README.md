@@ -300,6 +300,10 @@ Tiếng Việt / 中文 | [English](https://github.com/Hong98/ddns-pro/blob/main
 
 ## Changelog
 
+### v1.5.4 — 2026-12-07
+- Tinh chỉnh cơ chế kích hoạt cập nhật IP khi lưu cấu hình: bỏ qua cập nhật IP khi chỉ thay đổi các mục không liên quan (Hệ thống & Bảo mật, Webhook, đổi tên hiển thị cấu hình hoặc ngôn ngữ); chỉ đồng bộ IP đối với cấu hình nhà cung cấp DNS, tham số lấy IP hoặc danh sách tên miền được thêm mới / thay đổi
+- Bảo vệ luồng cập nhật `Ipcache` bằng mutex (`runMu`) và bổ sung unit test cho `dns` và `web/save`
+
 ### v1.5.3 — 2026-12-07
 - Chuẩn hóa tên hiển thị mặc định của cấu hình (`1 - Cloudflare`, `2 - Aliyun`...) với chữ cái đầu sau dấu gạch ngang được viết hoa theo tên nhà cung cấp
 
