@@ -167,9 +167,9 @@
               <h5 data-i18n="DNS Provider" class="portlet__head" id="dnsProvider">Nhà cung cấp DNS</h5>
               <div class="portlet__body">
                 <div class="form-group row">
-                  <label class="col-sm-3 col-md-2 col-form-label" data-i18n="DNS Provider">Nhà cung cấp</label>
+                  <label class="col-sm-3 col-md-2 col-form-label" for="DnsSelector" data-i18n="DNS Provider">Nhà cung cấp DNS</label>
                   <div class="col-sm-9 col-md-10">
-                    <div id="DnsSelector"></div>
+                    <select class="form-control form" name="DnsName" id="DnsSelector"></select>
                     <small id="dnsHelp" class="form-text text-muted"></small>
                   </div>
                 </div>
@@ -276,7 +276,19 @@
                         <label data-i18n="By command" class="form-check-label" for="cmdRadioIpv4">Qua lệnh hệ thống</label>
                       </div>
                     </div>
-                    <input type="url" class="form-control form" name="Ipv4Url" id="Ipv4Url" aria-describedby="Ipv4UrlHelp" data-visible="url" />
+                    <div class="ip-url-row" data-visible="url">
+                      <input type="url" class="form-control form" name="Ipv4Url" id="Ipv4Url"
+                        data-i18n-attr="placeholder:ipApiPlaceholder" aria-describedby="Ipv4UrlHelp" />
+                      <button type="button" class="btn btn-outline-primary btn-sm ip-test-btn" data-ip-test="ipv4"
+                        data-target-input="Ipv4Url" data-i18n="ipApiTestBtn">Kiểm tra IP</button>
+                    </div>
+                    <div class="ip-api-picker" data-ip-picker="ipv4" data-target-input="Ipv4Url" data-visible="url">
+                      <div class="ip-api-picker__head">
+                        <span data-i18n="ipApiPickerTitle">Chọn nhanh API kiểm tra IP công khai (nhấn để bật/tắt)</span>
+                        <span class="ip-test-result" data-ip-result="ipv4"></span>
+                      </div>
+                      <div class="ip-api-chips"></div>
+                    </div>
                     <select class="form-control" id="Ipv4NetInterface" name="Ipv4NetInterface" aria-describedby="Ipv4NetInterfaceHelp" data-visible="netInterface">
                       {{range .Ipv4}}
                       <option value="{{.Name}}">{{.Name}}{{.Address}}</option>
@@ -367,7 +379,19 @@
                         <label data-i18n="By command" class="form-check-label" for="cmdRadioIpv6">Qua lệnh hệ thống</label>
                       </div>
                     </div>
-                    <input type="url" class="form-control form" id="Ipv6Url" name="Ipv6Url" aria-describedby="Ipv6UrlHelp" data-visible="url" />
+                    <div class="ip-url-row" data-visible="url">
+                      <input type="url" class="form-control form" id="Ipv6Url" name="Ipv6Url"
+                        data-i18n-attr="placeholder:ipApiPlaceholder" aria-describedby="Ipv6UrlHelp" />
+                      <button type="button" class="btn btn-outline-primary btn-sm ip-test-btn" data-ip-test="ipv6"
+                        data-target-input="Ipv6Url" data-i18n="ipApiTestBtn">Kiểm tra IP</button>
+                    </div>
+                    <div class="ip-api-picker" data-ip-picker="ipv6" data-target-input="Ipv6Url" data-visible="url">
+                      <div class="ip-api-picker__head">
+                        <span data-i18n="ipApiPickerTitle">Chọn nhanh API kiểm tra IP công khai (nhấn để bật/tắt)</span>
+                        <span class="ip-test-result" data-ip-result="ipv6"></span>
+                      </div>
+                      <div class="ip-api-chips"></div>
+                    </div>
                     <select class="form-control" id="Ipv6NetInterface" name="Ipv6NetInterface" aria-describedby="Ipv6NetInterfaceHelp" data-visible="netInterface">
                       {{range .Ipv6}}
                       <option value="{{.Name}}">{{.Name}}{{.Address}}</option>
@@ -675,30 +699,14 @@
 
 <!-- 表单相关 -->
 <script>
-  // 生成DNS选择项
+  // 生成DNS下拉选项
+  const $dnsSelector = document.getElementById("DnsSelector");
   for (const key in DNS_PROVIDERS) {
     const value = DNS_PROVIDERS[key];
-    const $selector = document.getElementById("DnsSelector");
-    const $el = html2Element(`
-        <label class="dns-provider-item" for="${key}">
-          <input
-            class="form-check-input"
-            type="radio"
-            name="DnsName"
-            id="${key}"
-            value="${key}"
-          />
-          <span class="form-check-label">${i18n(value.name)}</span>
-        </label>
-      `);
-    $selector.appendChild($el);
-  }
-
-  function syncProviderSelectionState(selectedValue) {
-    document.querySelectorAll(".dns-provider-item").forEach($item => {
-      const $radio = $item.querySelector("input[name=DnsName]");
-      $item.classList.toggle("is-selected", Boolean($radio && $radio.value === selectedValue));
-    });
+    const $opt = document.createElement("option");
+    $opt.value = key;
+    $opt.textContent = i18n(value.name);
+    $dnsSelector.appendChild($opt);
   }
 
   // 同步当前 DNS 提供商专属字段的显示状态
@@ -724,25 +732,26 @@
     syncCfProxyBoxes(dnsInfo);
   }
 
-  // Dns名称被点击
-  document.querySelectorAll("input[name=DnsName]").forEach($input => {
-    $input.addEventListener('click', e => {
-      const dnsInfo = DNS_PROVIDERS[e.target.value];
-      const $dnsIDRow = document.getElementById("DnsIDRow");
-      if (dnsInfo.idLabel) {
-        $dnsIDRow.style.display = "";
-      } else {
-        $dnsIDRow.style.display = "none";
-      }
-      syncProviderSelectionState(e.target.value);
-      syncProviderFields(dnsInfo);
-      document.getElementById("dnsIdLabel").innerHTML = dnsInfo.idLabel;
-      document.getElementById("dnsSecretLabel").innerHTML = dnsInfo.secretLabel;
-      document.getElementById("dnsHelp").innerHTML = i18n(dnsInfo.helpHtml);
-      document.getElementById(`index_${configIndex}`).textContent = getConfName(configIndex, e.target.value);
+  function applyDnsProviderUI(providerKey) {
+    const dnsInfo = DNS_PROVIDERS[providerKey];
+    if (!dnsInfo) {
+      return;
+    }
+    const $dnsIDRow = document.getElementById("DnsIDRow");
+    $dnsIDRow.style.display = dnsInfo.idLabel ? "" : "none";
+    document.getElementById("dnsIdLabel").innerHTML = dnsInfo.idLabel;
+    document.getElementById("dnsSecretLabel").innerHTML = dnsInfo.secretLabel;
+    document.getElementById("dnsHelp").innerHTML = i18n(dnsInfo.helpHtml);
+    syncProviderFields(dnsInfo);
+    const $indexOpt = document.getElementById(`index_${configIndex}`);
+    if ($indexOpt) {
+      $indexOpt.textContent = getConfName(configIndex, providerKey);
+    }
+  }
 
-      dnsConf[configIndex].DnsName = e.target.value;
-    });
+  $dnsSelector.addEventListener("change", e => {
+    dnsConf[configIndex].DnsName = e.target.value;
+    applyDnsProviderUI(e.target.value);
   });
 
   // formDnsConf中的表单项值改变时，更新dnsConf
@@ -792,7 +801,10 @@
         $el.style.display = "";
       });
       const $curInput = $group.querySelector(`[data-visible=${$target.value}]`);
-      $group.querySelector('[data-i18n="Get IP method"]').setAttribute('for', $curInput.id);
+      const targetInputId = $curInput?.id || $curInput?.querySelector("input, select")?.id || "";
+      if (targetInputId) {
+        $group.querySelector('[data-i18n="Get IP method"]').setAttribute('for', targetInputId);
+      }
     });
   });
 </script>
@@ -829,10 +841,10 @@
           break;
       }
     }
-    syncProviderSelectionState(conf.DnsName);
-    syncProviderFields(DNS_PROVIDERS[conf.DnsName]);
+    applyDnsProviderUI(conf.DnsName);
     syncDomainFields();
     syncIpStatusPills();
+    syncAllIpApiPickers();
   }
 
   function reloadConf(jsonConf) {
@@ -1309,6 +1321,125 @@
       if (e.key === "Enter") {
         e.preventDefault();
         handleAddDomain();
+      }
+    });
+  });
+
+  function parseUrlList(raw) {
+    return (raw || "")
+      .split(",")
+      .map(s => s.trim())
+      .filter(Boolean);
+  }
+
+  function syncIpApiPicker($picker) {
+    const targetId = $picker.getAttribute("data-target-input");
+    const $input = document.getElementById(targetId);
+    if (!$input) {
+      return;
+    }
+    const activeSet = new Set(parseUrlList($input.value));
+    $picker.querySelectorAll(".ip-api-chip").forEach($chip => {
+      const url = $chip.getAttribute("data-api-url");
+      const active = activeSet.has(url);
+      $chip.classList.toggle("is-active", active);
+      $chip.setAttribute("aria-pressed", active ? "true" : "false");
+    });
+  }
+
+  function syncAllIpApiPickers() {
+    document.querySelectorAll("[data-ip-picker]").forEach($picker => {
+      syncIpApiPicker($picker);
+      const $res = $picker.querySelector(".ip-test-result");
+      if ($res) {
+        $res.textContent = "";
+        $res.className = "ip-test-result";
+      }
+    });
+  }
+
+  document.querySelectorAll("[data-ip-picker]").forEach($picker => {
+    const ipType = $picker.getAttribute("data-ip-picker");
+    const targetId = $picker.getAttribute("data-target-input");
+    const $input = document.getElementById(targetId);
+    const $chipsWrap = $picker.querySelector(".ip-api-chips");
+    const presets = (typeof IP_CHECK_APIS !== "undefined" && IP_CHECK_APIS[ipType]) || [];
+
+    presets.forEach(item => {
+      const $chip = document.createElement("button");
+      $chip.type = "button";
+      $chip.className = "ip-api-chip";
+      $chip.setAttribute("data-api-url", item.url);
+      $chip.title = item.url;
+      $chip.setAttribute("aria-pressed", "false");
+
+      const $dot = document.createElement("span");
+      $dot.className = "ip-api-chip__dot";
+      const $label = document.createElement("span");
+      $label.textContent = item.label;
+
+      $chip.appendChild($dot);
+      $chip.appendChild($label);
+      $chip.addEventListener("click", () => {
+        const list = parseUrlList($input.value);
+        const idx = list.indexOf(item.url);
+        if (idx >= 0) {
+          list.splice(idx, 1);
+        } else {
+          list.push(item.url);
+        }
+        $input.value = list.join(", ");
+        const fieldName = $input.getAttribute("name");
+        if (dnsConf[configIndex] && fieldName) {
+          dnsConf[configIndex][fieldName] = $input.value;
+        }
+        syncIpApiPicker($picker);
+      });
+
+      $chipsWrap.appendChild($chip);
+    });
+
+    $input?.addEventListener("input", () => syncIpApiPicker($picker));
+  });
+
+  document.querySelectorAll("[data-ip-test]").forEach($btn => {
+    $btn.addEventListener("click", async () => {
+      const ipType = $btn.getAttribute("data-ip-test");
+      const targetId = $btn.getAttribute("data-target-input");
+      const $input = document.getElementById(targetId);
+      const $result = document.querySelector(`[data-ip-result="${ipType}"]`);
+      const originalText = $btn.textContent;
+
+      $btn.disabled = true;
+      $btn.textContent = i18n("ipApiTesting");
+      if ($result) {
+        $result.textContent = "";
+        $result.className = "ip-test-result";
+      }
+
+      try {
+        const resp = await request.post("./testIp", {
+          Type: ipType,
+          URL: $input ? $input.value : "",
+          HttpInterface: document.getElementById("HttpInterface")?.value || "",
+        });
+        if (resp.Code === 200 && resp.Data?.ip) {
+          if ($result) {
+            $result.textContent = `${resp.Data.ip} (${resp.Data.url})`;
+            $result.className = "ip-test-result is-ok";
+          }
+        } else if ($result) {
+          $result.textContent = resp.Msg || "Error";
+          $result.className = "ip-test-result is-err";
+        }
+      } catch (err) {
+        if ($result) {
+          $result.textContent = err.toString();
+          $result.className = "ip-test-result is-err";
+        }
+      } finally {
+        $btn.disabled = false;
+        $btn.textContent = originalText;
       }
     });
   });

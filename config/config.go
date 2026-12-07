@@ -250,31 +250,56 @@ func (conf *DnsConfig) getIpv4AddrFromInterface() string {
 	return ""
 }
 
-func (conf *DnsConfig) getIpv4AddrFromUrl() string {
-	client := util.CreateBoundNoProxyHTTPClient("tcp4", conf.HttpInterface)
-	urls := strings.Split(conf.Ipv4.URL, ",")
-	for _, url := range urls {
-		url = strings.TrimSpace(url)
-		resp, err := client.Get(url)
-		if err != nil {
-			util.Log("通过接口获取IPv4失败! 接口地址: %s", url)
-			util.Log("异常信息: %s", err)
-			continue
-		}
-		defer resp.Body.Close()
-		lr := io.LimitReader(resp.Body, 1024000)
-		body, err := io.ReadAll(lr)
-		if err != nil {
-			util.Log("异常信息: %s", err)
-			continue
-		}
-		result := Ipv4Reg.FindString(string(body))
-		if result == "" {
-			util.Log("获取IPv4结果失败! 接口: %s ,返回值: %s", url, string(body))
-		}
-		return result
+func fetchIPFromURL(client *http.Client, targetURL string, extract func(string) string) (string, string, error) {
+	resp, err := client.Get(targetURL)
+	if err != nil {
+		return "", "", err
 	}
-	return ""
+	defer resp.Body.Close()
+
+	lr := io.LimitReader(resp.Body, 1024000)
+	body, err := io.ReadAll(lr)
+	if err != nil {
+		return "", "", err
+	}
+	bodyStr := string(body)
+	return extract(bodyStr), bodyStr, nil
+}
+
+func fetchIPFromURLs(network, httpInterface, rawURLs, ipLabel string, extract func(string) string) (string, string) {
+	client := util.CreateBoundNoProxyHTTPClient(network, httpInterface)
+	for _, raw := range strings.Split(rawURLs, ",") {
+		u := strings.TrimSpace(raw)
+		if u == "" {
+			continue
+		}
+		result, bodyStr, err := fetchIPFromURL(client, u, extract)
+		if err != nil {
+			util.Log("通过接口获取"+ipLabel+"失败! 接口地址: %s", u)
+			util.Log("异常信息: %s", err)
+			continue
+		}
+		if result == "" {
+			util.Log("获取"+ipLabel+"结果失败! 接口: %s ,返回值: %s", u, bodyStr)
+			continue
+		}
+		return result, u
+	}
+	return "", ""
+}
+
+// TestPublicIP tests the configured API URLs for the specified IP version ("ipv4" or "ipv6")
+// and returns the first resolved IP address and the responding API URL.
+func (conf *DnsConfig) TestPublicIP(ipVersion string) (string, string) {
+	if strings.EqualFold(ipVersion, "ipv6") {
+		return fetchIPFromURLs("tcp6", conf.HttpInterface, conf.Ipv6.URL, "IPv6", findIPv6InText)
+	}
+	return fetchIPFromURLs("tcp4", conf.HttpInterface, conf.Ipv4.URL, "IPv4", Ipv4Reg.FindString)
+}
+
+func (conf *DnsConfig) getIpv4AddrFromUrl() string {
+	ip, _ := fetchIPFromURLs("tcp4", conf.HttpInterface, conf.Ipv4.URL, "IPv4", Ipv4Reg.FindString)
+	return ip
 }
 
 func findIPv6InText(text string) string {
@@ -397,31 +422,8 @@ func (conf *DnsConfig) getIpv6AddrFromInterface() string {
 }
 
 func (conf *DnsConfig) getIpv6AddrFromUrl() string {
-	client := util.CreateBoundNoProxyHTTPClient("tcp6", conf.HttpInterface)
-	urls := strings.Split(conf.Ipv6.URL, ",")
-	for _, url := range urls {
-		url = strings.TrimSpace(url)
-		resp, err := client.Get(url)
-		if err != nil {
-			util.Log("通过接口获取IPv6失败! 接口地址: %s", url)
-			util.Log("异常信息: %s", err)
-			continue
-		}
-
-		defer resp.Body.Close()
-		lr := io.LimitReader(resp.Body, 1024000)
-		body, err := io.ReadAll(lr)
-		if err != nil {
-			util.Log("异常信息: %s", err)
-			continue
-		}
-		result := findIPv6InText(string(body))
-		if result == "" {
-			util.Log("获取IPv6结果失败! 接口: %s ,返回值: %s", url, string(body))
-		}
-		return result
-	}
-	return ""
+	ip, _ := fetchIPFromURLs("tcp6", conf.HttpInterface, conf.Ipv6.URL, "IPv6", findIPv6InText)
+	return ip
 }
 
 // GetIpv6Addr 获得IPv6地址

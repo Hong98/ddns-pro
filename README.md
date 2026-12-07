@@ -300,6 +300,10 @@ Tiếng Việt / 中文 | [English](https://github.com/Hong98/ddns-pro/blob/main
 
 ## Changelog
 
+### v1.5.0 — 2026-12-07
+- Thu gọn danh sách chọn nhà cung cấp DNS thành menu xổ xuống (`<select>`)
+- Bổ sung bộ chọn nhanh API kiểm tra IPv4/IPv6 công khai kèm nút `Kiểm tra IP` trực tiếp từ máy chủ và tự động chuyển sang API dự phòng khi API trước trả về nội dung không hợp lệ
+
 ### v1.4.0 — 2026-12-07
 - Thiết kế lại toàn bộ giao diện quản trị và trang đăng nhập theo phong cách hiện đại với chế độ Sáng/Tối đồng bộ
 - Bổ sung thanh điều hướng slider bên trái cho các mục (`Nhà cung cấp DNS`, `Cấu hình IPv4`, `Cấu hình IPv6`, `Hệ thống & Bảo mật`, `Webhook`, `Nhật ký hoạt động`) kèm trạng thái Bật/Tắt và cảnh báo nhật ký mới

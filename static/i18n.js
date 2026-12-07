@@ -257,14 +257,14 @@ const I18N_MAP = {
     'vi': 'Chọn ngôn ngữ'
   },
   "Ipv4UrlHelp": {
-    'en': "https://api.ipify.org, https://ddns.oray.com/checkip, https://ip.3322.net, https://v4.yinghualuo.cn/bejson, https://myip.ipip.net",
-    'zh-cn': "https://ddns.oray.com/checkip, https://ip.3322.net, https://v4.yinghualuo.cn/bejson, https://myip.ipip.net",
-    'vi': "https://api.ipify.org, https://ipv4.icanhazip.com, https://checkip.amazonaws.com, https://ifconfig.me/ip"
+    'en': "Select preset APIs below or enter custom URLs separated by commas (,). Tried in order until one responds.",
+    'zh-cn': "点击下方预设接口或手动输入 URL（多个以英文逗号分隔），系统按顺序依次尝试直到获取成功。",
+    'vi': "Chọn nhanh API bên dưới hoặc nhập URL tùy chỉnh cách nhau bởi dấu phẩy (,). Hệ thống thử lần lượt theo thứ tự."
   },
   "Ipv6UrlHelp": {
-    'en': "https://speed.neu6.edu.cn/getIP.php, https://v6.ident.me, https://6.ipw.cn, https://v6.yinghualuo.cn/bejson",
-    'zh-cn': "https://speed.neu6.edu.cn/getIP.php, https://v6.ident.me, https://6.ipw.cn, https://v6.yinghualuo.cn/bejson",
-    'vi': "https://api64.ipify.org, https://ipv6.icanhazip.com, https://v6.ident.me"
+    'en': "Select preset APIs below or enter custom URLs separated by commas (,). Tried in order until one responds.",
+    'zh-cn': "点击下方预设接口或手动输入 URL（多个以英文逗号分隔），系统按顺序依次尝试直到获取成功。",
+    'vi': "Chọn nhanh API bên dưới hoặc nhập URL tùy chỉnh cách nhau bởi dấu phẩy (,). Hệ thống thử lần lượt theo thứ tự."
   },
   "Ipv4NetInterfaceHelp": {
     'en': "Get IPv4 address through network card",
@@ -485,6 +485,26 @@ const I18N_MAP = {
     'en': 'Dynamic DNS Management Console',
     'zh-cn': '动态域名解析控制台',
     'vi': 'Bảng điều khiển quản lý DNS động'
+  },
+  "ipApiPickerTitle": {
+    'en': 'Quick API presets (click to toggle)',
+    'zh-cn': '快速选择检测接口（点击切换）',
+    'vi': 'Chọn nhanh API kiểm tra IP công khai (nhấn để bật/tắt)'
+  },
+  "ipApiTestBtn": {
+    'en': 'Test IP',
+    'zh-cn': '测试获取 IP',
+    'vi': 'Kiểm tra IP'
+  },
+  "ipApiTesting": {
+    'en': 'Checking...',
+    'zh-cn': '检测中...',
+    'vi': 'Đang kiểm tra...'
+  },
+  "ipApiPlaceholder": {
+    'en': 'Enter public IP API URLs separated by commas',
+    'zh-cn': '输入获取公网 IP 的接口 URL，多个以英文逗号分隔',
+    'vi': 'Nhập URL API kiểm tra IP công khai, phân tách bằng dấu phẩy'
   },
 };
 
