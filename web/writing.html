@@ -899,8 +899,14 @@
     $index.append($option);
   }
 
+  function formatProviderLabel(providerKey) {
+    const raw = (DNS_PROVIDERS[providerKey]?.name ? i18n(DNS_PROVIDERS[providerKey].name) : "") || providerKey || "";
+    const trimmed = String(raw).trim();
+    return trimmed ? trimmed.charAt(0).toUpperCase() + trimmed.slice(1) : "";
+  }
+
   function getConfName(idx, _default = dnsConf[idx].DnsName) {
-    return dnsConf[idx].Name || `${idx + 1} - ${_default}`;
+    return dnsConf[idx].Name || `${idx + 1} - ${formatProviderLabel(_default)}`;
   }
 
   const normalizeUiLang = (lang) => {

@@ -300,6 +300,9 @@ Tiếng Việt / 中文 | [English](https://github.com/Hong98/ddns-pro/blob/main
 
 ## Changelog
 
+### v1.5.3 — 2026-12-07
+- Chuẩn hóa tên hiển thị mặc định của cấu hình (`1 - Cloudflare`, `2 - Aliyun`...) với chữ cái đầu sau dấu gạch ngang được viết hoa theo tên nhà cung cấp
+
 ### v1.5.2 — 2026-12-07
 - Bổ sung loạt API kiểm tra IP công khai quốc tế cho IPv4 & IPv6 (`Cloudflare 1.1.1.1`, `Cloudflare`, `OpenDNS`, `Akamai`, `ifconfig.co`, `ifconfig.io`, `ipinfo.io`, `ipecho.net`, `wtfismyip`)
 - Hỗ trợ phân giải chuẩn xác định dạng `cdn-cgi/trace` (lấy đúng dòng `ip=` thay vì nhầm `1.1.1.1`) và giao thức tra cứu IP qua DNS `dns://resolver/domain`
