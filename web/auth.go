@@ -36,8 +36,8 @@ func setSession(cookie *http.Cookie, csrf string) {
 	csrfTokenInSystem = csrf
 }
 
-func clearSessionCookie(w http.ResponseWriter, r *http.Request) {
-	expired := &http.Cookie{
+func buildExpiredCookie(r *http.Request) *http.Cookie {
+	return &http.Cookie{
 		Name:     cookieName,
 		Value:    "",
 		Path:     "/",
@@ -47,6 +47,14 @@ func clearSessionCookie(w http.ResponseWriter, r *http.Request) {
 		SameSite: http.SameSiteLaxMode,
 		Secure:   isHTTPSRequest(r),
 	}
+}
+
+func clearClientCookie(w http.ResponseWriter, r *http.Request) {
+	http.SetCookie(w, buildExpiredCookie(r))
+}
+
+func clearSessionCookie(w http.ResponseWriter, r *http.Request) {
+	expired := buildExpiredCookie(r)
 	setSession(expired, "")
 	http.SetCookie(w, expired)
 }
@@ -178,7 +186,7 @@ func Auth(f ViewFunc) ViewFunc {
 		setSecurityHeaders(w, true)
 		cookieInWeb, err := r.Cookie(cookieName)
 		if err != nil {
-			http.Redirect(w, r, "./login", http.StatusTemporaryRedirect)
+			http.Redirect(w, r, "./login", http.StatusFound)
 			return
 		}
 
@@ -202,7 +210,8 @@ func Auth(f ViewFunc) ViewFunc {
 			return
 		}
 
-		http.Redirect(w, r, "./login", http.StatusTemporaryRedirect)
+		clearClientCookie(w, r)
+		http.Redirect(w, r, "./login", http.StatusFound)
 	}
 }
 

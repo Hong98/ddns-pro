@@ -159,6 +159,12 @@ func (l *loginDetect) resetAll() {
 // Login login page
 func Login(writer http.ResponseWriter, request *http.Request) {
 	setSecurityHeaders(writer, true)
+	if cookieInWeb, err := request.Cookie(cookieName); err == nil {
+		token, expires, _ := getSessionSnapshot()
+		if token == "" || subtle.ConstantTimeCompare([]byte(token), []byte(cookieInWeb.Value)) != 1 || !expires.After(time.Now()) {
+			clearClientCookie(writer, request)
+		}
+	}
 	tmpl, err := template.ParseFS(loginEmbedFile, "login.html")
 	if err != nil {
 		fmt.Println("Error happened..")

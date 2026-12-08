@@ -435,3 +435,44 @@ func TestSaveRejectsCmdWhenDisabled(t *testing.T) {
 		t.Fatal("expected checkAndSave to reject cmd getType when DDNS_DISABLE_CMD is enabled")
 	}
 }
+
+func TestAuthClearsStaleClientCookieWithoutDroppingActiveSession(t *testing.T) {
+	t.Setenv(util.ConfigFilePathENV, filepath.Join(t.TempDir(), "conf.yaml"))
+	seed := config.Config{
+		User: config.User{
+			Username: "admin",
+			Password: "$2a$10$abcdefghijklmnopqrstuvABCDEFGHIJKLMNOPQRSTUVWXYZ01234",
+		},
+		NotAllowWanAccess: true,
+		Lang:              "vi",
+	}
+	_ = seed.SaveConfig()
+
+	activeCookie := &http.Cookie{
+		Name:     cookieName,
+		Value:    "active-server-token",
+		Path:     "/",
+		Expires:  time.Now().Add(time.Hour),
+		HttpOnly: true,
+	}
+	setSession(activeCookie, "active-csrf")
+	t.Cleanup(func() { setSession(&http.Cookie{}, "") })
+
+	req := httptest.NewRequest(http.MethodGet, "/", nil)
+	req.RemoteAddr = "127.0.0.1:1234"
+	req.AddCookie(&http.Cookie{Name: cookieName, Value: "stale-old-token"})
+	rec := httptest.NewRecorder()
+	Auth(Writing)(rec, req)
+
+	if rec.Code != http.StatusFound {
+		t.Fatalf("status = %d, want 302", rec.Code)
+	}
+	cookies := rec.Result().Cookies()
+	if len(cookies) != 1 || cookies[0].Name != cookieName || cookies[0].MaxAge != -1 {
+		t.Fatalf("expected stale token cookie to be cleared via MaxAge=-1, got %+v", cookies)
+	}
+	serverToken, _, _ := getSessionSnapshot()
+	if serverToken != "active-server-token" {
+		t.Fatalf("expected active server session to stay intact, got %q", serverToken)
+	}
+}
