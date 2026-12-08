@@ -2,7 +2,6 @@ package dns
 
 import (
 	"encoding/xml"
-	"io"
 	"net/http"
 	"strings"
 
@@ -179,17 +178,17 @@ func (ns *NameSilo) request(ipAddr string, domain *config.Domain, recordID, reco
 	)
 
 	if err != nil {
-		return
+		return "", util.SanitizeError(err)
 	}
 
 	client := ns.httpClient
 	resp, err := client.Do(req)
 	if err != nil {
-		return
+		return "", util.SanitizeError(err)
 	}
 
 	defer resp.Body.Close()
-	data, err := io.ReadAll(resp.Body)
+	data, err := util.ReadLimitedBody(resp.Body)
 	result = string(data)
 	return
 }

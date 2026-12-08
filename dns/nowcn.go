@@ -6,7 +6,6 @@ import (
 	"encoding/base64"
 	"encoding/json"
 	"fmt"
-	"io"
 	"net/http"
 	"sort"
 	"strconv"
@@ -284,13 +283,14 @@ func (t *Nowcn) request(apiPath string, params map[string]string, method string)
 	// 构造完整URL
 	baseURL := "https://api.now.cn"
 	fullURL := baseURL + apiPath + "?" + queryString
-	// 记录最近请求URL,用于异常诊断
-	t.lastURL = fullURL
+	safeURL := util.SanitizeURLForLog(fullURL)
+	// 记录脱敏后的最近请求URL,用于异常诊断
+	t.lastURL = safeURL
 
 	// 创建HTTP请求
 	req, err := http.NewRequest(method, fullURL, nil)
 	if err != nil {
-		return nil, fmt.Errorf("创建请求失败: %v", err)
+		return nil, fmt.Errorf("创建请求失败: %v", util.SanitizeError(err))
 	}
 
 	// 设置请求头
@@ -300,19 +300,19 @@ func (t *Nowcn) request(apiPath string, params map[string]string, method string)
 	client := t.httpClient
 	resp, err := client.Do(req)
 	if err != nil {
-		return nil, fmt.Errorf("请求失败: %v", err)
+		return nil, fmt.Errorf("请求失败: %v", util.SanitizeError(err))
 	}
 	defer resp.Body.Close()
 
 	// 读取响应
-	body, err := io.ReadAll(resp.Body)
+	body, err := util.ReadLimitedBody(resp.Body)
 	if err != nil {
 		return nil, fmt.Errorf("读取响应失败: %v", err)
 	}
 
 	// 检查HTTP状态码
 	if resp.StatusCode != http.StatusOK {
-		return nil, fmt.Errorf("API请求失败，请求URL: %s, 状态码: %d, 响应: %s", fullURL, resp.StatusCode, string(body))
+		return nil, fmt.Errorf("API请求失败，请求URL: %s, 状态码: %d, 响应: %s", safeURL, resp.StatusCode, string(body))
 	}
 
 	return body, nil

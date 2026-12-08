@@ -7,7 +7,6 @@ import (
 	"fmt"
 	"github.com/Hong98/ddns-pro/config"
 	"github.com/Hong98/ddns-pro/util"
-	"io"
 	"net/http"
 	"strconv"
 )
@@ -231,7 +230,7 @@ func (dnsla *Dnsla) request(method, apiAddr string, values []byte) (body []byte,
 	}
 	defer resp.Body.Close()
 
-	body, err = io.ReadAll(resp.Body)
+	body, err = util.ReadLimitedBody(resp.Body)
 	if err != nil {
 		return nil, fmt.Errorf("读取 dnsla 响应失败: %w", err)
 	}
@@ -274,7 +273,7 @@ func (dnsla *Dnsla) getRecordList(domain *config.Domain, typ string) (result []b
 	defer resp.Body.Close()
 
 	// 读取响应
-	result, err = io.ReadAll(resp.Body)
+	result, err = util.ReadLimitedBody(resp.Body)
 	if err != nil {
 		return nil, fmt.Errorf("读取 dnsla 记录列表响应失败: %w", err)
 	}

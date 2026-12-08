@@ -50,5 +50,5 @@ func WebhookTest(writer http.ResponseWriter, request *http.Request) {
 		},
 	}
 
-	config.ExecWebhook(fakeDomains, fakeConfig)
+	config.ExecWebhookTest(fakeDomains, fakeConfig)
 }

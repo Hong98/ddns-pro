@@ -4,7 +4,6 @@ import (
 	"bytes"
 	"encoding/json"
 	"fmt"
-	"io"
 	"net/http"
 	"net/url"
 	"strconv"
@@ -76,11 +75,11 @@ func (s *Spaceship) request(domain *config.Domain, method string, query url.Valu
 	cli := s.httpClient
 	resp, err := cli.Do(req)
 	if err != nil {
-		return
+		return nil, util.SanitizeError(err)
 	}
 
 	defer resp.Body.Close()
-	response, err = io.ReadAll(resp.Body)
+	response, err = util.ReadLimitedBody(resp.Body)
 	if err != nil {
 		return
 	}

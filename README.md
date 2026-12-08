@@ -300,6 +300,14 @@ Tiếng Việt / 中文 | [English](https://github.com/Hong98/ddns-pro/blob/main
 
 ## Changelog
 
+### v1.5.7 — 2026-12-08
+- Bổ sung `IsRequestFromPrivateNetwork` kiểm tra các header chuyển tiếp (`CF-Connecting-IP`, `True-Client-IP`, `X-Real-IP`, `X-Forwarded-For`, `Forwarded`) khi chạy sau Docker bridge hoặc reverse proxy để tránh vượt qua chế độ chặn truy cập WAN; siết chặt `shouldAllowWanOnInit` không nhận `Referer` giả mạo khi truy cập qua IP nội bộ
+- Bổ sung `SanitizeURLForLog` và `SanitizeError` để ẩn mật khẩu, khóa API, chữ ký và token trong URL khi ghi log lỗi tại `GetHTTPResponseOrg`, `Tnethk`, `Nowcn`, `NameCheap`, `NameSilo`, `Dynadot`, `Callback`, `Webhook` và bước tra cứu IP công khai
+- Chặn vượt qua kiểm tra SSRF qua biến môi trường `HTTP_PROXY`/`HTTPS_PROXY` (`safeProxyFromEnvironment`), tên miền có dấu chấm cuối, các dạng IP phi chuẩn (thập phân/hex/bát phân) và chuyển hướng hạ cấp `HTTPS -> HTTP` trong `SafeCheckRedirect`; bổ sung timeout và `SafeDialControl` cho tùy chọn `-dns`
+- Cấu hình `http.Server` với `ServeMux` riêng và các ngưỡng timeout chống DoS (`ReadHeaderTimeout`, `ReadTimeout`, `WriteTimeout`, `IdleTimeout`); thêm giới hạn timeout `30` giây cho lệnh lấy IP (`By command`)
+- Chuyển bộ đếm khóa đăng nhập sai sang theo từng IP (`loginDetect`), khóa đồng bộ khi khởi tạo tài khoản lần đầu, xoay vòng session/CSRF token khi đổi mật khẩu hoặc bật chặn WAN, nâng ngưỡng entropy mật khẩu tối thiểu (`40`/`50` bit) và đảm bảo quyền `0600` cho tệp cấu hình
+- Giới hạn kích thước phản hồi (`1 MB` qua `ReadLimitedBody`) trên toàn bộ DNS provider còn lại, sửa data race ở `InitLogLang` và `ExecWebhook`, bổ sung header `Content-Security-Policy`, xác minh SHA-256 `checksums.txt` khi tự cập nhật (`-u`) và ghim phiên bản `alpine:3.21` trong `Dockerfile`
+
 ### v1.5.6 — 2026-12-07
 - Giới hạn kích thước payload JSON (`1 MB` qua `http.MaxBytesReader`) trên toàn bộ các API `POST` và ẩn thông báo lỗi giải mã JSON thô tại `LoginFunc`
 - Bổ sung `SafeDialControl` ở tầng `net.Dialer` để chặn kết nối sau phân giải DNS tới dải địa chỉ siêu dữ liệu đám mây và link-local (`169.254.0.0/16`, `100.100.100.200`, `fd00:ec2::254`, `fe80::/10`, chống DNS rebinding trên cả Windows và Linux)

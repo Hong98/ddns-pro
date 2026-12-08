@@ -31,6 +31,51 @@ func IsPrivateNetwork(remoteAddr string) bool {
 	return false
 }
 
+// IsRequestFromPrivateNetwork reports whether the HTTP request originates from a private network,
+// also inspecting common reverse-proxy forwarding headers when RemoteAddr is private/loopback
+// so Docker bridge / local reverse proxies cannot mask public WAN clients.
+func IsRequestFromPrivateNetwork(r *http.Request) bool {
+	if r == nil {
+		return false
+	}
+	if !IsPrivateNetwork(r.RemoteAddr) {
+		return false
+	}
+
+	for _, headerName := range []string{"CF-Connecting-IP", "True-Client-IP", "X-Real-IP"} {
+		if val := strings.TrimSpace(r.Header.Get(headerName)); val != "" {
+			if !IsPrivateNetwork(val) {
+				return false
+			}
+		}
+	}
+
+	if xff := strings.TrimSpace(r.Header.Get("X-Forwarded-For")); xff != "" {
+		for _, part := range strings.Split(xff, ",") {
+			ipStr := strings.TrimSpace(part)
+			if ipStr != "" && !IsPrivateNetwork(ipStr) {
+				return false
+			}
+		}
+	}
+
+	if forwarded := strings.TrimSpace(r.Header.Get("Forwarded")); forwarded != "" {
+		for _, entry := range strings.Split(forwarded, ",") {
+			for _, param := range strings.Split(entry, ";") {
+				kv := strings.SplitN(strings.TrimSpace(param), "=", 2)
+				if len(kv) == 2 && strings.EqualFold(strings.TrimSpace(kv[0]), "for") {
+					val := strings.Trim(strings.TrimSpace(kv[1]), `"`)
+					if val != "" && !strings.HasPrefix(val, "_") && !IsPrivateNetwork(val) {
+						return false
+					}
+				}
+			}
+		}
+	}
+
+	return true
+}
+
 // GetRequestIPStr get IP string from request
 func GetRequestIPStr(r *http.Request) (addr string) {
 	addr = "Remote: " + r.RemoteAddr

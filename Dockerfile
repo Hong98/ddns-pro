@@ -16,7 +16,7 @@ RUN APP_VER="${VERSION:-$(tr -d '[:space:]' < VERSION 2>/dev/null || echo DEV)}"
     go build -trimpath -ldflags="-s -w -X main.version=${APP_VER}" -o /out/ddns-pro .
 
 # Stage 2: Runtime image
-FROM alpine:latest
+FROM alpine:3.21
 LABEL name=ddns-pro
 LABEL url=https://github.com/Hong98/ddns-pro
 RUN apk add --no-cache curl grep tzdata

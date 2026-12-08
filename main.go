@@ -190,20 +190,21 @@ func faviconFsFunc(writer http.ResponseWriter, request *http.Request) {
 }
 
 func runWebServer() error {
+	mux := http.NewServeMux()
 	// 启动静态文件服务
-	http.HandleFunc("/static/", web.AuthAssert(staticFsFunc))
-	http.HandleFunc("/favicon.ico", web.AuthAssert(faviconFsFunc))
-	http.HandleFunc("/login", web.AuthAssert(web.Login))
-	http.HandleFunc("/loginFunc", web.AuthAssert(web.RequirePost(web.LoginFunc)))
+	mux.HandleFunc("/static/", web.AuthAssert(staticFsFunc))
+	mux.HandleFunc("/favicon.ico", web.AuthAssert(faviconFsFunc))
+	mux.HandleFunc("/login", web.AuthAssert(web.Login))
+	mux.HandleFunc("/loginFunc", web.AuthAssert(web.RequirePost(web.LoginFunc)))
 
-	http.HandleFunc("/", web.Auth(web.Writing))
-	http.HandleFunc("/save", web.Auth(web.RequirePostCSRF(web.Save)))
-	http.HandleFunc("/setLang", web.Auth(web.RequirePostCSRF(web.SetLang)))
-	http.HandleFunc("/logs", web.Auth(web.Logs))
-	http.HandleFunc("/clearLog", web.Auth(web.RequirePostCSRF(web.ClearLog)))
-	http.HandleFunc("/webhookTest", web.Auth(web.RequirePostCSRF(web.WebhookTest)))
-	http.HandleFunc("/testIp", web.Auth(web.RequirePostCSRF(web.TestIP)))
-	http.HandleFunc("/logout", web.Auth(web.RequirePostCSRF(web.Logout)))
+	mux.HandleFunc("/", web.Auth(web.Writing))
+	mux.HandleFunc("/save", web.Auth(web.RequirePostCSRF(web.Save)))
+	mux.HandleFunc("/setLang", web.Auth(web.RequirePostCSRF(web.SetLang)))
+	mux.HandleFunc("/logs", web.Auth(web.Logs))
+	mux.HandleFunc("/clearLog", web.Auth(web.RequirePostCSRF(web.ClearLog)))
+	mux.HandleFunc("/webhookTest", web.Auth(web.RequirePostCSRF(web.WebhookTest)))
+	mux.HandleFunc("/testIp", web.Auth(web.RequirePostCSRF(web.TestIP)))
+	mux.HandleFunc("/logout", web.Auth(web.RequirePostCSRF(web.Logout)))
 
 	util.Log("监听 %s", *listen)
 
@@ -212,7 +213,16 @@ func runWebServer() error {
 		return errors.New(util.LogStr("监听端口发生异常, 请检查端口是否被占用! %s", err))
 	}
 
-	return http.Serve(l, nil)
+	srv := &http.Server{
+		Handler:           mux,
+		ReadHeaderTimeout: 10 * time.Second,
+		ReadTimeout:       30 * time.Second,
+		WriteTimeout:      30 * time.Second,
+		IdleTimeout:       60 * time.Second,
+		MaxHeaderBytes:    1 << 20,
+	}
+
+	return srv.Serve(l)
 }
 
 // 以守护/分离进程方式运行（Unix 使用 setsid，Windows 使用 DETACHED_PROCESS）

@@ -1,7 +1,6 @@
 package dns
 
 import (
-	"io"
 	"net/http"
 	"strings"
 
@@ -108,17 +107,17 @@ func (nc *NameCheap) request(result *NameCheapResp, ipAddr string, domain *confi
 	)
 
 	if err != nil {
-		return
+		return util.SanitizeError(err)
 	}
 
 	client := nc.httpClient
 	resp, err := client.Do(req)
 	if err != nil {
-		return
+		return util.SanitizeError(err)
 	}
 
 	defer resp.Body.Close()
-	data, err := io.ReadAll(resp.Body)
+	data, err := util.ReadLimitedBody(resp.Body)
 	if err != nil {
 		return err
 	}

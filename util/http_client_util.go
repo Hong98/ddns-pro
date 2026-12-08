@@ -8,6 +8,7 @@ import (
 	"net"
 	"net/http"
 	"net/url"
+	"strconv"
 	"strings"
 	"syscall"
 	"time"
@@ -29,23 +30,39 @@ func IsBlockedMetadataIP(ip net.IP) bool {
 	return ip.IsLinkLocalUnicast() || ip.Equal(awsIPv6MetadataIP)
 }
 
+func isNonCanonicalIPLiteral(host string) bool {
+	parts := strings.Split(host, ".")
+	if len(parts) < 1 || len(parts) > 4 {
+		return false
+	}
+	for _, part := range parts {
+		if part == "" {
+			return false
+		}
+		if _, err := strconv.ParseUint(part, 0, 32); err != nil {
+			return false
+		}
+	}
+	return true
+}
+
 // IsBlockedMetadataURL reports whether raw targets a known cloud metadata hostname or IP.
 func IsBlockedMetadataURL(raw string) bool {
 	u, err := url.Parse(strings.TrimSpace(raw))
 	if err != nil {
 		return true
 	}
-	host := strings.ToLower(u.Hostname())
+	host := strings.TrimSuffix(strings.ToLower(u.Hostname()), ".")
 	if host == "" {
 		return true
 	}
-	if host == "metadata.google.internal" || host == "metadata.goog" {
+	if host == "metadata.google.internal" || host == "metadata.goog" || host == "metadata.azure.internal" {
 		return true
 	}
-	if ip := net.ParseIP(host); ip != nil && IsBlockedMetadataIP(ip) {
-		return true
+	if ip := net.ParseIP(host); ip != nil {
+		return IsBlockedMetadataIP(ip)
 	}
-	return false
+	return isNonCanonicalIPLiteral(host)
 }
 
 // ValidateOutboundURL validates scheme and rejects cloud metadata hosts.
@@ -86,7 +103,8 @@ func SafeDialControl(_, address string, _ syscall.RawConn) error {
 	return nil
 }
 
-// SafeCheckRedirect limits HTTP redirects and rejects redirects to unsafe schemes or metadata targets.
+// SafeCheckRedirect limits HTTP redirects and rejects redirects to unsafe schemes,
+// HTTPS->HTTP downgrades, or metadata targets.
 func SafeCheckRedirect(req *http.Request, via []*http.Request) error {
 	if len(via) >= 5 {
 		return errors.New("stopped after 5 redirects")
@@ -94,7 +112,19 @@ func SafeCheckRedirect(req *http.Request, via []*http.Request) error {
 	if req.URL == nil || (req.URL.Scheme != "http" && req.URL.Scheme != "https") || IsBlockedMetadataURL(req.URL.String()) {
 		return errors.New("disallowed redirect target")
 	}
+	if len(via) > 0 && via[len(via)-1].URL != nil &&
+		strings.EqualFold(via[len(via)-1].URL.Scheme, "https") &&
+		!strings.EqualFold(req.URL.Scheme, "https") {
+		return errors.New("disallowed HTTPS to HTTP downgrade redirect")
+	}
 	return nil
+}
+
+func safeProxyFromEnvironment(req *http.Request) (*url.URL, error) {
+	if req != nil && req.URL != nil && IsBlockedMetadataURL(req.URL.String()) {
+		return nil, fmt.Errorf("blocked metadata URL: %s", req.URL.Hostname())
+	}
+	return http.ProxyFromEnvironment(req)
 }
 
 func getLocalAddrFromInterfaceByNetwork(ifaceName, network string) (string, error) {
@@ -162,7 +192,7 @@ func newHTTPDialer(localAddr *net.TCPAddr) *net.Dialer {
 
 var defaultTransport = &http.Transport{
 	// from http.DefaultTransport
-	Proxy: http.ProxyFromEnvironment,
+	Proxy: safeProxyFromEnvironment,
 	DialContext: func(ctx context.Context, network, address string) (net.Conn, error) {
 		return dialer.DialContext(ctx, network, address)
 	},
@@ -216,7 +246,7 @@ func CreateHTTPClientWithInterface(ifaceName string) *http.Client {
 	boundDialer := newHTTPDialer(localAddr)
 	setLinuxBindToDevice(boundDialer, ifaceName)
 	transport := &http.Transport{
-		Proxy: http.ProxyFromEnvironment,
+		Proxy: safeProxyFromEnvironment,
 		DialContext: func(ctx context.Context, network, address string) (net.Conn, error) {
 			return boundDialer.DialContext(ctx, network, address)
 		},

@@ -34,7 +34,8 @@ type ReleaseResp struct {
 func getLatest(repo string) (*Release, error) {
 	u := fmt.Sprintf("https://api.github.com/repos/%s/releases/latest", repo)
 
-	client := util.CreateHTTPClient()
+	client := *util.CreateHTTPClient()
+	client.CheckRedirect = util.SafeCheckRedirect
 	resp, err := client.Get(u)
 	if err != nil {
 		return nil, err

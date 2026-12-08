@@ -1008,6 +1008,12 @@
             duration: 5000,
           });
         } else {
+          if (resp.csrfToken) {
+            const $csrfMeta = document.querySelector('meta[name="csrf-token"]');
+            if ($csrfMeta) {
+              $csrfMeta.setAttribute("content", resp.csrfToken);
+            }
+          }
           showMessage({
             content: i18n({
               "en": "Successfully saved",

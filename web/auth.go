@@ -66,9 +66,30 @@ func setSecurityHeaders(w http.ResponseWriter, noStore bool) {
 	h.Set("X-Content-Type-Options", "nosniff")
 	h.Set("X-Frame-Options", "DENY")
 	h.Set("Referrer-Policy", "same-origin")
+	h.Set("Content-Security-Policy", "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; object-src 'none'; base-uri 'self'; frame-ancestors 'none'; form-action 'self'")
 	if noStore {
 		h.Set("Cache-Control", "no-store")
 	}
+}
+
+func issueSession(w http.ResponseWriter, r *http.Request, username string, notAllowWanAccess bool) string {
+	timeoutDays := 1
+	if notAllowWanAccess {
+		timeoutDays = 30
+	}
+	newCookie := &http.Cookie{
+		Name:     cookieName,
+		Value:    util.GenerateToken(username),
+		Path:     "/",
+		Expires:  time.Now().AddDate(0, 0, timeoutDays),
+		HttpOnly: true,
+		SameSite: http.SameSiteLaxMode,
+		Secure:   isHTTPSRequest(r),
+	}
+	csrfToken := util.GenerateToken("csrf")
+	setSession(newCookie, csrfToken)
+	http.SetCookie(w, newCookie)
+	return csrfToken
 }
 
 func verifySameOrigin(r *http.Request) bool {
@@ -145,7 +166,7 @@ func Auth(f ViewFunc) ViewFunc {
 
 		// 禁止公网访问
 		if conf.NotAllowWanAccess {
-			if !util.IsPrivateNetwork(r.RemoteAddr) {
+			if !util.IsRequestFromPrivateNetwork(r) {
 				w.WriteHeader(http.StatusForbidden)
 				util.Log("%q 被禁止从公网访问", util.GetRequestIPStr(r))
 				return
@@ -174,7 +195,7 @@ func AuthAssert(f ViewFunc) ViewFunc {
 
 		// 配置文件为空, 启动时间超过3小时禁止从公网访问
 		if err != nil &&
-			time.Since(startTime) > time.Duration(3*time.Hour) && !util.IsPrivateNetwork(r.RemoteAddr) {
+			time.Since(startTime) > time.Duration(3*time.Hour) && !util.IsRequestFromPrivateNetwork(r) {
 			w.WriteHeader(http.StatusForbidden)
 			util.Log("%q 配置文件为空, 超过3小时禁止从公网访问", util.GetRequestIPStr(r))
 			return
@@ -182,7 +203,7 @@ func AuthAssert(f ViewFunc) ViewFunc {
 
 		// 禁止公网访问
 		if conf.NotAllowWanAccess {
-			if !util.IsPrivateNetwork(r.RemoteAddr) {
+			if !util.IsRequestFromPrivateNetwork(r) {
 				w.WriteHeader(http.StatusForbidden)
 				util.Log("%q 被禁止从公网访问", util.GetRequestIPStr(r))
 				return

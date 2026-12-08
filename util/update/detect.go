@@ -23,7 +23,20 @@ func detectLatest(repo string) (latest *Latest, found bool, err error) {
 		return nil, false, nil
 	}
 
-	return newLatest(asset, ver), true, nil
+	checksumURL := findChecksumURL(rel)
+	return newLatest(asset, checksumURL, ver), true, nil
+}
+
+func findChecksumURL(rel *Release) string {
+	if rel == nil {
+		return ""
+	}
+	for _, asset := range rel.assets {
+		if asset.name == "checksums.txt" {
+			return asset.url
+		}
+	}
+	return ""
 }
 
 // findAsset 返回最新的 asset

@@ -6,7 +6,6 @@ import (
 	"encoding/base64"
 	"encoding/json"
 	"fmt"
-	"io"
 	"net/http"
 	"net/url"
 	"sort"
@@ -265,7 +264,7 @@ func (t *Eranet) request(apiPath string, params map[string]string, method string
 	// 创建HTTP请求
 	req, err := http.NewRequest(method, fullURL, nil)
 	if err != nil {
-		return nil, fmt.Errorf("创建请求失败: %v", err)
+		return nil, fmt.Errorf("创建请求失败: %v", util.SanitizeError(err))
 	}
 
 	// 设置请求头
@@ -275,12 +274,12 @@ func (t *Eranet) request(apiPath string, params map[string]string, method string
 	client := t.httpClient
 	resp, err := client.Do(req)
 	if err != nil {
-		return nil, fmt.Errorf("请求失败: %v", err)
+		return nil, fmt.Errorf("请求失败: %v", util.SanitizeError(err))
 	}
 	defer resp.Body.Close()
 
 	// 读取响应
-	body, err := io.ReadAll(resp.Body)
+	body, err := util.ReadLimitedBody(resp.Body)
 	if err != nil {
 		return nil, fmt.Errorf("读取响应失败: %v", err)
 	}

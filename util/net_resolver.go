@@ -5,6 +5,7 @@ import (
 	"net"
 	"net/url"
 	"strings"
+	"time"
 
 	"golang.org/x/text/language"
 )
@@ -30,7 +31,10 @@ func SetDNS(dns string) {
 	if !strings.Contains(dns, "://") {
 		dns = "udp://" + dns
 	}
-	svrParse, _ := url.Parse(dns)
+	svrParse, err := url.Parse(dns)
+	if err != nil || svrParse.Host == "" {
+		return
+	}
 
 	var network string
 	switch strings.ToLower(svrParse.Scheme) {
@@ -46,10 +50,14 @@ func SetDNS(dns string) {
 		dns = svrParse.Host
 	}
 
+	dnsDialer := &net.Dialer{
+		Timeout: 5 * time.Second,
+		Control: SafeDialControl,
+	}
 	dialer.Resolver = &net.Resolver{
 		PreferGo: true,
 		Dial: func(ctx context.Context, _, address string) (net.Conn, error) {
-			return net.Dial(network, dns)
+			return dnsDialer.DialContext(ctx, network, dns)
 		},
 	}
 }

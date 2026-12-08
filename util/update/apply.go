@@ -43,7 +43,7 @@ func apply(update io.Reader, targetPath string) error {
 
 	// 将新二进制的内容复制到新可执行文件中。
 	newPath := filepath.Join(updateDir, fmt.Sprintf("%s.new", filename))
-	fp, err := os.OpenFile(newPath, os.O_CREATE|os.O_WRONLY, 0755)
+	fp, err := os.OpenFile(newPath, os.O_CREATE|os.O_WRONLY|os.O_TRUNC, 0755)
 	if err != nil {
 		return err
 	}

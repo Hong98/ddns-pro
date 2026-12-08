@@ -6,6 +6,7 @@ import (
 	"net/url"
 	"strconv"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/Hong98/ddns-pro/util"
@@ -31,28 +32,46 @@ const (
 )
 
 // 更新失败次数
-var updatedFailedTimes = 0
+var (
+	updatedFailedMu    sync.Mutex
+	updatedFailedTimes = 0
+)
 
 // hasJSONPrefix returns true if the string starts with a JSON open brace.
 func hasJSONPrefix(s string) bool {
 	return strings.HasPrefix(s, "{") || strings.HasPrefix(s, "[")
 }
 
+// ExecWebhookTest runs a one-off webhook test without modifying failure counters.
+func ExecWebhookTest(domains *Domains, conf *Config) {
+	execWebhook(domains, conf, true)
+}
+
 // ExecWebhook 添加或更新IPv4/IPv6记录, 返回是否有更新失败的
 func ExecWebhook(domains *Domains, conf *Config) (v4Status updateStatusType, v6Status updateStatusType) {
+	return execWebhook(domains, conf, false)
+}
+
+func execWebhook(domains *Domains, conf *Config, isTest bool) (v4Status updateStatusType, v6Status updateStatusType) {
 	v4Status = getDomainsStatus(domains.Ipv4Domains)
 	v6Status = getDomainsStatus(domains.Ipv6Domains)
 
 	if conf.WebhookURL != "" && (v4Status != UpdatedNothing || v6Status != UpdatedNothing) {
-		// 第3次失败才触发一次webhook
-		if v4Status == UpdatedFailed || v6Status == UpdatedFailed {
-			updatedFailedTimes++
-			if updatedFailedTimes != 3 {
-				util.Log("将不会触发Webhook, 仅在第 3 次失败时触发一次Webhook, 当前失败次数：%d", updatedFailedTimes)
-				return
+		if !isTest {
+			updatedFailedMu.Lock()
+			// 第3次失败才触发一次webhook
+			if v4Status == UpdatedFailed || v6Status == UpdatedFailed {
+				updatedFailedTimes++
+				if updatedFailedTimes != 3 {
+					cur := updatedFailedTimes
+					updatedFailedMu.Unlock()
+					util.Log("将不会触发Webhook, 仅在第 3 次失败时触发一次Webhook, 当前失败次数：%d", cur)
+					return
+				}
+			} else {
+				updatedFailedTimes = 0
 			}
-		} else {
-			updatedFailedTimes = 0
+			updatedFailedMu.Unlock()
 		}
 
 		// 成功和失败都要触发webhook
@@ -86,7 +105,7 @@ func ExecWebhook(domains *Domains, conf *Config) (v4Status updateStatusType, v6S
 
 		req, err := http.NewRequest(method, u.String(), strings.NewReader(postPara))
 		if err != nil {
-			util.Log("Webhook调用失败! 异常信息：%s", err)
+			util.Log("Webhook调用失败! 异常信息：%s", util.SanitizeError(err))
 			return
 		}
 

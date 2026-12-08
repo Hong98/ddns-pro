@@ -3,13 +3,17 @@ package util
 import (
 	"log"
 	"strings"
+	"sync"
 
 	"golang.org/x/text/language"
 	"golang.org/x/text/message"
 )
 
-var logLang = language.Vietnamese
-var logPrinter = message.NewPrinter(logLang)
+var (
+	logMu      sync.RWMutex
+	logLang    = language.Vietnamese
+	logPrinter = message.NewPrinter(logLang)
+)
 
 func init() {
 
@@ -241,7 +245,10 @@ func Log(key string, args ...interface{}) {
 }
 
 func LogStr(key string, args ...interface{}) string {
-	return logPrinter.Sprintf(key, args...)
+	logMu.RLock()
+	printer := logPrinter
+	logMu.RUnlock()
+	return printer.Sprintf(key, args...)
 }
 
 // NormalizeLang returns the canonical supported language tag ("vi", "en", or "zh"),
@@ -268,6 +275,8 @@ func InitLogLang(lang string) string {
 	default:
 		newLang = language.Vietnamese
 	}
+	logMu.Lock()
+	defer logMu.Unlock()
 	if newLang != logLang {
 		logLang = newLang
 		logPrinter = message.NewPrinter(logLang)

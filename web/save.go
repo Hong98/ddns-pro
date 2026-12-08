@@ -19,20 +19,31 @@ var triggerDnsUpdateAfterSave = func(oldDnsConf, newDnsConf []config.DnsConfig) 
 // Save 保存
 func Save(writer http.ResponseWriter, request *http.Request) {
 	writer.Header().Set("Content-Type", "application/json; charset=utf-8")
-	result := checkAndSave(request)
+	result, rotateSession := checkAndSaveWithRotation(request)
 	dnsConfJsonStr := "[]"
+	respPayload := map[string]string{"result": result, "dnsConf": dnsConfJsonStr}
 	if result == "ok" {
 		conf, _ := config.GetConfigCached()
-		dnsConfJsonStr = getDnsConfStr(conf.DnsConf)
+		respPayload["dnsConf"] = getDnsConfStr(conf.DnsConf)
+		if rotateSession {
+			respPayload["csrfToken"] = issueSession(writer, request, conf.Username, conf.NotAllowWanAccess)
+		}
 	}
-	byt, _ := json.Marshal(map[string]string{"result": result, "dnsConf": dnsConfJsonStr})
+	byt, _ := json.Marshal(respPayload)
 
 	writer.Write(byt)
 }
 
 func checkAndSave(request *http.Request) string {
+	result, _ := checkAndSaveWithRotation(request)
+	return result
+}
+
+func checkAndSaveWithRotation(request *http.Request) (string, bool) {
 	conf, _ := config.GetConfigCached()
 	oldDnsConf := conf.DnsConf
+	oldUsername := conf.Username
+	oldNotAllowWan := conf.NotAllowWanAccess
 
 	// 从请求中读取 JSON 数据
 	var data struct {
@@ -49,7 +60,7 @@ func checkAndSave(request *http.Request) string {
 	// 解析请求中的 JSON 数据
 	err := json.NewDecoder(request.Body).Decode(&data)
 	if err != nil {
-		return util.LogStr("数据解析失败, 请刷新页面重试")
+		return util.LogStr("数据解析失败, 请刷新页面重试"), false
 	}
 	usernameNew := strings.TrimSpace(data.Username)
 	passwordNew := data.Password
@@ -70,14 +81,14 @@ func checkAndSave(request *http.Request) string {
 	if passwordNew != "" {
 		hashedPwd, err := conf.CheckPassword(passwordNew)
 		if err != nil {
-			return err.Error()
+			return err.Error(), false
 		}
 		conf.Password = hashedPwd
 	}
 
 	// 帐号密码不能为空
 	if conf.Username == "" || conf.Password == "" {
-		return util.LogStr("必须输入用户名/密码")
+		return util.LogStr("必须输入用户名/密码"), false
 	}
 
 	dnsConfFromJS := data.DnsConf
@@ -138,11 +149,12 @@ func checkAndSave(request *http.Request) string {
 	// 保存到用户目录
 	err = conf.SaveConfig()
 	if err != nil {
-		return err.Error()
+		return err.Error(), false
 	}
 
 	// 仅在 DNS 提供商、IP 配置或域名发生变更/新增时触发更新
 	triggerDnsUpdateAfterSave(oldDnsConf, conf.DnsConf)
 
-	return "ok"
+	rotateSession := passwordNew != "" || usernameNew != oldUsername || (!oldNotAllowWan && conf.NotAllowWanAccess)
+	return "ok", rotateSession
 }

@@ -76,7 +76,7 @@ func Writing(writer http.ResponseWriter, request *http.Request) {
 	_, _, csrfToken := getSessionSnapshot()
 
 	err = tmpl.Execute(writer, struct {
-		DnsConf           template.JS
+		DnsConf           string
 		NotAllowWanAccess bool
 		Username          string
 		Lang              string
@@ -87,7 +87,7 @@ func Writing(writer http.ResponseWriter, request *http.Request) {
 		Ipv6          []config.NetInterface
 		AllInterfaces []config.NetInterface
 	}{
-		DnsConf:           template.JS(getDnsConfStr(conf.DnsConf)),
+		DnsConf:           getDnsConfStr(conf.DnsConf),
 		NotAllowWanAccess: conf.NotAllowWanAccess,
 		Username:          conf.User.Username,
 		Lang:              util.NormalizeLang(conf.Lang),

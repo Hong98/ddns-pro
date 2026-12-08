@@ -191,6 +191,7 @@ func (conf *Config) SaveConfig() (err error) {
 		log.Println(err)
 		return
 	}
+	_ = os.Chmod(configFilePath, 0600)
 
 	util.Log("配置文件已保存在: %s", configFilePath)
 
@@ -220,9 +221,9 @@ func (conf *Config) ResetPassword(newPassword string) {
 
 // CheckPassword 检查密码
 func (conf *Config) CheckPassword(newPassword string) (hashedPwd string, err error) {
-	var minEntropyBits float64 = 30
+	var minEntropyBits float64 = 50
 	if conf.NotAllowWanAccess {
-		minEntropyBits = 25
+		minEntropyBits = 40
 	}
 	err = passwordvalidator.Validate(newPassword, minEntropyBits)
 	if err != nil {
@@ -269,7 +270,7 @@ func fetchIPFromURL(client *http.Client, targetURL string, extract func(string) 
 	c.CheckRedirect = util.SafeCheckRedirect
 	resp, err := c.Get(targetURL)
 	if err != nil {
-		return "", "", err
+		return "", "", util.SanitizeError(err)
 	}
 	defer resp.Body.Close()
 
@@ -360,14 +361,15 @@ func fetchIPFromURLs(network, httpInterface, rawURLs, ipLabel string, extract fu
 			continue
 		}
 		scheme, valid := util.ValidateOutboundURL(u, true)
+		safeU := util.SanitizeURLForLog(u)
 		if !valid {
-			util.Log("通过接口获取"+ipLabel+"失败! 接口地址: %s", u)
+			util.Log("通过接口获取"+ipLabel+"失败! 接口地址: %s", safeU)
 			continue
 		}
 		if scheme == "dns" {
 			ip, err := fetchIPFromDNS(network, httpInterface, u)
 			if err != nil {
-				util.Log("通过接口获取"+ipLabel+"失败! 接口地址: %s", u)
+				util.Log("通过接口获取"+ipLabel+"失败! 接口地址: %s", safeU)
 				util.Log("异常信息: %s", err)
 				continue
 			}
@@ -379,12 +381,12 @@ func fetchIPFromURLs(network, httpInterface, rawURLs, ipLabel string, extract fu
 		}
 		result, bodyStr, err := fetchIPFromURL(client, u, extract)
 		if err != nil {
-			util.Log("通过接口获取"+ipLabel+"失败! 接口地址: %s", u)
+			util.Log("通过接口获取"+ipLabel+"失败! 接口地址: %s", safeU)
 			util.Log("异常信息: %s", err)
 			continue
 		}
 		if result == "" {
-			util.Log("获取"+ipLabel+"结果失败! 接口: %s ,返回值: %s", u, bodyStr)
+			util.Log("获取"+ipLabel+"结果失败! 接口: %s ,返回值: %s", safeU, bodyStr)
 			continue
 		}
 		return result, u
@@ -429,17 +431,19 @@ func (conf *DnsConfig) getAddrFromCmd(addrType string) string {
 	if cmd == "" {
 		return ""
 	}
-	// run cmd with proper shell
+	// run cmd with proper shell and execution timeout
+	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+	defer cancel()
 	var execCmd *exec.Cmd
 	if runtime.GOOS == "windows" {
-		execCmd = exec.Command("powershell", "-Command", cmd)
+		execCmd = exec.CommandContext(ctx, "powershell", "-Command", cmd)
 	} else {
 		// If Bash does not exist, use sh
 		_, err := exec.LookPath("bash")
 		if err != nil {
-			execCmd = exec.Command("sh", "-c", cmd)
+			execCmd = exec.CommandContext(ctx, "sh", "-c", cmd)
 		} else {
-			execCmd = exec.Command("bash", "-c", cmd)
+			execCmd = exec.CommandContext(ctx, "bash", "-c", cmd)
 		}
 	}
 	// run cmd
