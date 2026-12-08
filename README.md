@@ -302,6 +302,7 @@ Tiếng Việt / 中文 | [English](https://github.com/Hong98/ddns-pro/blob/main
 
 ### v1.5.13 — 2026-12-08
 - Tự động xóa cookie `token` cũ/không hợp lệ trên trình duyệt (`MaxAge: -1` qua `clearClientCookie`, giữ nguyên phiên hợp lệ của máy khách khác) tại `Auth` và `Login`, đồng thời chuyển hướng bằng mã `302 Found` để tránh kẹt trạng thái cookie sau khi khởi động lại container hoặc reverse proxy
+- Chuẩn hóa label `org.opencontainers.image.source` trong `Dockerfile` và cấu hình fallback secret Docker Hub (`DOCKER_PASSWORD` / `DOCKERHUB_TOKEN` / `DOCKER_TOKEN`) khi đẩy song song sang Docker Hub (`hong9x/ddns-pro`) và GHCR (`ghcr.io/hong98/ddns-pro`)
 
 ### v1.5.12 — 2026-12-08
 - Gỡ header `Strict-Transport-Security` (HSTS) khỏi backend Go để tránh trình duyệt bị kẹt HTTPS khi người dùng dừng hoặc cấu hình lại reverse proxy
