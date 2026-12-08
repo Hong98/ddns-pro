@@ -131,6 +131,10 @@ func checkAndSaveWithRotation(request *http.Request) (string, bool) {
 		dnsConf.Ipv6.Domains = util.SplitLines(v.Ipv6Domains)
 		dnsConf.HttpInterface = strings.TrimSpace(v.HttpInterface)
 
+		if config.IsCmdDisabled() && (dnsConf.Ipv4.GetType == "cmd" || dnsConf.Ipv6.GetType == "cmd" || dnsConf.Ipv4.Cmd != "" || dnsConf.Ipv6.Cmd != "") {
+			return util.LogStr("已禁用通过系统命令获取IP"), false
+		}
+
 		if k < len(conf.DnsConf) {
 			c := &conf.DnsConf[k]
 			idHide, secretHide := getHideIDSecret(c)

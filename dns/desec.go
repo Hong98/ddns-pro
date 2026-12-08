@@ -106,7 +106,7 @@ func (desec *DeSEC) getRRSets(zone string, subDomain string, recordType string) 
 
 	_, err = desec.request(
 		"GET",
-		fmt.Sprintf("%s/domains/%s/rrsets/?%s", desecEndpoint, zone, params.Encode()),
+		fmt.Sprintf("%s/domains/%s/rrsets/?%s", desecEndpoint, url.PathEscape(zone), params.Encode()),
 		nil,
 		&rrsets,
 	)
@@ -126,7 +126,7 @@ func (desec *DeSEC) create(domain *config.Domain, recordType string, ipAddr stri
 	var result DeSECRRSet
 	_, err := desec.request(
 		"POST",
-		fmt.Sprintf("%s/domains/%s/rrsets/", desecEndpoint, domain.DomainName),
+		fmt.Sprintf("%s/domains/%s/rrsets/", desecEndpoint, url.PathEscape(domain.DomainName)),
 		rrset,
 		&result,
 	)
@@ -153,7 +153,7 @@ func (desec *DeSEC) modify(domain *config.Domain, recordType string, ipAddr stri
 	var result []DeSECRRSet
 	_, err := desec.request(
 		"PATCH",
-		fmt.Sprintf("%s/domains/%s/rrsets/", desecEndpoint, domain.DomainName),
+		fmt.Sprintf("%s/domains/%s/rrsets/", desecEndpoint, url.PathEscape(domain.DomainName)),
 		[]DeSECRRSet{rrset},
 		&result,
 	)

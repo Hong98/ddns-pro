@@ -168,7 +168,7 @@ func (gc *Gcore) getRRSet(zoneName, recordName, recordType string) (*GcoreRRSet,
 
 	err := gc.request(
 		"GET",
-		fmt.Sprintf("%s/zones/%s/rrsets", gcoreAPIEndpoint, zoneName),
+		fmt.Sprintf("%s/zones/%s/rrsets", gcoreAPIEndpoint, url.PathEscape(zoneName)),
 		nil,
 		&result,
 	)
@@ -216,7 +216,7 @@ func (gc *Gcore) createRecord(zoneName string, domain *config.Domain, recordType
 	var result interface{}
 	err := gc.request(
 		"POST",
-		fmt.Sprintf("%s/zones/%s/%s/%s", gcoreAPIEndpoint, zoneName, recordName, recordType),
+		fmt.Sprintf("%s/zones/%s/%s/%s", gcoreAPIEndpoint, url.PathEscape(zoneName), url.PathEscape(recordName), url.PathEscape(recordType)),
 		inputRRSet,
 		&result,
 	)
@@ -261,7 +261,7 @@ func (gc *Gcore) updateRecord(zoneName string, domain *config.Domain, recordType
 	var result interface{}
 	err := gc.request(
 		"PUT",
-		fmt.Sprintf("%s/zones/%s/%s/%s", gcoreAPIEndpoint, zoneName, recordName, recordType),
+		fmt.Sprintf("%s/zones/%s/%s/%s", gcoreAPIEndpoint, url.PathEscape(zoneName), url.PathEscape(recordName), url.PathEscape(recordType)),
 		inputRRSet,
 		&result,
 	)

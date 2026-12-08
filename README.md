@@ -300,6 +300,12 @@ Tiếng Việt / 中文 | [English](https://github.com/Hong98/ddns-pro/blob/main
 
 ## Changelog
 
+### v1.5.11 — 2026-12-08
+- Chuyển endpoint `dnsla` từ `http://` sang `https://api.dns.la` để bảo vệ thông tin xác thực HTTP Basic Auth trên đường truyền
+- Áp dụng `url.PathEscape` / `url.QueryEscape` cho các tham số đường dẫn và truy vấn trên các DNS provider (`huawei`, `cloudflare`, `porkbun`, `desec`, `gcore`, `godaddy`, `nsone`, `hipmdnsmgr`, `spaceship`) để ngăn ngừa path traversal
+- Bổ sung cơ chế khóa chống dò mật khẩu hai lớp (`clientIP` + `remote:` IP) chống vượt qua khóa bằng giả mạo `X-Forwarded-For`, từ chối request `Sec-Fetch-Site: same-site` thiếu `Origin` và tự động gắn `Strict-Transport-Security` (HSTS) khi phục vụ qua HTTPS
+- Thiết lập mặc định `MinVersion: tls.VersionTLS12` cho các `http.Transport`, lọc ký tự điều khiển trong `GetRequestIPStr`, chuẩn hóa regex chỉ mục IPv6 (`^@\d+$`) và bổ sung tùy chọn `-disableCmd` / biến môi trường `DDNS_DISABLE_CMD=1` để vô hiệu hóa hoàn toàn việc chạy lệnh hệ thống
+
 ### v1.5.10 — 2026-12-08
 - Nâng cấp toolchain Go lên `1.27.4` (`go.mod` và `golang:1.27.4-alpine` trong `Dockerfile`) cùng `golang.org/x/crypto v0.60.0`, `golang.org/x/net v0.63.0` để vá các CVE từ Go stdlib và thư viện phụ thuộc
 - Nâng cấp base image runtime lên `alpine:3.25` kèm `apk upgrade --no-cache`, loại bỏ `curl`/`grep` (giữ `ca-certificates` và `tzdata`, vẫn giữ shell BusyBox) để giảm tối đa lỗ hổng hệ điều hành trong Docker Scout

@@ -146,7 +146,7 @@ func (g *GoDaddyDNS) replaceRecord(recordType string, ipAddr string, domain *con
 
 // listPath returns the v3 collection URL for one zone.
 func (g *GoDaddyDNS) listPath(domain *config.Domain) string {
-	return fmt.Sprintf("%s/%s/dns-records", godaddyV3Base, domain.DomainName)
+	return fmt.Sprintf("%s/%s/dns-records", godaddyV3Base, url.PathEscape(domain.DomainName))
 }
 
 // do sends one v3 request and returns the body and HTTP status code.
@@ -156,7 +156,7 @@ func (g *GoDaddyDNS) do(req *http.Request) ([]byte, int, error) {
 	req.Header = g.header
 	resp, err := g.client.Do(req)
 	if err != nil {
-		return nil, 0, err
+		return nil, 0, util.SanitizeError(err)
 	}
 	defer resp.Body.Close()
 	body, err := io.ReadAll(io.LimitReader(resp.Body, 1024000))
@@ -206,7 +206,7 @@ func (g *GoDaddyDNS) getRecords(recordType string, domain *config.Domain) (godad
 func (g *GoDaddyDNS) deleteRecord(domain *config.Domain, recordID string) error {
 	// v3 deletes one record by its server-assigned recordId.
 	req, err := http.NewRequest(http.MethodDelete,
-		fmt.Sprintf("%s/%s", g.listPath(domain), recordID), nil)
+		fmt.Sprintf("%s/%s", g.listPath(domain), url.PathEscape(recordID)), nil)
 	if err != nil {
 		return err
 	}

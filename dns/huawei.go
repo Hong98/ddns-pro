@@ -97,7 +97,7 @@ func (hw *Huaweicloud) addUpdateDomainRecords(recordType string) {
 			var record HuaweicloudRecordsets
 			err := hw.request(
 				"GET",
-				fmt.Sprintf(huaweicloudEndpoint+"/v2.1/zones/%s/recordsets/%s", customParams.Get("zone_id"), customParams.Get("recordset_id")),
+				fmt.Sprintf(huaweicloudEndpoint+"/v2.1/zones/%s/recordsets/%s", url.PathEscape(customParams.Get("zone_id")), url.PathEscape(customParams.Get("recordset_id"))),
 				params,
 				&record,
 			)
@@ -197,7 +197,7 @@ func (hw *Huaweicloud) create(domain *config.Domain, recordType string, ipAddr s
 	var result HuaweicloudRecordsets
 	err = hw.request(
 		"POST",
-		fmt.Sprintf(huaweicloudEndpoint+"/v2.1/zones/%s/recordsets", zoneID),
+		fmt.Sprintf(huaweicloudEndpoint+"/v2.1/zones/%s/recordsets", url.PathEscape(zoneID)),
 		record,
 		&result,
 	)
@@ -236,7 +236,7 @@ func (hw *Huaweicloud) modify(record HuaweicloudRecordsets, domain *config.Domai
 
 	err := hw.request(
 		"PUT",
-		fmt.Sprintf(huaweicloudEndpoint+"/v2.1/zones/%s/recordsets/%s", record.ZoneID, record.ID),
+		fmt.Sprintf(huaweicloudEndpoint+"/v2.1/zones/%s/recordsets/%s", url.PathEscape(record.ZoneID), url.PathEscape(record.ID)),
 		&request,
 		&result,
 	)

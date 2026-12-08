@@ -368,3 +368,57 @@ func TestSaveRotatesSessionOnPasswordChange(t *testing.T) {
 		t.Fatal("expected session token to rotate after password change")
 	}
 }
+
+func TestHSTSAndSameSiteWithoutOriginRejection(t *testing.T) {
+	req := httptest.NewRequest(http.MethodPost, "https://ddns.example.com/loginFunc", strings.NewReader("{}"))
+	req.Header.Set("X-Forwarded-Proto", "https")
+	req.Header.Set("Sec-Fetch-Site", "same-site")
+	rec := httptest.NewRecorder()
+	RequirePost(func(w http.ResponseWriter, r *http.Request) {
+		returnOK(w, "ok", nil)
+	})(rec, req)
+
+	if rec.Code != http.StatusForbidden {
+		t.Fatalf("expected same-site POST without Origin to be rejected with 403, got %d", rec.Code)
+	}
+	if hsts := rec.Header().Get("Strict-Transport-Security"); hsts == "" {
+		t.Fatal("expected Strict-Transport-Security header on HTTPS request")
+	}
+}
+
+func TestSaveRejectsCmdWhenDisabled(t *testing.T) {
+	t.Setenv(util.ConfigFilePathENV, filepath.Join(t.TempDir(), "conf.yaml"))
+	t.Setenv(config.DisableCmdENV, "1")
+	hashed, _ := util.HashPassword("Str0ng!Pass#2026")
+	seed := config.Config{
+		User: config.User{
+			Username: "admin",
+			Password: hashed,
+		},
+		NotAllowWanAccess: true,
+		Lang:              "vi",
+	}
+	_ = seed.SaveConfig()
+
+	payload, _ := json.Marshal(map[string]interface{}{
+		"Username":          "admin",
+		"Password":          "",
+		"NotAllowWanAccess": true,
+		"Lang":              "vi",
+		"DnsConf": []dnsConf4JS{
+			{
+				DnsName:     "cloudflare",
+				Ipv4Enable:  true,
+				Ipv4GetType: "cmd",
+				Ipv4Cmd:     "echo 1.2.3.4",
+				Ipv4Domains: "sub.example.com",
+				Ipv6GetType: "netInterface",
+			},
+		},
+	})
+	req := httptest.NewRequest(http.MethodPost, "/save", bytes.NewReader(payload))
+	res := checkAndSave(req)
+	if res == "ok" {
+		t.Fatal("expected checkAndSave to reject cmd getType when DDNS_DISABLE_CMD is enabled")
+	}
+}

@@ -125,7 +125,7 @@ func (cf *Cloudflare) addUpdateDomainRecords(recordType string) {
 		// getDomains 最多更新前50条
 		err = cf.request(
 			"GET",
-			fmt.Sprintf(zonesAPI+"/%s/dns_records?%s", zoneID, params.Encode()),
+			fmt.Sprintf(zonesAPI+"/%s/dns_records?%s", url.PathEscape(zoneID), params.Encode()),
 			nil,
 			&records,
 		)
@@ -187,7 +187,7 @@ func (cf *Cloudflare) create(zoneID string, domain *config.Domain, recordType st
 	var status CloudflareStatus
 	err := cf.request(
 		"POST",
-		fmt.Sprintf(zonesAPI+"/%s/dns_records", zoneID),
+		fmt.Sprintf(zonesAPI+"/%s/dns_records", url.PathEscape(zoneID)),
 		record,
 		&status,
 	)
@@ -244,7 +244,7 @@ func (cf *Cloudflare) modify(result CloudflareRecordsResp, zoneID string, domain
 
 		err := cf.request(
 			"PUT",
-			fmt.Sprintf(zonesAPI+"/%s/dns_records/%s", zoneID, record.ID),
+			fmt.Sprintf(zonesAPI+"/%s/dns_records/%s", url.PathEscape(zoneID), url.PathEscape(record.ID)),
 			record,
 			&status,
 		)

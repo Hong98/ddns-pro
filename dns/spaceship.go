@@ -64,7 +64,7 @@ func (s *Spaceship) AddUpdateDomainRecords() (domains config.Domains) {
 }
 
 func (s *Spaceship) request(domain *config.Domain, method string, query url.Values, payload []byte) (response []byte, err error) {
-	url := fmt.Sprintf("%s/%s", spaceshipAPI, domain.DomainName)
+	url := fmt.Sprintf("%s/%s", spaceshipAPI, url.PathEscape(domain.DomainName))
 	req, err := http.NewRequest(method, url, bytes.NewBuffer([]byte(payload)))
 	if err != nil {
 		return

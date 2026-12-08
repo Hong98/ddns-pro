@@ -417,7 +417,19 @@ func findIPv6InText(text string) string {
 	return ""
 }
 
+const DisableCmdENV = "DDNS_DISABLE_CMD"
+
+// IsCmdDisabled reports whether OS shell command execution for IP lookup is disabled.
+func IsCmdDisabled() bool {
+	val := strings.TrimSpace(os.Getenv(DisableCmdENV))
+	return strings.EqualFold(val, "true") || val == "1" || strings.EqualFold(val, "yes")
+}
+
 func (conf *DnsConfig) getAddrFromCmd(addrType string) string {
+	if IsCmdDisabled() {
+		util.Log("已禁用通过系统命令获取IP")
+		return ""
+	}
 	var cmd string
 	var comp *regexp.Regexp
 	if addrType == "IPv4" {
@@ -496,7 +508,7 @@ func (conf *DnsConfig) getIpv6AddrFromInterface() string {
 		if netInterface.Name == conf.Ipv6.NetInterface && len(netInterface.Address) > 0 {
 			if conf.Ipv6.Ipv6Reg != "" {
 				// 匹配第几个IPv6
-				if match, err := regexp.MatchString("@\\d", conf.Ipv6.Ipv6Reg); err == nil && match {
+				if match, err := regexp.MatchString(`^@\d+$`, conf.Ipv6.Ipv6Reg); err == nil && match {
 					num, err := strconv.Atoi(conf.Ipv6.Ipv6Reg[1:])
 					if err == nil {
 						if num > 0 {

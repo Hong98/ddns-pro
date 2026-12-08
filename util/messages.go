@@ -81,6 +81,7 @@ func init() {
 	message.SetString(language.English, "没有匹配到任何一个IPv6地址, 将使用第一个地址", "No IPv6 address matched, will use the first address")
 	message.SetString(language.English, "未能获取IPv4地址, 将不会更新", "Failed to get IPv4 address, will not update")
 	message.SetString(language.English, "未能获取IPv6地址, 将不会更新", "Failed to get IPv6 address, will not update")
+	message.SetString(language.English, "已禁用通过系统命令获取IP", "Executing system commands to get IP is disabled")
 
 	// domains
 	message.SetString(language.English, "域名: %s 不正确", "The domain %s is incorrect")
@@ -192,6 +193,7 @@ func init() {
 	message.SetString(language.Vietnamese, "没有匹配到任何一个IPv6地址, 将使用第一个地址", "Không có địa chỉ IPv6 nào khớp biểu thức, hệ thống sẽ sử dụng địa chỉ đầu tiên")
 	message.SetString(language.Vietnamese, "未能获取IPv4地址, 将不会更新", "Không thể lấy địa chỉ IPv4, bỏ qua cập nhật")
 	message.SetString(language.Vietnamese, "未能获取IPv6地址, 将不会更新", "Không thể lấy địa chỉ IPv6, bỏ qua cập nhật")
+	message.SetString(language.Vietnamese, "已禁用通过系统命令获取IP", "Tính năng lấy IP qua lệnh hệ thống đã bị vô hiệu hóa")
 
 	// domains
 	message.SetString(language.Vietnamese, "域名: %s 不正确", "Tên miền không hợp lệ: %s")

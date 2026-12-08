@@ -36,7 +36,10 @@ const saveLimit = time.Duration(30) * time.Minute
 // 登录失败锁定时间
 const loginFailLockDuration = time.Duration(30) * time.Minute
 
-const maxTrackedLoginIPs = 10000
+const (
+	maxTrackedLoginIPs     = 10000
+	maxRemoteProxyFailures = 25
+)
 
 type loginFailEntry struct {
 	failedTimes uint32
@@ -105,7 +108,7 @@ func (l *loginDetect) isLocked(ip string, now time.Time) bool {
 	return false
 }
 
-func (l *loginDetect) recordFailure(ip string, now time.Time) {
+func (l *loginDetect) recordFailureWithThreshold(ip string, now time.Time, threshold uint32) {
 	l.mu.Lock()
 	defer l.mu.Unlock()
 	if l.entries == nil {
@@ -132,9 +135,13 @@ func (l *loginDetect) recordFailure(ip string, now time.Time) {
 	}
 	entry.lastSeen = now
 	entry.failedTimes++
-	if entry.failedTimes >= 5 {
+	if entry.failedTimes >= threshold {
 		entry.lockedUntil = now.Add(loginFailLockDuration)
 	}
+}
+
+func (l *loginDetect) recordFailure(ip string, now time.Time) {
+	l.recordFailureWithThreshold(ip, now, 5)
 }
 
 func (l *loginDetect) reset(ip string) {
@@ -151,7 +158,7 @@ func (l *loginDetect) resetAll() {
 
 // Login login page
 func Login(writer http.ResponseWriter, request *http.Request) {
-	setSecurityHeaders(writer, true)
+	setSecurityHeaders(writer, request, true)
 	tmpl, err := template.ParseFS(loginEmbedFile, "login.html")
 	if err != nil {
 		fmt.Println("Error happened..")
@@ -193,13 +200,18 @@ func shouldAllowWanOnInit(r *http.Request) bool {
 
 // LoginFunc login func
 func LoginFunc(w http.ResponseWriter, r *http.Request) {
-	setSecurityHeaders(w, true)
+	setSecurityHeaders(w, r, true)
 	conf, _ := config.GetConfigCached()
 	util.InitLogLang(conf.Lang)
 
 	clientIP := clientIPKey(r)
+	remoteIP := extractHostIP(r.RemoteAddr)
+	remoteKey := ""
+	if remoteIP != "" && remoteIP != clientIP {
+		remoteKey = "remote:" + remoteIP
+	}
 	now := time.Now()
-	if ld.isLocked(clientIP, now) {
+	if ld.isLocked(clientIP, now) || (remoteKey != "" && ld.isLocked(remoteKey, now)) {
 		returnError(w, util.LogStr("登录失败次数过多，请稍后再试"))
 		return
 	}
@@ -256,6 +268,9 @@ func LoginFunc(w http.ResponseWriter, r *http.Request) {
 	pwdOK := util.PasswordOK(conf.Password, data.Password)
 	if userOK && pwdOK {
 		ld.reset(clientIP)
+		if remoteKey != "" {
+			ld.reset(remoteKey)
+		}
 		issueSession(w, r, data.Username, conf.NotAllowWanAccess)
 
 		util.Log("%q 登录成功", util.GetRequestIPStr(r))
@@ -265,6 +280,9 @@ func LoginFunc(w http.ResponseWriter, r *http.Request) {
 	}
 
 	ld.recordFailure(clientIP, now)
+	if remoteKey != "" {
+		ld.recordFailureWithThreshold(remoteKey, now, maxRemoteProxyFailures)
+	}
 	util.Log("%q 帐号密码不正确", util.GetRequestIPStr(r))
 	returnError(w, util.LogStr("用户名或密码错误"))
 }

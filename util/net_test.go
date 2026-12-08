@@ -2,6 +2,7 @@ package util
 
 import (
 	"net/http"
+	"strings"
 	"testing"
 )
 
@@ -40,5 +41,10 @@ func TestGetRequestIPStr(t *testing.T) {
 	req.Header.Set("X-Forwarded-For", "10.0.0.2")
 	if GetRequestIPStr(&req) != "Remote: 192.168.1.1 ,Real-IP: 10.0.0.1 ,Forwarded-For: 10.0.0.2" {
 		t.Errorf("GetRequestIPStr failed")
+	}
+
+	req.Header.Set("X-Forwarded-For", "10.0.0.2\r\nFAKE LOG")
+	if got := GetRequestIPStr(&req); strings.ContainsAny(got, "\r\n") {
+		t.Errorf("GetRequestIPStr should strip control characters, got %q", got)
 	}
 }

@@ -242,7 +242,7 @@ func (nsone *NSOne) getZone(domain *config.Domain) (*NSOneZone, error) {
 
 	err := nsone.request(
 		"GET",
-		fmt.Sprintf("%s/%s?%s", nsoneAPIEndpoint, domain.DomainName, params.Encode()),
+		fmt.Sprintf("%s/%s?%s", nsoneAPIEndpoint, url.PathEscape(domain.DomainName), params.Encode()),
 		nil,
 		&result,
 	)
@@ -261,7 +261,7 @@ func (nsone *NSOne) getRecord(domain *config.Domain, recordType string) (*NSOneR
 
 	err := nsone.request(
 		"GET",
-		fmt.Sprintf("%s/%s/%s/%s?%s", nsoneAPIEndpoint, domain.DomainName, domain.GetFullDomain(), recordType, params.Encode()),
+		fmt.Sprintf("%s/%s/%s/%s?%s", nsoneAPIEndpoint, url.PathEscape(domain.DomainName), url.PathEscape(domain.GetFullDomain()), url.PathEscape(recordType), params.Encode()),
 		nil,
 		&result,
 	)
@@ -292,7 +292,7 @@ func (nsone *NSOne) createRecord(domain *config.Domain, recordType string, ipAdd
 	var response NSOneRecordResponse
 	err := nsone.request(
 		"PUT",
-		fmt.Sprintf("%s/%s/%s/%s", nsoneAPIEndpoint, domain.DomainName, recordName, recordType),
+		fmt.Sprintf("%s/%s/%s/%s", nsoneAPIEndpoint, url.PathEscape(domain.DomainName), url.PathEscape(recordName), url.PathEscape(recordType)),
 		request,
 		&response,
 	)
@@ -333,7 +333,7 @@ func (nsone *NSOne) updateRecord(domain *config.Domain, recordType string, ipAdd
 	var response NSOneRecordResponse
 	err := nsone.request(
 		"POST",
-		fmt.Sprintf("%s/%s/%s/%s", nsoneAPIEndpoint, domain.DomainName, recordName, recordType),
+		fmt.Sprintf("%s/%s/%s/%s", nsoneAPIEndpoint, url.PathEscape(domain.DomainName), url.PathEscape(recordName), url.PathEscape(recordType)),
 		request,
 		&response,
 	)

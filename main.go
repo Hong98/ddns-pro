@@ -61,6 +61,9 @@ var newPassword = flag.String("resetPassword", "", "Reset password to the one en
 // 后台运行
 var daemonize = flag.Bool("d", false, "Run in background (daemon/detached)")
 
+// 禁用命令获取IP
+var disableCmd = flag.Bool("disableCmd", false, "Disable executing OS shell commands to get IP")
+
 //go:embed static
 var staticEmbeddedFiles embed.FS
 
@@ -120,6 +123,9 @@ func main() {
 	// 设置自定义DNS
 	if *customDNS != "" {
 		util.SetDNS(*customDNS)
+	}
+	if *disableCmd {
+		os.Setenv(config.DisableCmdENV, "1")
 	}
 	os.Setenv(util.IPCacheTimesENV, strconv.Itoa(*ipCacheTimes))
 	switch *serviceType {
@@ -309,6 +315,10 @@ func getService() service.Service {
 
 	if *customDNS != "" {
 		svcConfig.Arguments = append(svcConfig.Arguments, "-dns", *customDNS)
+	}
+
+	if *disableCmd {
+		svcConfig.Arguments = append(svcConfig.Arguments, "-disableCmd")
 	}
 
 	prg := &program{}

@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"net/http"
+	"net/url"
 
 	"github.com/Hong98/ddns-pro/config"
 	"github.com/Hong98/ddns-pro/util"
@@ -79,7 +80,7 @@ func (pb *Porkbun) addUpdateDomainRecords(recordType string) {
 		var record PorkbunDomainQueryResponse
 		// 获取当前域名信息
 		err := pb.request(
-			porkbunEndpoint+fmt.Sprintf("/retrieveByNameType/%s/%s/%s", domain.DomainName, recordType, domain.SubDomain),
+			porkbunEndpoint+fmt.Sprintf("/retrieveByNameType/%s/%s/%s", url.PathEscape(domain.DomainName), url.PathEscape(recordType), url.PathEscape(domain.SubDomain)),
 			&PorkbunApiKey{
 				AccessKey: pb.DNSConfig.ID,
 				SecretKey: pb.DNSConfig.Secret,
@@ -112,7 +113,7 @@ func (pb *Porkbun) create(domain *config.Domain, recordType string, ipAddr strin
 	var response PorkbunResponse
 
 	err := pb.request(
-		porkbunEndpoint+fmt.Sprintf("/create/%s", domain.DomainName),
+		porkbunEndpoint+fmt.Sprintf("/create/%s", url.PathEscape(domain.DomainName)),
 		&PorkbunDomainCreateOrUpdateVO{
 			PorkbunApiKey: &PorkbunApiKey{
 				AccessKey: pb.DNSConfig.ID,
@@ -155,7 +156,7 @@ func (pb *Porkbun) modify(record *PorkbunDomainQueryResponse, domain *config.Dom
 	var response PorkbunResponse
 
 	err := pb.request(
-		porkbunEndpoint+fmt.Sprintf("/editByNameType/%s/%s/%s", domain.DomainName, recordType, domain.SubDomain),
+		porkbunEndpoint+fmt.Sprintf("/editByNameType/%s/%s/%s", url.PathEscape(domain.DomainName), url.PathEscape(recordType), url.PathEscape(domain.SubDomain)),
 		&PorkbunDomainCreateOrUpdateVO{
 			PorkbunApiKey: &PorkbunApiKey{
 				AccessKey: pb.DNSConfig.ID,

@@ -12,9 +12,9 @@ import (
 )
 
 const (
-	recordList   string = "http://api.dns.la/api/recordList"
-	recordModify string = "http://api.dns.la/api/record"
-	recordCreate string = "http://api.dns.la/api/record"
+	recordList   string = "https://api.dns.la/api/recordList"
+	recordModify string = "https://api.dns.la/api/record"
+	recordCreate string = "https://api.dns.la/api/record"
 )
 
 // https://www.dns.la/docs/ApiDoc

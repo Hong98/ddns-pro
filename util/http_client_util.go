@@ -190,12 +190,20 @@ func newHTTPDialer(localAddr *net.TCPAddr) *net.Dialer {
 	}
 }
 
+func buildTLSConfig() *tls.Config {
+	return &tls.Config{
+		MinVersion:         tls.VersionTLS12,
+		InsecureSkipVerify: insecureSkipVerify,
+	}
+}
+
 var defaultTransport = &http.Transport{
 	// from http.DefaultTransport
 	Proxy: safeProxyFromEnvironment,
 	DialContext: func(ctx context.Context, network, address string) (net.Conn, error) {
 		return dialer.DialContext(ctx, network, address)
 	},
+	TLSClientConfig:       buildTLSConfig(),
 	ForceAttemptHTTP2:     true,
 	MaxIdleConns:          100,
 	IdleConnTimeout:       90 * time.Second,
@@ -250,14 +258,12 @@ func CreateHTTPClientWithInterface(ifaceName string) *http.Client {
 		DialContext: func(ctx context.Context, network, address string) (net.Conn, error) {
 			return boundDialer.DialContext(ctx, network, address)
 		},
+		TLSClientConfig:       buildTLSConfig(),
 		ForceAttemptHTTP2:     true,
 		MaxIdleConns:          100,
 		IdleConnTimeout:       90 * time.Second,
 		TLSHandshakeTimeout:   10 * time.Second,
 		ExpectContinueTimeout: 1 * time.Second,
-	}
-	if insecureSkipVerify {
-		transport.TLSClientConfig = &tls.Config{InsecureSkipVerify: true}
 	}
 	return &http.Client{
 		Timeout:   30 * time.Second,
@@ -289,14 +295,12 @@ func CreateBoundNoProxyHTTPClient(network, ifaceName string) *http.Client {
 		DialContext: func(ctx context.Context, _, address string) (net.Conn, error) {
 			return boundDialer.DialContext(ctx, network, address)
 		},
+		TLSClientConfig:       buildTLSConfig(),
 		ForceAttemptHTTP2:     true,
 		MaxIdleConns:          100,
 		IdleConnTimeout:       90 * time.Second,
 		TLSHandshakeTimeout:   10 * time.Second,
 		ExpectContinueTimeout: 1 * time.Second,
-	}
-	if insecureSkipVerify {
-		transport.TLSClientConfig = &tls.Config{InsecureSkipVerify: true}
 	}
 	return &http.Client{
 		Timeout:   30 * time.Second,
@@ -312,6 +316,7 @@ var noProxyTcp4Transport = &http.Transport{
 	DialContext: func(ctx context.Context, network, address string) (net.Conn, error) {
 		return dialer.DialContext(ctx, "tcp4", address)
 	},
+	TLSClientConfig: buildTLSConfig(),
 	// from http.DefaultTransport
 	ForceAttemptHTTP2:     true,
 	MaxIdleConns:          100,
@@ -328,6 +333,7 @@ var noProxyTcp6Transport = &http.Transport{
 	DialContext: func(ctx context.Context, network, address string) (net.Conn, error) {
 		return dialer.DialContext(ctx, "tcp6", address)
 	},
+	TLSClientConfig: buildTLSConfig(),
 	// from http.DefaultTransport
 	ForceAttemptHTTP2:     true,
 	MaxIdleConns:          100,
@@ -357,6 +363,6 @@ func SetInsecureSkipVerify() {
 	transports := []*http.Transport{defaultTransport, noProxyTcp4Transport, noProxyTcp6Transport}
 
 	for _, transport := range transports {
-		transport.TLSClientConfig = &tls.Config{InsecureSkipVerify: true}
+		transport.TLSClientConfig = buildTLSConfig()
 	}
 }

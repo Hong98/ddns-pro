@@ -61,12 +61,15 @@ func isHTTPSRequest(r *http.Request) bool {
 	return strings.EqualFold(r.Header.Get("X-Forwarded-Proto"), "https")
 }
 
-func setSecurityHeaders(w http.ResponseWriter, noStore bool) {
+func setSecurityHeaders(w http.ResponseWriter, r *http.Request, noStore bool) {
 	h := w.Header()
 	h.Set("X-Content-Type-Options", "nosniff")
 	h.Set("X-Frame-Options", "DENY")
 	h.Set("Referrer-Policy", "same-origin")
 	h.Set("Content-Security-Policy", "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; object-src 'none'; base-uri 'self'; frame-ancestors 'none'; form-action 'self'")
+	if isHTTPSRequest(r) {
+		h.Set("Strict-Transport-Security", "max-age=31536000; includeSubDomains")
+	}
 	if noStore {
 		h.Set("Cache-Control", "no-store")
 	}
@@ -93,12 +96,17 @@ func issueSession(w http.ResponseWriter, r *http.Request, username string, notAl
 }
 
 func verifySameOrigin(r *http.Request) bool {
-	if fetchSite := strings.TrimSpace(r.Header.Get("Sec-Fetch-Site")); fetchSite != "" {
+	fetchSite := strings.TrimSpace(r.Header.Get("Sec-Fetch-Site"))
+	origin := strings.TrimSpace(r.Header.Get("Origin"))
+	if fetchSite != "" {
 		if strings.EqualFold(fetchSite, "cross-site") {
 			return false
 		}
+		if strings.EqualFold(fetchSite, "same-site") && origin == "" {
+			return false
+		}
 	}
-	if origin := strings.TrimSpace(r.Header.Get("Origin")); origin != "" {
+	if origin != "" {
 		u, err := url.Parse(origin)
 		if err != nil || u.Host == "" {
 			return false
@@ -113,7 +121,7 @@ func verifySameOrigin(r *http.Request) bool {
 const maxJSONBodyBytes = 1 << 20 // 1 MB
 
 func preparePostRequest(w http.ResponseWriter, r *http.Request) bool {
-	setSecurityHeaders(w, true)
+	setSecurityHeaders(w, r, true)
 	if r.Method != http.MethodPost {
 		http.Error(w, "Method Not Allowed", http.StatusMethodNotAllowed)
 		return false
@@ -155,7 +163,7 @@ func RequirePostCSRF(f ViewFunc) ViewFunc {
 // Auth 验证Token是否已经通过
 func Auth(f ViewFunc) ViewFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
-		setSecurityHeaders(w, true)
+		setSecurityHeaders(w, r, true)
 		cookieInWeb, err := r.Cookie(cookieName)
 		if err != nil {
 			http.Redirect(w, r, "./login", http.StatusTemporaryRedirect)
@@ -189,7 +197,7 @@ func Auth(f ViewFunc) ViewFunc {
 // AuthAssert 保护静态等文件不被公网访问
 func AuthAssert(f ViewFunc) ViewFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
-		setSecurityHeaders(w, false)
+		setSecurityHeaders(w, r, false)
 
 		conf, err := config.GetConfigCached()
 

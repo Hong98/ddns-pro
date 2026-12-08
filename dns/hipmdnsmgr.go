@@ -351,7 +351,7 @@ func (h *HiPMDnsMgr) getRecord(baseURL, apiToken string, domainID int, subDomain
 
 	for {
 		path := fmt.Sprintf("/domains/%d/records?page=%d&pageSize=%d&subdomain=%s&type=%s",
-			domainID, currentPage, pageSize, subDomain, recordType)
+			domainID, currentPage, pageSize, url.QueryEscape(subDomain), url.QueryEscape(recordType))
 
 		apiResp, err := h.request(baseURL, apiToken, "GET", path, nil)
 		if err != nil {
@@ -423,7 +423,7 @@ func (h *HiPMDnsMgr) createRecord(baseURL, apiToken string, domainID int, name, 
 // updateExistingRecord Update existing record
 // Reference: updateDomainRecord() method in dnsmgr.ts
 func (h *HiPMDnsMgr) updateExistingRecord(baseURL, apiToken string, domainID int, recordID, name, recordType, value string, ttl int) error {
-	path := fmt.Sprintf("/domains/%d/records/%s", domainID, recordID)
+	path := fmt.Sprintf("/domains/%d/records/%s", domainID, url.PathEscape(recordID))
 
 	// 参考 dnsmgr.ts 中的请求体构造
 	body := map[string]interface{}{

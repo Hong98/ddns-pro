@@ -76,14 +76,28 @@ func IsRequestFromPrivateNetwork(r *http.Request) bool {
 	return true
 }
 
+func sanitizeHeaderForLog(val string) string {
+	val = strings.Map(func(r rune) rune {
+		if r < 0x20 || r == 0x7f {
+			return ' '
+		}
+		return r
+	}, val)
+	val = strings.TrimSpace(val)
+	if len(val) > 128 {
+		return val[:128] + "..."
+	}
+	return val
+}
+
 // GetRequestIPStr get IP string from request
 func GetRequestIPStr(r *http.Request) (addr string) {
 	addr = "Remote: " + r.RemoteAddr
-	if r.Header.Get("X-Real-IP") != "" {
-		addr = addr + " ,Real-IP: " + r.Header.Get("X-Real-IP")
+	if realIP := sanitizeHeaderForLog(r.Header.Get("X-Real-IP")); realIP != "" {
+		addr = addr + " ,Real-IP: " + realIP
 	}
-	if r.Header.Get("X-Forwarded-For") != "" {
-		addr = addr + " ,Forwarded-For: " + r.Header.Get("X-Forwarded-For")
+	if xff := sanitizeHeaderForLog(r.Header.Get("X-Forwarded-For")); xff != "" {
+		addr = addr + " ,Forwarded-For: " + xff
 	}
 	return addr
 }
