@@ -1,7 +1,7 @@
-FROM alpine:3.21
+FROM alpine:3.25
 LABEL name=ddns-pro
 LABEL url=https://github.com/Hong98/ddns-pro
-RUN apk add --no-cache curl grep
+RUN apk upgrade --no-cache && apk add --no-cache ca-certificates
 
 WORKDIR /app
 COPY ddns-pro /app/

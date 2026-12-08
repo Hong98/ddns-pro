@@ -1,5 +1,5 @@
 # Stage 1: Build Go binary
-FROM --platform=$BUILDPLATFORM golang:1.26-alpine AS builder
+FROM --platform=$BUILDPLATFORM golang:1.27.4-alpine AS builder
 ARG TARGETOS
 ARG TARGETARCH
 ARG TARGETVARIANT
@@ -16,10 +16,10 @@ RUN APP_VER="${VERSION:-$(tr -d '[:space:]' < VERSION 2>/dev/null || echo DEV)}"
     go build -trimpath -ldflags="-s -w -X main.version=${APP_VER}" -o /out/ddns-pro .
 
 # Stage 2: Runtime image
-FROM alpine:3.21
+FROM alpine:3.25
 LABEL name=ddns-pro
 LABEL url=https://github.com/Hong98/ddns-pro
-RUN apk add --no-cache curl grep tzdata
+RUN apk upgrade --no-cache && apk add --no-cache ca-certificates tzdata
 
 WORKDIR /app
 COPY --from=builder /out/ddns-pro /app/ddns-pro

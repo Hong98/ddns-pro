@@ -300,6 +300,11 @@ Tiếng Việt / 中文 | [English](https://github.com/Hong98/ddns-pro/blob/main
 
 ## Changelog
 
+### v1.5.10 — 2026-12-08
+- Nâng cấp toolchain Go lên `1.27.4` (`go.mod` và `golang:1.27.4-alpine` trong `Dockerfile`) cùng `golang.org/x/crypto v0.60.0`, `golang.org/x/net v0.63.0` để vá các CVE từ Go stdlib và thư viện phụ thuộc
+- Nâng cấp base image runtime lên `alpine:3.25` kèm `apk upgrade --no-cache`, loại bỏ `curl`/`grep` (giữ `ca-certificates` và `tzdata`, vẫn giữ shell BusyBox) để giảm tối đa lỗ hổng hệ điều hành trong Docker Scout
+- Bật `pull: true` trong workflow `docker.yml` để luôn kéo base image mới nhất khi build
+
 ### v1.5.9 — 2026-12-08
 - Bổ sung tham số phiên bản `?v={{.Version}}` cho các tệp CSS/JS tĩnh trong `writing.html`, `login.html` và header `Cache-Control: no-cache, must-revalidate` tại `/static/` để tránh trình duyệt trên PC và di động dùng cache CSS cũ
 - Bổ sung `top: auto` và `env(safe-area-inset-bottom, 0px)` cho `#msg-container` trong `static/common.css` để popup thông báo luôn neo ổn định ở góc dưới trên cả PC và thiết bị di động
