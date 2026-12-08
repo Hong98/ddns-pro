@@ -158,7 +158,7 @@ func (l *loginDetect) resetAll() {
 
 // Login login page
 func Login(writer http.ResponseWriter, request *http.Request) {
-	setSecurityHeaders(writer, request, true)
+	setSecurityHeaders(writer, true)
 	tmpl, err := template.ParseFS(loginEmbedFile, "login.html")
 	if err != nil {
 		fmt.Println("Error happened..")
@@ -200,7 +200,7 @@ func shouldAllowWanOnInit(r *http.Request) bool {
 
 // LoginFunc login func
 func LoginFunc(w http.ResponseWriter, r *http.Request) {
-	setSecurityHeaders(w, r, true)
+	setSecurityHeaders(w, true)
 	conf, _ := config.GetConfigCached()
 	util.InitLogLang(conf.Lang)
 

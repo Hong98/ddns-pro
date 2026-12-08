@@ -300,6 +300,11 @@ Tiếng Việt / 中文 | [English](https://github.com/Hong98/ddns-pro/blob/main
 
 ## Changelog
 
+### v1.5.12 — 2026-12-08
+- Gỡ header `Strict-Transport-Security` (HSTS) khỏi backend Go để tránh trình duyệt bị kẹt HTTPS khi người dùng dừng hoặc cấu hình lại reverse proxy
+- Hỗ trợ đối chiếu `Origin` với `X-Forwarded-Host` tại `verifySameOrigin` khi kết nối đến từ reverse proxy nội bộ không giữ nguyên header `Host`
+- Bổ sung thông báo lỗi rõ ràng trên mã HTTP `403` khi truy cập bị chặn bởi `NotAllowWanAccess`
+
 ### v1.5.11 — 2026-12-08
 - Chuyển endpoint `dnsla` từ `http://` sang `https://api.dns.la` để bảo vệ thông tin xác thực HTTP Basic Auth trên đường truyền
 - Áp dụng `url.PathEscape` / `url.QueryEscape` cho các tham số đường dẫn và truy vấn trên các DNS provider (`huawei`, `cloudflare`, `porkbun`, `desec`, `gcore`, `godaddy`, `nsone`, `hipmdnsmgr`, `spaceship`) để ngăn ngừa path traversal

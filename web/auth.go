@@ -61,15 +61,12 @@ func isHTTPSRequest(r *http.Request) bool {
 	return strings.EqualFold(r.Header.Get("X-Forwarded-Proto"), "https")
 }
 
-func setSecurityHeaders(w http.ResponseWriter, r *http.Request, noStore bool) {
+func setSecurityHeaders(w http.ResponseWriter, noStore bool) {
 	h := w.Header()
 	h.Set("X-Content-Type-Options", "nosniff")
 	h.Set("X-Frame-Options", "DENY")
 	h.Set("Referrer-Policy", "same-origin")
 	h.Set("Content-Security-Policy", "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; object-src 'none'; base-uri 'self'; frame-ancestors 'none'; form-action 'self'")
-	if isHTTPSRequest(r) {
-		h.Set("Strict-Transport-Security", "max-age=31536000; includeSubDomains")
-	}
 	if noStore {
 		h.Set("Cache-Control", "no-store")
 	}
@@ -95,6 +92,21 @@ func issueSession(w http.ResponseWriter, r *http.Request, username string, notAl
 	return csrfToken
 }
 
+func isExpectedRequestHost(r *http.Request, originHost string) bool {
+	if strings.EqualFold(originHost, r.Host) {
+		return true
+	}
+	if util.IsPrivateNetwork(r.RemoteAddr) {
+		if xfh := strings.TrimSpace(r.Header.Get("X-Forwarded-Host")); xfh != "" {
+			firstHost := strings.TrimSpace(strings.Split(xfh, ",")[0])
+			if firstHost != "" && strings.EqualFold(originHost, firstHost) {
+				return true
+			}
+		}
+	}
+	return false
+}
+
 func verifySameOrigin(r *http.Request) bool {
 	fetchSite := strings.TrimSpace(r.Header.Get("Sec-Fetch-Site"))
 	origin := strings.TrimSpace(r.Header.Get("Origin"))
@@ -111,7 +123,7 @@ func verifySameOrigin(r *http.Request) bool {
 		if err != nil || u.Host == "" {
 			return false
 		}
-		if !strings.EqualFold(u.Host, r.Host) {
+		if !isExpectedRequestHost(r, u.Host) {
 			return false
 		}
 	}
@@ -121,7 +133,7 @@ func verifySameOrigin(r *http.Request) bool {
 const maxJSONBodyBytes = 1 << 20 // 1 MB
 
 func preparePostRequest(w http.ResponseWriter, r *http.Request) bool {
-	setSecurityHeaders(w, r, true)
+	setSecurityHeaders(w, true)
 	if r.Method != http.MethodPost {
 		http.Error(w, "Method Not Allowed", http.StatusMethodNotAllowed)
 		return false
@@ -163,7 +175,7 @@ func RequirePostCSRF(f ViewFunc) ViewFunc {
 // Auth 验证Token是否已经通过
 func Auth(f ViewFunc) ViewFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
-		setSecurityHeaders(w, r, true)
+		setSecurityHeaders(w, true)
 		cookieInWeb, err := r.Cookie(cookieName)
 		if err != nil {
 			http.Redirect(w, r, "./login", http.StatusTemporaryRedirect)
@@ -175,7 +187,7 @@ func Auth(f ViewFunc) ViewFunc {
 		// 禁止公网访问
 		if conf.NotAllowWanAccess {
 			if !util.IsRequestFromPrivateNetwork(r) {
-				w.WriteHeader(http.StatusForbidden)
+				http.Error(w, "403 Forbidden: WAN access is disabled (NotAllowWanAccess)", http.StatusForbidden)
 				util.Log("%q 被禁止从公网访问", util.GetRequestIPStr(r))
 				return
 			}
@@ -197,14 +209,14 @@ func Auth(f ViewFunc) ViewFunc {
 // AuthAssert 保护静态等文件不被公网访问
 func AuthAssert(f ViewFunc) ViewFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
-		setSecurityHeaders(w, r, false)
+		setSecurityHeaders(w, false)
 
 		conf, err := config.GetConfigCached()
 
 		// 配置文件为空, 启动时间超过3小时禁止从公网访问
 		if err != nil &&
 			time.Since(startTime) > time.Duration(3*time.Hour) && !util.IsRequestFromPrivateNetwork(r) {
-			w.WriteHeader(http.StatusForbidden)
+			http.Error(w, "403 Forbidden: Initial WAN setup window expired", http.StatusForbidden)
 			util.Log("%q 配置文件为空, 超过3小时禁止从公网访问", util.GetRequestIPStr(r))
 			return
 		}
@@ -212,7 +224,7 @@ func AuthAssert(f ViewFunc) ViewFunc {
 		// 禁止公网访问
 		if conf.NotAllowWanAccess {
 			if !util.IsRequestFromPrivateNetwork(r) {
-				w.WriteHeader(http.StatusForbidden)
+				http.Error(w, "403 Forbidden: WAN access is disabled (NotAllowWanAccess)", http.StatusForbidden)
 				util.Log("%q 被禁止从公网访问", util.GetRequestIPStr(r))
 				return
 			}

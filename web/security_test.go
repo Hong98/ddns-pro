@@ -369,7 +369,7 @@ func TestSaveRotatesSessionOnPasswordChange(t *testing.T) {
 	}
 }
 
-func TestHSTSAndSameSiteWithoutOriginRejection(t *testing.T) {
+func TestSameSiteWithoutOriginRejectionAndReverseProxyOrigin(t *testing.T) {
 	req := httptest.NewRequest(http.MethodPost, "https://ddns.example.com/loginFunc", strings.NewReader("{}"))
 	req.Header.Set("X-Forwarded-Proto", "https")
 	req.Header.Set("Sec-Fetch-Site", "same-site")
@@ -381,8 +381,21 @@ func TestHSTSAndSameSiteWithoutOriginRejection(t *testing.T) {
 	if rec.Code != http.StatusForbidden {
 		t.Fatalf("expected same-site POST without Origin to be rejected with 403, got %d", rec.Code)
 	}
-	if hsts := rec.Header().Get("Strict-Transport-Security"); hsts == "" {
-		t.Fatal("expected Strict-Transport-Security header on HTTPS request")
+	if hsts := rec.Header().Get("Strict-Transport-Security"); hsts != "" {
+		t.Fatalf("expected backend not to emit Strict-Transport-Security header, got %q", hsts)
+	}
+
+	proxyReq := httptest.NewRequest(http.MethodPost, "http://127.0.0.1:9876/loginFunc", strings.NewReader("{}"))
+	proxyReq.RemoteAddr = "172.17.0.1:44444"
+	proxyReq.Host = "127.0.0.1:9876"
+	proxyReq.Header.Set("X-Forwarded-Host", "ddns.example.com")
+	proxyReq.Header.Set("Origin", "https://ddns.example.com")
+	proxyRec := httptest.NewRecorder()
+	RequirePost(func(w http.ResponseWriter, r *http.Request) {
+		returnOK(w, "ok", nil)
+	})(proxyRec, proxyReq)
+	if proxyRec.Code != http.StatusOK {
+		t.Fatalf("expected reverse-proxy Origin matching X-Forwarded-Host to be allowed, got %d", proxyRec.Code)
 	}
 }
 
