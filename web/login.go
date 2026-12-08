@@ -9,6 +9,7 @@ import (
 	"net"
 	"net/http"
 	"net/url"
+	"os"
 	"strings"
 	"sync"
 	"time"
@@ -163,9 +164,11 @@ func Login(writer http.ResponseWriter, request *http.Request) {
 	err = tmpl.Execute(writer, struct {
 		EmptyUser bool   // 未填写用户名和密码
 		Lang      string // 当前后端语言
+		Version   string // 版本号
 	}{
 		EmptyUser: conf.Username == "" && conf.Password == "",
 		Lang:      util.NormalizeLang(conf.Lang),
+		Version:   os.Getenv(VersionEnv),
 	})
 	if err != nil {
 		fmt.Println("Error happened..")

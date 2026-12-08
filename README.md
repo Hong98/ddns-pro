@@ -300,6 +300,10 @@ Tiếng Việt / 中文 | [English](https://github.com/Hong98/ddns-pro/blob/main
 
 ## Changelog
 
+### v1.5.9 — 2026-12-08
+- Bổ sung tham số phiên bản `?v={{.Version}}` cho các tệp CSS/JS tĩnh trong `writing.html`, `login.html` và header `Cache-Control: no-cache, must-revalidate` tại `/static/` để tránh trình duyệt trên PC và di động dùng cache CSS cũ
+- Bổ sung `top: auto` và `env(safe-area-inset-bottom, 0px)` cho `#msg-container` trong `static/common.css` để popup thông báo luôn neo ổn định ở góc dưới trên cả PC và thiết bị di động
+
 ### v1.5.8 — 2026-12-08
 - Chuyển vị trí popup thông báo (`#msg-container`) xuống góc dưới bên phải trên desktop (và sát cạnh dưới trên màn hình nhỏ) với hiệu ứng trượt mượt mà từ dưới lên
 - Lưu và khôi phục trạng thái mục điều hướng sidebar (`ddns_pro_active_section`) cùng chỉ số cấu hình đang chọn (`ddns_pro_active_config_index`) trong `localStorage` để giữ nguyên tab/menu sau khi tải lại trang

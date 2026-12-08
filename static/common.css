@@ -954,7 +954,8 @@ input[type="checkbox"].form-check-inline:focus-visible {
     pointer-events: none;
     z-index: 1080;
     position: fixed;
-    bottom: 16px;
+    top: auto;
+    bottom: calc(16px + env(safe-area-inset-bottom, 0px));
     right: 16px;
     left: auto;
     max-width: min(440px, calc(100vw - 32px));
@@ -1148,9 +1149,10 @@ input[type="checkbox"].form-check-inline:focus-visible {
     }
 
     #msg-container {
+        top: auto;
         left: 12px;
         right: 12px;
-        bottom: 12px;
+        bottom: calc(12px + env(safe-area-inset-bottom, 0px));
         max-width: none;
         align-items: stretch;
     }

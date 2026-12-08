@@ -9,13 +9,13 @@
   <title>DDNS-PRO</title>
   <meta name="color-scheme" content="light dark">
   <meta name="csrf-token" content="{{.CsrfToken}}">
-  <link rel="stylesheet" href="./static/bootstrap.min.css" />
-  <link class="theme" rel="stylesheet" type="text/css" href="./static/common.css" />
-  <link rel="stylesheet" href="./static/theme-button.css" />
-  <script src="./static/constant.js"></script>
-  <script src="./static/utils.js"></script>
-  <script src="./static/i18n.js"></script>
-  <script src="./static/tooltips.js"></script>
+  <link rel="stylesheet" href="./static/bootstrap.min.css?v={{.Version}}" />
+  <link class="theme" rel="stylesheet" type="text/css" href="./static/common.css?v={{.Version}}" />
+  <link rel="stylesheet" href="./static/theme-button.css?v={{.Version}}" />
+  <script src="./static/constant.js?v={{.Version}}"></script>
+  <script src="./static/utils.js?v={{.Version}}"></script>
+  <script src="./static/i18n.js?v={{.Version}}"></script>
+  <script src="./static/tooltips.js?v={{.Version}}"></script>
 </head>
 
 <body>
@@ -1687,7 +1687,7 @@
 </script>
 
 <!-- 主题色相关的函数和初始化 -->
-<script src="./static/theme.js"></script>
+<script src="./static/theme.js?v={{.Version}}"></script>
 
 <!-- 测试相关 -->
 <script>
