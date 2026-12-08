@@ -300,6 +300,10 @@ Tiếng Việt / 中文 | [English](https://github.com/Hong98/ddns-pro/blob/main
 
 ## Changelog
 
+### v1.5.8 — 2026-12-08
+- Chuyển vị trí popup thông báo (`#msg-container`) xuống góc dưới bên phải trên desktop (và sát cạnh dưới trên màn hình nhỏ) với hiệu ứng trượt mượt mà từ dưới lên
+- Lưu và khôi phục trạng thái mục điều hướng sidebar (`ddns_pro_active_section`) cùng chỉ số cấu hình đang chọn (`ddns_pro_active_config_index`) trong `localStorage` để giữ nguyên tab/menu sau khi tải lại trang
+
 ### v1.5.7 — 2026-12-08
 - Bổ sung `IsRequestFromPrivateNetwork` kiểm tra các header chuyển tiếp (`CF-Connecting-IP`, `True-Client-IP`, `X-Real-IP`, `X-Forwarded-For`, `Forwarded`) khi chạy sau Docker bridge hoặc reverse proxy để tránh vượt qua chế độ chặn truy cập WAN; siết chặt `shouldAllowWanOnInit` không nhận `Referer` giả mạo khi truy cập qua IP nội bộ
 - Bổ sung `SanitizeURLForLog` và `SanitizeError` để ẩn mật khẩu, khóa API, chữ ký và token trong URL khi ghi log lỗi tại `GetHTTPResponseOrg`, `Tnethk`, `Nowcn`, `NameCheap`, `NameSilo`, `Dynadot`, `Callback`, `Webhook` và bước tra cứu IP công khai

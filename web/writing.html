@@ -584,6 +584,8 @@
 
 <!-- 全局变量 -->
 <script>
+  const ACTIVE_SECTION_STORAGE_KEY = "ddns_pro_active_section";
+  const ACTIVE_CONFIG_INDEX_STORAGE_KEY = "ddns_pro_active_config_index";
   let configIndex = -1;
   let dnsConf = [];
   let activeSection = "provider";
@@ -669,8 +671,22 @@
     }
   });
 
-  function switchSection(sectionName) {
+  function isValidSection(sectionName) {
+    return Boolean(sectionName && Array.from(document.querySelectorAll(".section-panel[data-section-panel]"))
+      .some($panel => $panel.getAttribute("data-section-panel") === sectionName));
+  }
+
+  function switchSection(sectionName, persist = true) {
+    if (!isValidSection(sectionName)) {
+      sectionName = "provider";
+    }
     activeSection = sectionName;
+    if (persist) {
+      try {
+        localStorage.setItem(ACTIVE_SECTION_STORAGE_KEY, sectionName);
+      } catch (_) {
+      }
+    }
     document.querySelectorAll(".sidebar-nav__item[data-section]").forEach($btn => {
       $btn.classList.toggle("is-active", $btn.getAttribute("data-section") === sectionName);
     });
@@ -694,6 +710,14 @@
       switchSection($btn.getAttribute("data-section"));
     });
   });
+
+  try {
+    const savedSection = localStorage.getItem(ACTIVE_SECTION_STORAGE_KEY);
+    if (savedSection && isValidSection(savedSection)) {
+      switchSection(savedSection, false);
+    }
+  } catch (_) {
+  }
 
   function syncIpStatusPills() {
     const v4Enabled = document.getElementById("Ipv4Enable")?.checked;
@@ -882,9 +906,22 @@
       appendConfigToIndex(i);
     }
     if (configIndex < 0) {
-      configIndex += dnsConf.length;
+      let savedIndex = NaN;
+      try {
+        savedIndex = parseInt(localStorage.getItem(ACTIVE_CONFIG_INDEX_STORAGE_KEY), 10);
+      } catch (_) {
+      }
+      if (!Number.isNaN(savedIndex) && savedIndex >= 0 && savedIndex < dnsConf.length) {
+        configIndex = savedIndex;
+      } else {
+        configIndex += dnsConf.length;
+      }
     } else {
       configIndex = Math.min(configIndex, dnsConf.length - 1);
+    }
+    try {
+      localStorage.setItem(ACTIVE_CONFIG_INDEX_STORAGE_KEY, String(configIndex));
+    } catch (_) {
     }
     $index.value = configIndex;
     showConf(configIndex);
@@ -957,6 +994,10 @@
     appendConfigToIndex(configIndex);
 
     document.getElementById("index").value = configIndex;
+    try {
+      localStorage.setItem(ACTIVE_CONFIG_INDEX_STORAGE_KEY, String(configIndex));
+    } catch (_) {
+    }
     showConf(configIndex);
   });
 
@@ -981,6 +1022,10 @@
     }
     if (configIndex >= 0) {
       $index.value = configIndex;
+      try {
+        localStorage.setItem(ACTIVE_CONFIG_INDEX_STORAGE_KEY, String(configIndex));
+      } catch (_) {
+      }
       showConf(configIndex);
     } else {
       document.getElementById("addBtn").click();
@@ -1033,6 +1078,10 @@
 
   document.getElementById("index").addEventListener('change', e => {
     configIndex = parseInt(e.target.value);
+    try {
+      localStorage.setItem(ACTIVE_CONFIG_INDEX_STORAGE_KEY, String(configIndex));
+    } catch (_) {
+    }
     showConf(configIndex);
   });
 
@@ -1623,6 +1672,8 @@
   document.getElementById("logoutBtn")?.addEventListener('click', async e => {
     e.preventDefault();
     try {
+      localStorage.removeItem(ACTIVE_SECTION_STORAGE_KEY);
+      localStorage.removeItem(ACTIVE_CONFIG_INDEX_STORAGE_KEY);
       await request.post("./logout", {});
     } catch (_) {
     }

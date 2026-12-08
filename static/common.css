@@ -954,18 +954,18 @@ input[type="checkbox"].form-check-inline:focus-visible {
     pointer-events: none;
     z-index: 1080;
     position: fixed;
-    top: 12px;
-    left: 0;
-    right: 0;
-    padding: 0 16px;
+    bottom: 16px;
+    right: 16px;
+    left: auto;
+    max-width: min(440px, calc(100vw - 32px));
     display: flex;
     flex-direction: column;
-    align-items: center;
+    align-items: flex-end;
 }
 
 #msg-container .msg {
     pointer-events: all;
-    max-width: 520px;
+    max-width: 100%;
     padding: 10px 14px;
     text-align: left;
     line-height: 1.5;
@@ -974,14 +974,14 @@ input[type="checkbox"].form-check-inline:focus-visible {
     box-shadow: var(--shadow-md);
     font-size: 13.5px;
     background-color: var(--bg-surface);
-    margin: 6px 0;
+    margin: 6px 0 0;
     color: var(--text-primary);
     transition: all 0.2s ease-in;
 }
 
 #msg-container .msg-fade {
     opacity: 0;
-    transform: translateY(-0.75rem) scale(0.96);
+    transform: translateY(0.75rem) scale(0.96);
     transition: all 0.2s ease-in-out;
 }
 
@@ -1145,5 +1145,13 @@ input[type="checkbox"].form-check-inline:focus-visible {
     .cf-proxy-row__status,
     .cf-proxy-box__add-select {
         flex: 1 1 140px;
+    }
+
+    #msg-container {
+        left: 12px;
+        right: 12px;
+        bottom: 12px;
+        max-width: none;
+        align-items: stretch;
     }
 }
