@@ -67,7 +67,32 @@ const showMessage = async (msgObj) => {
   $msg.addEventListener('mouseleave', () => {
     timer = setTimeout(destroy, msgObj.duration)
   })
+  // 点击消息可立即关闭
+  $msg.addEventListener('click', () => {
+    clearTimeout(timer)
+    destroy()
+  })
   return destroy
+}
+
+const formatUnexpectedResponseText = (resp, text) => {
+  const trimmed = String(text || '').trim()
+  const contentType = (resp.headers && resp.headers.get('content-type')) || ''
+  if (/text\/html/i.test(contentType) || /^<!doctype\s+html|^<html[\s>]/i.test(trimmed)) {
+    try {
+      const doc = new DOMParser().parseFromString(trimmed, 'text/html')
+      const heading = doc.querySelector('h1, h2, title')?.textContent?.trim()
+      if (heading) {
+        return resp.status ? `HTTP ${resp.status}: ${heading.slice(0, 140)}` : heading.slice(0, 140)
+      }
+    } catch (_) {
+    }
+    return resp.status ? `HTTP ${resp.status}` : 'Unexpected HTML response'
+  }
+  if (trimmed.length > 200) {
+    return `${trimmed.slice(0, 200)}...`
+  }
+  return trimmed || (resp.status ? `HTTP ${resp.status}` : 'Request failed')
 }
 
 const request = {
@@ -77,7 +102,7 @@ const request = {
     try {
       return JSON.parse(text)
     } catch (e) {
-      return text
+      return formatUnexpectedResponseText(resp, text)
     }
   },
   stringify: function(dict) {
@@ -94,9 +119,12 @@ const request = {
     return result.join('&')
   },
   get: async function(path, data, parseFunc) {
-    const response = await fetch(`${this.baseURL}${path}?${this.stringify(data)}`)
+    const qs = this.stringify(data)
+    const url = qs ? `${this.baseURL}${path}?${qs}` : `${this.baseURL}${path}`
+    const response = await fetch(url, { cache: 'no-store' })
     if (response.redirected) {
       window.location.href = response.url
+      return []
     }
     return await (parseFunc||this.parse)(response)
   },
@@ -112,11 +140,13 @@ const request = {
     }
     const response = await fetch(`${this.baseURL}${path}`, {
       method: 'POST',
+      cache: 'no-store',
       headers,
       body: data
     })
     if (response.redirected) {
       window.location.href = response.url
+      return {}
     }
     return await (parseFunc||this.parse)(response)
   }

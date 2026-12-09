@@ -301,6 +301,10 @@ Công cụ tự động thu thập địa chỉ IPv4 hoặc IPv6 công khai và 
 
 ## Changelog
 
+### v1.5.15 — 2026-12-09
+- Bổ sung `cache: 'no-store'` cho các yêu cầu `fetch` (`request.get`, `request.post`) tại `static/utils.js` để trình duyệt không lưu cache trang HTML tạm dừng của reverse proxy (AcePanel/Nginx) cho API `./logs`
+- Rút gọn thông báo lỗi khi máy chủ trả về HTML hoặc văn bản dài thay vì hiển thị nguyên mã nguồn HTML, đồng thời giới hạn `max-height: 36vh` và cho phép chạm/click để đóng nhanh popup thông báo trong `static/common.css`
+
 ### v1.5.14 — 2026-12-09
 - Tự động gọi API Cloudflare (`DELETE /zones/{zone_id}/dns_records/{record_id}`) để xóa bản ghi `A` (IPv4) hoặc `AAAA` (IPv6) của tên miền/subdomain khi người dùng xóa khỏi danh sách và bấm lưu cấu hình
 - Bổ sung unit test cho `Cloudflare.deleteDomainRecord` và `findRemovedCloudflareRecords`
