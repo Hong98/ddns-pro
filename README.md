@@ -301,6 +301,9 @@ Công cụ tự động thu thập địa chỉ IPv4 hoặc IPv6 công khai và 
 
 ## Changelog
 
+### v1.5.17 — 2026-12-09
+- Khôi phục đầy đủ nội dung `web/writing.html` từ `v1.5.15` (giữ nguyên toàn bộ tính năng giữ tab khi reload, cập nhật `csrfToken`, nút đăng xuất `POST` và sửa lỗi khai báo trùng biến `$option` làm gián đoạn tải cấu hình trên giao diện) kèm logo và favicon mới
+
 ### v1.5.16 — 2026-12-09
 - Thiết kế mới logo vector `static/logo.svg` và biểu tượng `favicon.ico` đa kích thước (`16x16`, `32x32`, `48x48`) đồng bộ nhận diện DDNS-PRO
 - Gắn thẻ `<link rel="icon">` và cập nhật logo thương hiệu trên trang đăng nhập (`login.html`) và trang quản trị (`writing.html`), đồng thời bổ sung `Cache-Control: no-cache, must-revalidate` cho `/favicon.ico`
