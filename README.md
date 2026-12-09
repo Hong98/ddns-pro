@@ -304,6 +304,9 @@ Công cụ tự động thu thập địa chỉ IPv4 hoặc IPv6 công khai và 
 
 ## Changelog
 
+### v1.7.6 — 2026-12-10
+- Lưu phiên đăng nhập mã hóa `AES-256-GCM` vào `.ddns_pro_session` (`0600`) để không bị đăng xuất khi pull image và khởi động lại container bằng Docker Compose (vẫn xóa ngay khi đăng xuất, đổi mật khẩu hoặc đặt lại 2FA).
+
 ### v1.7.5 — 2026-12-10
 - Tối ưu bố cục danh sách tên miền và nút thao tác Cloudflare trên di động thành lưới nút 2×2 và thẻ tách biệt từng tên miền.
 

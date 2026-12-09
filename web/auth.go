@@ -18,11 +18,42 @@ type ViewFunc func(http.ResponseWriter, *http.Request)
 var (
 	sessionMu         sync.RWMutex
 	csrfTokenInSystem string
+	sessionLoadedPath string
 )
 
 func getSessionSnapshot() (token string, expires time.Time, csrf string) {
+	curPath := util.GetConfigFilePath()
 	sessionMu.RLock()
-	defer sessionMu.RUnlock()
+	if sessionLoadedPath == curPath {
+		if cookieInSystem != nil {
+			token, expires, csrf = cookieInSystem.Value, cookieInSystem.Expires, csrfTokenInSystem
+		}
+		sessionMu.RUnlock()
+		return
+	}
+	sessionMu.RUnlock()
+
+	sessionMu.Lock()
+	defer sessionMu.Unlock()
+	if sessionLoadedPath != curPath {
+		sessionLoadedPath = curPath
+		if (cookieInSystem == nil || cookieInSystem.Value == "") && curPath != "" {
+			if tok, c, uname, exp, ok := config.LoadEncryptedSession(); ok {
+				conf, err := config.GetConfigCached()
+				if err == nil && conf.Username != "" && subtle.ConstantTimeCompare([]byte(uname), []byte(conf.Username)) == 1 {
+					cookieInSystem = &http.Cookie{
+						Name:     cookieName,
+						Value:    tok,
+						Path:     "/",
+						Expires:  exp,
+						HttpOnly: true,
+						SameSite: http.SameSiteLaxMode,
+					}
+					csrfTokenInSystem = c
+				}
+			}
+		}
+	}
 	if cookieInSystem == nil {
 		return "", time.Time{}, ""
 	}
@@ -34,6 +65,23 @@ func setSession(cookie *http.Cookie, csrf string) {
 	defer sessionMu.Unlock()
 	cookieInSystem = cookie
 	csrfTokenInSystem = csrf
+	sessionLoadedPath = util.GetConfigFilePath()
+	if cookie == nil || cookie.Value == "" || csrf == "" {
+		_ = config.ClearEncryptedSession()
+	}
+}
+
+func setSessionForUser(cookie *http.Cookie, csrf, username string) {
+	sessionMu.Lock()
+	defer sessionMu.Unlock()
+	cookieInSystem = cookie
+	csrfTokenInSystem = csrf
+	sessionLoadedPath = util.GetConfigFilePath()
+	if cookie != nil && cookie.Value != "" && csrf != "" && username != "" {
+		_ = config.SaveEncryptedSession(cookie.Value, csrf, username, cookie.Expires)
+	} else {
+		_ = config.ClearEncryptedSession()
+	}
 }
 
 func buildExpiredCookie(r *http.Request) *http.Cookie {
@@ -97,7 +145,7 @@ func issueSession(w http.ResponseWriter, r *http.Request, username string, notAl
 		Secure:   isHTTPSRequest(r),
 	}
 	csrfToken := util.GenerateToken("csrf")
-	setSession(newCookie, csrfToken)
+	setSessionForUser(newCookie, csrfToken, username)
 	http.SetCookie(w, newCookie)
 	return csrfToken
 }

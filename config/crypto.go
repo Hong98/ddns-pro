@@ -7,10 +7,14 @@ import (
 	"crypto/sha256"
 	"encoding/base64"
 	"encoding/hex"
+	"encoding/json"
 	"errors"
 	"os"
 	"path/filepath"
 	"strings"
+	"time"
+
+	"github.com/Hong98/ddns-pro/util"
 )
 
 const (
@@ -210,4 +214,81 @@ func decryptConfigFromStorage(conf *Config, key []byte) error {
 		}
 	}
 	return nil
+}
+
+type persistedSession struct {
+	Token       string `json:"token"`
+	CSRFToken   string `json:"csrfToken"`
+	Username    string `json:"username"`
+	ExpiresUnix int64  `json:"expiresUnix"`
+}
+
+func sessionFilePath(configPath string) string {
+	return filepath.Join(filepath.Dir(configPath), ".ddns_pro_session")
+}
+
+// SaveEncryptedSession stores the active login session encrypted alongside .ddns_pro_config.yaml.
+func SaveEncryptedSession(token, csrfToken, username string, expires time.Time) error {
+	if token == "" || csrfToken == "" || username == "" || !expires.After(time.Now()) {
+		return nil
+	}
+	configPath := util.GetConfigFilePath()
+	key, err := resolveConfigAESKey(configPath, true)
+	if err != nil {
+		return err
+	}
+	payload, err := json.Marshal(&persistedSession{
+		Token:       token,
+		CSRFToken:   csrfToken,
+		Username:    username,
+		ExpiresUnix: expires.UnixNano(),
+	})
+	if err != nil {
+		return err
+	}
+	enc, err := encryptSecretValue(string(payload), key)
+	if err != nil {
+		return err
+	}
+	sessPath := sessionFilePath(configPath)
+	if err := os.WriteFile(sessPath, []byte(enc), 0600); err != nil {
+		return err
+	}
+	_ = os.Chmod(sessPath, 0600)
+	return nil
+}
+
+// LoadEncryptedSession reads and decrypts the persisted session file if present and unexpired.
+func LoadEncryptedSession() (token, csrfToken, username string, expires time.Time, ok bool) {
+	configPath := util.GetConfigFilePath()
+	raw, err := os.ReadFile(sessionFilePath(configPath))
+	if err != nil {
+		return "", "", "", time.Time{}, false
+	}
+	key, err := resolveConfigAESKey(configPath, false)
+	if err != nil {
+		return "", "", "", time.Time{}, false
+	}
+	plain, err := decryptSecretValue(strings.TrimSpace(string(raw)), key)
+	if err != nil {
+		return "", "", "", time.Time{}, false
+	}
+	var s persistedSession
+	if err := json.Unmarshal([]byte(plain), &s); err != nil {
+		return "", "", "", time.Time{}, false
+	}
+	exp := time.Unix(0, s.ExpiresUnix)
+	if s.Token == "" || s.CSRFToken == "" || s.Username == "" || !exp.After(time.Now()) {
+		return "", "", "", time.Time{}, false
+	}
+	return s.Token, s.CSRFToken, s.Username, exp, true
+}
+
+// ClearEncryptedSession removes the persisted session file on logout or credential reset.
+func ClearEncryptedSession() error {
+	err := os.Remove(sessionFilePath(util.GetConfigFilePath()))
+	if os.IsNotExist(err) {
+		return nil
+	}
+	return err
 }

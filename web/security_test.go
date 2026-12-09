@@ -1128,3 +1128,81 @@ func TestEndToEndHTTPServerFlow(t *testing.T) {
 		t.Fatalf("final GET / status = %d, want 200", finalHome.StatusCode)
 	}
 }
+
+func TestSessionPersistenceAcrossContainerRestart(t *testing.T) {
+	dir := t.TempDir()
+	confPath := filepath.Join(dir, "conf.yaml")
+	t.Setenv(util.ConfigFilePathENV, confPath)
+	ld.resetAll()
+	setSession(&http.Cookie{}, "")
+	t.Cleanup(func() {
+		ld.resetAll()
+		setSession(&http.Cookie{}, "")
+	})
+
+	hashed, err := util.HashPassword("Str0ng!Pass#2026")
+	if err != nil {
+		t.Fatalf("HashPassword: %v", err)
+	}
+	seed := config.Config{
+		User: config.User{
+			Username: "admin",
+			Password: hashed,
+		},
+		NotAllowWanAccess: true,
+		Lang:              "vi",
+	}
+	if err := seed.SaveConfig(); err != nil {
+		t.Fatalf("SaveConfig: %v", err)
+	}
+
+	loginPayload, _ := json.Marshal(map[string]string{"Username": "admin", "Password": "Str0ng!Pass#2026"})
+	loginReq := httptest.NewRequest(http.MethodPost, "/loginFunc", bytes.NewReader(loginPayload))
+	loginReq.RemoteAddr = "127.0.0.1:1234"
+	loginRec := httptest.NewRecorder()
+	RequirePost(LoginFunc)(loginRec, loginReq)
+	cookies := loginRec.Result().Cookies()
+	if len(cookies) != 1 || cookies[0].Value == "" {
+		t.Fatalf("expected login session cookie, got %+v", cookies)
+	}
+	origToken := cookies[0].Value
+
+	sessBytes, err := os.ReadFile(filepath.Join(dir, ".ddns_pro_session"))
+	if err != nil {
+		t.Fatalf("expected persisted .ddns_pro_session file: %v", err)
+	}
+	if strings.Contains(string(sessBytes), origToken) {
+		t.Fatal("persisted session token must be encrypted, not plaintext")
+	}
+
+	// Simulate container restart (wipe in-memory session state)
+	sessionMu.Lock()
+	cookieInSystem = &http.Cookie{}
+	csrfTokenInSystem = ""
+	sessionLoadedPath = ""
+	sessionMu.Unlock()
+
+	authReq := httptest.NewRequest(http.MethodGet, "/", nil)
+	authReq.RemoteAddr = "127.0.0.1:1234"
+	authReq.AddCookie(cookies[0])
+	authRec := httptest.NewRecorder()
+	Auth(Writing)(authRec, authReq)
+	if authRec.Code != http.StatusOK {
+		t.Fatalf("expected restored session after restart to return 200, got %d", authRec.Code)
+	}
+
+	// Explicit logout removes .ddns_pro_session and invalidates cookie even after restart
+	_, _, csrf := getSessionSnapshot()
+	logoutReq := httptest.NewRequest(http.MethodPost, "/logout", strings.NewReader("{}"))
+	logoutReq.RemoteAddr = "127.0.0.1:1234"
+	logoutReq.AddCookie(cookies[0])
+	logoutReq.Header.Set("X-CSRF-Token", csrf)
+	logoutRec := httptest.NewRecorder()
+	Auth(RequirePostCSRF(Logout))(logoutRec, logoutReq)
+	if logoutRec.Code != http.StatusFound {
+		t.Fatalf("Logout status = %d, want 302", logoutRec.Code)
+	}
+	if _, statErr := os.Stat(filepath.Join(dir, ".ddns_pro_session")); !os.IsNotExist(statErr) {
+		t.Fatalf("expected .ddns_pro_session to be deleted on logout, got %v", statErr)
+	}
+}

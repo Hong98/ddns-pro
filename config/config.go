@@ -253,7 +253,8 @@ func (conf *Config) ResetPassword(newPassword string) {
 
 	// 保存配置
 	conf.Password = hashedPwd
-	conf.SaveConfig()
+	_ = conf.SaveConfig()
+	_ = ClearEncryptedSession()
 	util.Log("用户名 %s 的密码已重置成功! 请重启ddns-pro", conf.Username)
 }
 
@@ -263,6 +264,7 @@ func (conf *Config) Reset2FA() {
 	conf.TOTPEnabled = false
 	conf.TOTPSecret = ""
 	_ = conf.SaveConfig()
+	_ = ClearEncryptedSession()
 	util.Log("已重置两步验证! 请重启ddns-pro")
 }
 
