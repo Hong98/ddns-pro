@@ -1,0 +1,1293 @@
+﻿  const __ddnsProLang = document.querySelector('meta[name="ddns-pro-lang"]')?.content || "vi";
+
+  const ACTIVE_SECTION_STORAGE_KEY = "ddns_pro_active_section";
+  const ACTIVE_CONFIG_INDEX_STORAGE_KEY = "ddns_pro_active_config_index";
+  let configIndex = -1;
+  let dnsConf = [];
+  let activeSection = "provider";
+  const globalConf = {
+    NotAllowWanAccess: document.getElementById("NotAllowWanAccess").checked,
+    Username: document.getElementById("Username").value,
+    Password: document.getElementById("Password").value,
+    Lang: __ddnsProLang,
+    WebhookURL: document.getElementById("WebhookURL").value,
+    WebhookRequestBody: document.getElementById("WebhookRequestBody").value,
+    WebhookHeaders: document.getElementById("WebhookHeaders").value,
+  };
+  const defaultDnsConf = {
+    Name: "",
+    DnsID: "",
+    DnsName: "alidns",
+    DnsSecret: "",
+    DnsExtParam: "",
+    DnsProxied: "",
+    HttpInterface: "",
+    Ipv4Cmd: "",
+    Ipv4Domains: "",
+    Ipv4Enable: true,
+    Ipv4GetType: "url",
+    Ipv4NetInterface: "",
+    Ipv4Url: i18n({
+      "en": "https://1.1.1.1/cdn-cgi/trace, https://api.ipify.org, https://ipv4.icanhazip.com, https://checkip.amazonaws.com",
+      "zh-cn": "https://ddns.oray.com/checkip, https://ip.3322.net, https://4.ipw.cn, https://v4.yinghualuo.cn/bejson, https://myip.ipip.net",
+      "vi": "https://1.1.1.1/cdn-cgi/trace, https://api.ipify.org, https://ipv4.icanhazip.com, https://checkip.amazonaws.com",
+    }),
+    Ipv6Cmd: "",
+    Ipv6Domains: "",
+    Ipv6Enable: true,
+    Ipv6GetType: "netInterface",
+    Ipv6NetInterface: "",
+    Ipv6Reg: "",
+    Ipv6Url: i18n({
+      "en": "https://cloudflare.com/cdn-cgi/trace, https://api64.ipify.org, https://ipv6.icanhazip.com, https://v6.ident.me",
+      "zh-cn": "https://speed.neu6.edu.cn/getIP.php, https://v6.ident.me, https://6.ipw.cn, https://v6.yinghualuo.cn/bejson",
+      "vi": "https://cloudflare.com/cdn-cgi/trace, https://api64.ipify.org, https://ipv6.icanhazip.com, https://v6.ident.me",
+    }),
+    TTL: "",
+  };
+
+  const $appSidebar = document.getElementById("appSidebar");
+  const $sidebarBackdrop = document.getElementById("sidebarBackdrop");
+  const $sidebarToggleBtn = document.getElementById("sidebarToggleBtn");
+  const $sidebarCloseBtn = document.getElementById("sidebarCloseBtn");
+
+  function setSidebarOpen(open) {
+    $appSidebar.classList.toggle("is-open", open);
+    $sidebarBackdrop.classList.toggle("is-open", open);
+    document.body.classList.toggle("sidebar-open", open);
+    $sidebarToggleBtn?.setAttribute("aria-expanded", open ? "true" : "false");
+  }
+
+  $sidebarToggleBtn?.addEventListener("click", () => {
+    setSidebarOpen(!$appSidebar.classList.contains("is-open"));
+  });
+
+  $sidebarCloseBtn?.addEventListener("click", () => {
+    setSidebarOpen(false);
+  });
+
+  // Strict mousedown + mouseup backdrop close to avoid closing while dragging
+  let sidebarBackdropMouseDownTarget = null;
+  $sidebarBackdrop?.addEventListener("mousedown", e => {
+    sidebarBackdropMouseDownTarget = e.target;
+  });
+  $sidebarBackdrop?.addEventListener("mouseup", e => {
+    if (sidebarBackdropMouseDownTarget === $sidebarBackdrop && e.target === $sidebarBackdrop) {
+      setSidebarOpen(false);
+    }
+    sidebarBackdropMouseDownTarget = null;
+  });
+
+  document.addEventListener("keydown", e => {
+    if (e.key === "Escape" && $appSidebar.classList.contains("is-open")) {
+      setSidebarOpen(false);
+    }
+  });
+
+  function isValidSection(sectionName) {
+    return Boolean(sectionName && Array.from(document.querySelectorAll(".section-panel[data-section-panel]"))
+      .some($panel => $panel.getAttribute("data-section-panel") === sectionName));
+  }
+
+  function switchSection(sectionName, persist = true) {
+    if (!isValidSection(sectionName)) {
+      sectionName = "provider";
+    }
+    activeSection = sectionName;
+    if (persist) {
+      try {
+        localStorage.setItem(ACTIVE_SECTION_STORAGE_KEY, sectionName);
+      } catch (_) {
+      }
+    }
+    document.querySelectorAll(".sidebar-nav__item[data-section]").forEach($btn => {
+      $btn.classList.toggle("is-active", $btn.getAttribute("data-section") === sectionName);
+    });
+    document.querySelectorAll(".section-panel[data-section-panel]").forEach($panel => {
+      $panel.classList.toggle("is-active", $panel.getAttribute("data-section-panel") === sectionName);
+    });
+    if (sectionName === "logs") {
+      const $logsBtn = document.getElementById("logsBtn");
+      $logsBtn.classList.remove("unread");
+      $logsBtn.dataset.title = "";
+      const $logs = document.getElementById("logs");
+      $logs.scrollTop = $logs.scrollHeight;
+    }
+    if (window.innerWidth < 992) {
+      setSidebarOpen(false);
+    }
+  }
+
+  document.querySelectorAll(".sidebar-nav__item[data-section]").forEach($btn => {
+    $btn.addEventListener("click", () => {
+      switchSection($btn.getAttribute("data-section"));
+    });
+  });
+
+  try {
+    const savedSection = localStorage.getItem(ACTIVE_SECTION_STORAGE_KEY);
+    if (savedSection && isValidSection(savedSection)) {
+      switchSection(savedSection, false);
+    }
+  } catch (_) {
+  }
+
+  function syncIpStatusPills() {
+    const v4Enabled = document.getElementById("Ipv4Enable")?.checked;
+    const v6Enabled = document.getElementById("Ipv6Enable")?.checked;
+    const $v4Pill = document.getElementById("ipv4StatusPill");
+    const $v6Pill = document.getElementById("ipv6StatusPill");
+    if ($v4Pill) {
+      $v4Pill.textContent = i18n(v4Enabled ? "statusOn" : "statusOff");
+      $v4Pill.classList.toggle("is-on", Boolean(v4Enabled));
+    }
+    if ($v6Pill) {
+      $v6Pill.textContent = i18n(v6Enabled ? "statusOn" : "statusOff");
+      $v6Pill.classList.toggle("is-on", Boolean(v6Enabled));
+    }
+  }
+
+  document.getElementById("Ipv4Enable")?.addEventListener("change", syncIpStatusPills);
+  document.getElementById("Ipv6Enable")?.addEventListener("change", syncIpStatusPills);
+
+  // 生成DNS下拉选项
+  const $dnsSelector = document.getElementById("DnsSelector");
+  for (const key in DNS_PROVIDERS) {
+    const value = DNS_PROVIDERS[key];
+    const $opt = document.createElement("option");
+    $opt.value = key;
+    $opt.textContent = i18n(value.name);
+    $dnsSelector.appendChild($opt);
+  }
+
+  // 同步当前 DNS 提供商专属字段的显示状态
+  function syncProviderFields(dnsInfo) {
+    const $dnsExtParamRow = document.getElementById("DnsExtParamRow");
+    const $dnsExtParamLabel = document.getElementById("dnsExtParamLabel");
+    const $dnsExtParamHelp = document.getElementById("dnsExtParamHelp");
+    const $dnsProxiedRow = document.getElementById("DnsProxiedRow");
+
+    if (dnsInfo && dnsInfo.extParamLabel) {
+      $dnsExtParamRow.style.display = "";
+      $dnsExtParamLabel.innerHTML = dnsInfo.extParamLabel;
+      $dnsExtParamHelp.innerHTML = i18n(dnsInfo.extParamHelpHtml);
+    } else {
+      $dnsExtParamRow.style.display = "none";
+    }
+
+    if (dnsInfo && dnsInfo.supportProxied) {
+      $dnsProxiedRow.style.display = "";
+    } else {
+      $dnsProxiedRow.style.display = "none";
+    }
+    syncCfProxyBoxes(dnsInfo);
+  }
+
+  function applyDnsProviderUI(providerKey) {
+    const dnsInfo = DNS_PROVIDERS[providerKey];
+    if (!dnsInfo) {
+      return;
+    }
+    const $dnsIDRow = document.getElementById("DnsIDRow");
+    $dnsIDRow.style.display = dnsInfo.idLabel ? "" : "none";
+    document.getElementById("dnsIdLabel").innerHTML = dnsInfo.idLabel;
+    document.getElementById("dnsSecretLabel").innerHTML = dnsInfo.secretLabel;
+    document.getElementById("dnsHelp").innerHTML = i18n(dnsInfo.helpHtml);
+    syncProviderFields(dnsInfo);
+    const $indexOpt = document.getElementById(`index_${configIndex}`);
+    if ($indexOpt) {
+      $indexOpt.textContent = getConfName(configIndex, providerKey);
+    }
+  }
+
+  $dnsSelector.addEventListener("change", e => {
+    dnsConf[configIndex].DnsName = e.target.value;
+    applyDnsProviderUI(e.target.value);
+  });
+
+  // formDnsConf中的表单项值改变时，更新dnsConf
+  document.querySelectorAll("#formDnsConf [name]").forEach($e => {
+    const name = $e.getAttribute("name");
+    switch ($e.getAttribute("type")) {
+      case "checkbox":
+        $e.addEventListener('change', e => {
+          dnsConf[configIndex][name] = e.target.checked;
+        });
+        break;
+      default:
+        $e.addEventListener('input', e => {
+          dnsConf[configIndex][name] = e.target.value;
+        });
+        break;
+    }
+  });
+
+  // formGlobal中的表单项值改变时，更新globalConf
+  document.querySelectorAll("#formGlobal [name]").forEach($e => {
+    const name = $e.getAttribute("name");
+    switch ($e.getAttribute("type")) {
+      case "checkbox":
+        $e.addEventListener('change', e => {
+          globalConf[name] = e.target.checked;
+        });
+        break;
+      default:
+        $e.addEventListener('input', e => {
+          globalConf[name] = e.target.value;
+        });
+        break;
+    }
+  });
+
+  // 处理切换IP获取方式时的UI变化
+  document.querySelectorAll('[name=Ipv4GetType], [name=Ipv6GetType]').forEach($input => {
+    $input.addEventListener('click', e => {
+      const $target = e.target;
+      const $group = $target.closest('.form-group');
+      const $card = $target.closest('.portlet__body');
+      $card.querySelectorAll('[data-visible]').forEach($el => {
+        $el.style.display = "none";
+      });
+      $card.querySelectorAll(`[data-visible=${$target.value}]`).forEach($el => {
+        $el.style.display = "";
+      });
+      const $curInput = $group.querySelector(`[data-visible=${$target.value}]`);
+      const targetInputId = $curInput?.id || $curInput?.querySelector("input, select")?.id || "";
+      if (targetInputId) {
+        $group.querySelector('[data-i18n="Get IP method"]').setAttribute('for', targetInputId);
+      }
+    });
+  });
+
+  const SKIPPED_NAMES = ["Name"];
+
+  function showConf(idx) {
+    const conf = dnsConf[idx] ?? {};
+    for (const name in conf) {
+      if (SKIPPED_NAMES.includes(name)) {
+        continue;
+      }
+
+      const $e = document.querySelector(`[name=${name}]`);
+      if (!$e) {
+        continue;
+      }
+      switch ($e.getAttribute("type")) {
+        case "checkbox":
+          $e.checked = conf[name];
+          break;
+        case "radio":
+          document.querySelector(`[name=${name}][value=${conf[name]}]`).click();
+          break;
+        default:
+          if ($e.tagName === "SELECT" &&
+            $e.querySelector(`option[value="${conf[name]}"]`) === null) {
+            $e.value = $e.querySelector("option")?.value;
+            conf[name] = $e.value || "";
+          }
+          $e.value = conf[name];
+          break;
+      }
+    }
+    applyDnsProviderUI(conf.DnsName);
+    syncDomainFields();
+    syncIpStatusPills();
+    syncAllIpApiPickers();
+  }
+
+  function reloadConf(jsonConf) {
+    try {
+      dnsConf = JSON.parse(jsonConf);
+      if (dnsConf.length === 0) {
+        console.warn("dnsConf is empty, add defaultDnsConf");
+        dnsConf.push({ ...defaultDnsConf });
+      }
+    } catch (e) {
+      alert("error: " + e.toString());
+      return;
+    }
+
+    const $index = document.getElementById("index");
+    $index.innerHTML = "";
+    for (let i = 0; i < dnsConf.length; i++) {
+      appendConfigToIndex(i);
+    }
+    if (configIndex < 0) {
+      let savedIndex = NaN;
+      try {
+        savedIndex = parseInt(localStorage.getItem(ACTIVE_CONFIG_INDEX_STORAGE_KEY), 10);
+      } catch (_) {
+      }
+      if (!Number.isNaN(savedIndex) && savedIndex >= 0 && savedIndex < dnsConf.length) {
+        configIndex = savedIndex;
+      } else {
+        configIndex += dnsConf.length;
+      }
+    } else {
+      configIndex = Math.min(configIndex, dnsConf.length - 1);
+    }
+    try {
+      localStorage.setItem(ACTIVE_CONFIG_INDEX_STORAGE_KEY, String(configIndex));
+    } catch (_) {
+    }
+    $index.value = configIndex;
+    showConf(configIndex);
+  }
+
+  function appendConfigToIndex(idx) {
+    const $index = document.getElementById('index');
+
+    const $option = document.createElement('option');
+    $option.id = `index_${idx}`;
+    $option.value = String(idx);
+    $option.textContent = getConfName(idx);
+    $index.append($option);
+  }
+
+  function formatProviderLabel(providerKey) {
+    const raw = (DNS_PROVIDERS[providerKey]?.name ? i18n(DNS_PROVIDERS[providerKey].name) : "") || providerKey || "";
+    const trimmed = String(raw).trim();
+    return trimmed ? trimmed.charAt(0).toUpperCase() + trimmed.slice(1) : "";
+  }
+
+  function getConfName(idx, _default = dnsConf[idx].DnsName) {
+    return dnsConf[idx].Name || `${idx + 1} - ${formatProviderLabel(_default)}`;
+  }
+
+  const normalizeUiLang = (lang) => {
+    const lower = String(lang || "").toLowerCase();
+    if (lower.startsWith("zh")) return "zh";
+    if (lower.startsWith("en")) return "en";
+    return "vi";
+  };
+
+  const $langSelect = document.getElementById("langSelect");
+  $langSelect.value = normalizeUiLang(globalConf.Lang);
+  $langSelect.addEventListener('change', async () => {
+    const previousLang = normalizeUiLang(globalConf.Lang);
+    const nextLang = $langSelect.value;
+    $langSelect.disabled = true;
+    try {
+      const resp = await request.post("./setLang", { Lang: nextLang });
+      if (resp.result !== "ok") {
+        $langSelect.value = previousLang;
+        showMessage({
+          content: resp.result,
+          type: "error",
+          duration: 5000,
+        });
+        return;
+      }
+      globalConf.Lang = resp.lang;
+      localStorage.setItem('lang', resp.lang);
+      window.location.reload();
+    } catch (err) {
+      $langSelect.value = previousLang;
+      showMessage({
+        content: err.toString(),
+        type: "error",
+        duration: 5000,
+      });
+    } finally {
+      $langSelect.disabled = false;
+    }
+  });
+
+  document.getElementById("addBtn").addEventListener('click', e => {
+    e.preventDefault();
+    configIndex = dnsConf.length;
+    dnsConf[configIndex] = { ...defaultDnsConf };
+
+    appendConfigToIndex(configIndex);
+
+    document.getElementById("index").value = configIndex;
+    try {
+      localStorage.setItem(ACTIVE_CONFIG_INDEX_STORAGE_KEY, String(configIndex));
+    } catch (_) {
+    }
+    showConf(configIndex);
+  });
+
+  document.getElementById("renameBtn").addEventListener('click', e => {
+    e.preventDefault();
+
+    const newName = prompt(i18n("RenameHelp"));
+    if (newName) {
+      dnsConf[configIndex].Name = newName;
+      document.getElementById(`index_${configIndex}`).textContent = newName;
+    }
+  });
+
+  document.getElementById("delBtn").addEventListener('click', e => {
+    e.preventDefault();
+    const $index = document.getElementById("index");
+    $index.options[configIndex].disabled = true;
+    $index.options[configIndex].text = `${configIndex + 1} - ${i18n("Deleted")}`;
+    dnsConf[configIndex] = null;
+    while (dnsConf[configIndex] === null && configIndex >= 0) {
+      configIndex--;
+    }
+    if (configIndex >= 0) {
+      $index.value = configIndex;
+      try {
+        localStorage.setItem(ACTIVE_CONFIG_INDEX_STORAGE_KEY, String(configIndex));
+      } catch (_) {
+      }
+      showConf(configIndex);
+    } else {
+      document.getElementById("addBtn").click();
+    }
+  });
+
+  document.querySelectorAll(".submit_btn").forEach($el => {
+    $el.addEventListener('click', async e => {
+      e.preventDefault();
+      if (!DNS_PROVIDERS[dnsConf[configIndex].DnsName].idLabel) {
+        dnsConf[configIndex].DnsID = "";
+      }
+      if (!DNS_PROVIDERS[dnsConf[configIndex].DnsName].supportProxied) {
+        dnsConf[configIndex].DnsProxied = "";
+      }
+      try {
+        const resp = await request.post("./save", {
+          ...globalConf,
+          DnsConf: dnsConf
+        });
+        if (resp.result !== "ok") {
+          showMessage({
+            content: resp.result,
+            type: "error",
+            duration: 5000,
+          });
+        } else {
+          if (resp.csrfToken) {
+            const $csrfMeta = document.querySelector('meta[name="csrf-token"]');
+            if ($csrfMeta) {
+              $csrfMeta.setAttribute("content", resp.csrfToken);
+            }
+          }
+          showMessage({
+            content: i18n({
+              "en": "Successfully saved",
+              "zh-cn": "保存成功",
+              "vi": "Lưu cấu hình thành công",
+            }),
+            type: "success",
+            duration: 1500,
+          });
+          reloadConf(resp.dnsConf);
+        }
+      } catch (err) {
+        alert(`${err.toString()}`);
+      }
+    });
+  });
+
+  document.getElementById("index").addEventListener('change', e => {
+    configIndex = parseInt(e.target.value);
+    try {
+      localStorage.setItem(ACTIVE_CONFIG_INDEX_STORAGE_KEY, String(configIndex));
+    } catch (_) {
+    }
+    showConf(configIndex);
+  });
+
+  const DOMAIN_ROWS_COLLAPSED = 3;
+  const DOMAIN_ROWS_EXPANDED_MAX = 20;
+
+  function domainLineCount(value) {
+    if (!value) {
+      return 1;
+    }
+    return value.split(/\r\n|\r|\n/).length;
+  }
+
+  function syncDomainField(field) {
+    const textarea = field.querySelector("textarea");
+    const button = field.querySelector(".domains-expand");
+    if (!textarea || !button) {
+      return;
+    }
+    const expanded = button.getAttribute("aria-expanded") === "true";
+    if (!expanded) {
+      textarea.rows = DOMAIN_ROWS_COLLAPSED;
+      return;
+    }
+    const lines = domainLineCount(textarea.value);
+    textarea.rows = Math.min(Math.max(lines, DOMAIN_ROWS_COLLAPSED), DOMAIN_ROWS_EXPANDED_MAX);
+  }
+
+  function syncDomainFields() {
+    document.querySelectorAll(".domains-field").forEach(syncDomainField);
+  }
+
+  function setDomainExpanded(button, expanded) {
+    const label = i18n(expanded ? "Collapse" : "Expand");
+    const tip = window.tooltips && window.tooltips[button.id];
+    if (tip) {
+      tip.originalTitle = label;
+      tip.hide();
+    }
+    button.title = label;
+    button.setAttribute("aria-expanded", expanded ? "true" : "false");
+    button.setAttribute("aria-label", label);
+    syncDomainField(button.closest(".domains-field"));
+  }
+
+  document.querySelectorAll(".domains-expand").forEach(button => {
+    const field = button.closest(".domains-field");
+    button.addEventListener("click", () => {
+      setDomainExpanded(button, button.getAttribute("aria-expanded") !== "true");
+    });
+    field.querySelector("textarea").addEventListener("input", () => syncDomainField(field));
+  });
+
+  function parseDomainLine(rawLine) {
+    const trimmed = (rawLine || "").trim();
+    const qIdx = trimmed.indexOf("?");
+    if (qIdx === -1) {
+      return { domain: trimmed, proxied: "", otherParams: "" };
+    }
+    const domain = trimmed.slice(0, qIdx).trim();
+    const query = trimmed.slice(qIdx + 1).trim();
+    const params = new URLSearchParams(query);
+    let proxied = "";
+    if (params.has("proxied")) {
+      const val = (params.get("proxied") || "").trim().toLowerCase();
+      proxied = val === "true" ? "true" : "false";
+      params.delete("proxied");
+    }
+    return { domain, proxied, otherParams: params.toString() };
+  }
+
+  function buildDomainLine(item) {
+    const cleanDomain = (item.domain || "").trim();
+    if (!cleanDomain) {
+      return "";
+    }
+    const params = new URLSearchParams(item.otherParams || "");
+    if (item.proxied === "true" || item.proxied === "false") {
+      params.set("proxied", item.proxied);
+    } else {
+      params.delete("proxied");
+    }
+    const qs = params.toString();
+    return qs ? `${cleanDomain}?${qs}` : cleanDomain;
+  }
+
+  function readDomainRows($textarea) {
+    const raw = ($textarea.value || "").split(/\r\n|\r|\n/);
+    const rows = [];
+    for (const line of raw) {
+      const parsed = parseDomainLine(line);
+      if (parsed.domain) {
+        rows.push(parsed);
+      }
+    }
+    return rows;
+  }
+
+  function writeDomainRows($textarea, rows) {
+    const targetName = $textarea.getAttribute("name");
+    const lines = rows.map(buildDomainLine).filter(Boolean);
+    $textarea.value = lines.join("\r\n");
+    if (dnsConf[configIndex]) {
+      dnsConf[configIndex][targetName] = $textarea.value;
+    }
+    syncDomainField($textarea.closest(".domains-field"));
+  }
+
+  function updateProxyDotClass($dot, proxiedValue) {
+    const globalProxied = document.getElementById("DnsProxied")?.value || "";
+    const effective = proxiedValue || globalProxied;
+    $dot.classList.remove("is-proxied", "is-dns-only");
+    if (effective === "true") {
+      $dot.classList.add("is-proxied");
+    } else if (effective === "false") {
+      $dot.classList.add("is-dns-only");
+    }
+  }
+
+  function isProxySupported(dnsInfo) {
+    const activeInfo = dnsInfo || (dnsConf[configIndex] ? DNS_PROVIDERS[dnsConf[configIndex].DnsName] : null);
+    return Boolean(activeInfo && activeInfo.supportProxied);
+  }
+
+  function renderCfProxyBox($box, dnsInfo) {
+    const targetId = $box.getAttribute("data-target");
+    const $textarea = document.getElementById(targetId);
+    const $list = $box.querySelector(".cf-proxy-box__list");
+    if (!$textarea || !$list) {
+      return;
+    }
+
+    const supportProxied = isProxySupported(dnsInfo);
+    const rows = readDomainRows($textarea);
+    $list.innerHTML = "";
+
+    if (rows.length === 0) {
+      const $empty = document.createElement("div");
+      $empty.className = "cf-proxy-box__empty";
+      $empty.textContent = i18n("cfDomainEmpty");
+      $list.appendChild($empty);
+      return;
+    }
+
+    rows.forEach((row, idx) => {
+      const $row = document.createElement("div");
+      $row.className = "cf-proxy-row";
+
+      const $domainInput = document.createElement("input");
+      $domainInput.type = "text";
+      $domainInput.className = "form-control form-control-sm form cf-proxy-row__domain";
+      $domainInput.value = !supportProxied && row.otherParams
+        ? `${row.domain}?${row.otherParams}`
+        : row.domain;
+      $domainInput.addEventListener("input", () => {
+        if (!supportProxied) {
+          const parsed = parseDomainLine($domainInput.value);
+          rows[idx].domain = parsed.domain || $domainInput.value.trim();
+          rows[idx].otherParams = parsed.otherParams;
+        } else {
+          rows[idx].domain = $domainInput.value;
+        }
+        writeDomainRows($textarea, rows);
+      });
+      $domainInput.addEventListener("blur", () => {
+        if (!$domainInput.value.trim()) {
+          rows.splice(idx, 1);
+          writeDomainRows($textarea, rows);
+          renderCfProxyBox($box, dnsInfo);
+        }
+      });
+
+      $row.appendChild($domainInput);
+
+      if (supportProxied) {
+        const $statusWrap = document.createElement("div");
+        $statusWrap.className = "cf-proxy-row__status";
+
+        const $dot = document.createElement("span");
+        $dot.className = "cf-proxy-dot";
+        updateProxyDotClass($dot, row.proxied);
+
+        const $select = document.createElement("select");
+        $select.className = "form-control form-control-sm form cf-proxy-row__select";
+        [
+          { value: "", label: i18n("cfDomainFollowGlobal") },
+          { value: "true", label: i18n("cfDomainProxiedOn") },
+          { value: "false", label: i18n("cfDomainProxiedOff") },
+        ].forEach(opt => {
+          const $opt = document.createElement("option");
+          $opt.value = opt.value;
+          $opt.textContent = opt.label;
+          $select.appendChild($opt);
+        });
+        $select.value = row.proxied;
+        $select.addEventListener("change", () => {
+          rows[idx].proxied = $select.value;
+          updateProxyDotClass($dot, $select.value);
+          writeDomainRows($textarea, rows);
+        });
+
+        $statusWrap.appendChild($dot);
+        $statusWrap.appendChild($select);
+        $row.appendChild($statusWrap);
+      }
+
+      const $removeBtn = document.createElement("button");
+      $removeBtn.type = "button";
+      $removeBtn.className = "btn btn-sm btn-outline-danger cf-proxy-row__remove";
+      $removeBtn.title = i18n("cfDomainDeleteTitle");
+      $removeBtn.setAttribute("aria-label", i18n("cfDomainDeleteTitle"));
+      $removeBtn.textContent = "×";
+      $removeBtn.addEventListener("click", () => {
+        rows.splice(idx, 1);
+        writeDomainRows($textarea, rows);
+        renderCfProxyBox($box, dnsInfo);
+      });
+
+      $row.appendChild($removeBtn);
+      $list.appendChild($row);
+    });
+  }
+
+  function syncCfProxyBoxVisibility($box, dnsInfo) {
+    const targetId = $box.getAttribute("data-target");
+    const $textarea = document.getElementById(targetId);
+    const $domainsField = $textarea?.closest(".domains-field");
+    const supportProxied = isProxySupported(dnsInfo);
+
+    $box.style.display = "";
+    const $title = $box.querySelector(".cf-proxy-box__title");
+    if ($title) {
+      $title.textContent = i18n(supportProxied ? "cfDomainProxyTitle" : "domainListTitle");
+    }
+    $box.querySelectorAll(".cf-proxy-bulk").forEach($btn => {
+      $btn.style.display = supportProxied ? "" : "none";
+    });
+    const $addSelect = $box.querySelector(".cf-proxy-box__add-select");
+    if ($addSelect) {
+      $addSelect.style.display = supportProxied ? "" : "none";
+    }
+
+    const rawVisible = $box.dataset.rawVisible === "true";
+    if ($domainsField) {
+      $domainsField.style.display = rawVisible ? "" : "none";
+      $domainsField.classList.toggle("is-raw-visible", rawVisible);
+      if (rawVisible) {
+        syncDomainField($domainsField);
+      }
+    }
+    const $rawBtn = $box.querySelector(".cf-proxy-raw-toggle");
+    if ($rawBtn) {
+      $rawBtn.classList.toggle("active", rawVisible);
+    }
+    renderCfProxyBox($box, dnsInfo);
+  }
+
+  function syncCfProxyBoxes(dnsInfo) {
+    document.querySelectorAll("[data-cf-proxy-box]").forEach($box => {
+      syncCfProxyBoxVisibility($box, dnsInfo);
+    });
+  }
+
+  document.getElementById("DnsProxied")?.addEventListener("change", () => {
+    syncCfProxyBoxes();
+  });
+
+  document.querySelectorAll("[data-cf-proxy-box]").forEach($box => {
+    const targetId = $box.getAttribute("data-target");
+    const $textarea = document.getElementById(targetId);
+    const $addInput = $box.querySelector(".cf-proxy-box__add-input");
+    const $addSelect = $box.querySelector(".cf-proxy-box__add-select");
+    const $addBtn = $box.querySelector(".cf-proxy-box__add-btn");
+    const $rawBtn = $box.querySelector(".cf-proxy-raw-toggle");
+
+    $rawBtn?.addEventListener("click", () => {
+      $box.dataset.rawVisible = $box.dataset.rawVisible === "true" ? "false" : "true";
+      syncCfProxyBoxVisibility($box);
+    });
+
+    $textarea?.addEventListener("input", () => {
+      renderCfProxyBox($box);
+    });
+
+    $box.querySelectorAll(".cf-proxy-bulk").forEach($btn => {
+      $btn.addEventListener("click", () => {
+        if (!isProxySupported()) {
+          return;
+        }
+        const proxiedVal = $btn.getAttribute("data-proxied") || "";
+        const rows = readDomainRows($textarea).map(r => ({ ...r, proxied: proxiedVal }));
+        writeDomainRows($textarea, rows);
+        renderCfProxyBox($box);
+      });
+    });
+
+    const handleAddDomain = () => {
+      const parsed = parseDomainLine($addInput.value);
+      if (!parsed.domain) {
+        $addInput.focus();
+        return;
+      }
+      if (isProxySupported() && !parsed.proxied && $addSelect.value) {
+        parsed.proxied = $addSelect.value;
+      }
+      const rows = readDomainRows($textarea);
+      rows.push(parsed);
+      writeDomainRows($textarea, rows);
+      $addInput.value = "";
+      renderCfProxyBox($box);
+    };
+
+    $addBtn?.addEventListener("click", handleAddDomain);
+    $addInput?.addEventListener("keydown", e => {
+      if (e.key === "Enter") {
+        e.preventDefault();
+        handleAddDomain();
+      }
+    });
+  });
+
+  function parseUrlList(raw) {
+    return (raw || "")
+      .split(",")
+      .map(s => s.trim())
+      .filter(Boolean);
+  }
+
+  function getIpPresetSet(ipType) {
+    const presets = (typeof IP_CHECK_APIS !== "undefined" && IP_CHECK_APIS[ipType]) || [];
+    return new Set(presets.map(p => p.url));
+  }
+
+  function writeIpUrlsFromControls($picker) {
+    const targetId = $picker.getAttribute("data-target-input");
+    const customId = $picker.getAttribute("data-custom-input");
+    const $hiddenInput = document.getElementById(targetId);
+    const $customInput = document.getElementById(customId);
+    if (!$hiddenInput) {
+      return;
+    }
+
+    const combined = [];
+    const seen = new Set();
+    $picker.querySelectorAll(".ip-api-chip.is-active").forEach($chip => {
+      const url = $chip.getAttribute("data-api-url");
+      if (url && !seen.has(url)) {
+        seen.add(url);
+        combined.push(url);
+      }
+    });
+    parseUrlList($customInput?.value || "").forEach(url => {
+      if (!seen.has(url)) {
+        seen.add(url);
+        combined.push(url);
+      }
+    });
+
+    $hiddenInput.value = combined.join(", ");
+    const fieldName = $hiddenInput.getAttribute("name");
+    if (dnsConf[configIndex] && fieldName) {
+      dnsConf[configIndex][fieldName] = $hiddenInput.value;
+    }
+  }
+
+  function syncIpApiPicker($picker) {
+    const ipType = $picker.getAttribute("data-ip-picker");
+    const targetId = $picker.getAttribute("data-target-input");
+    const customId = $picker.getAttribute("data-custom-input");
+    const $hiddenInput = document.getElementById(targetId);
+    const $customInput = document.getElementById(customId);
+    if (!$hiddenInput) {
+      return;
+    }
+
+    const allUrls = parseUrlList($hiddenInput.value);
+    const activeSet = new Set(allUrls);
+    const presetSet = getIpPresetSet(ipType);
+
+    $picker.querySelectorAll(".ip-api-chip").forEach($chip => {
+      const url = $chip.getAttribute("data-api-url");
+      const active = activeSet.has(url);
+      $chip.classList.toggle("is-active", active);
+      $chip.setAttribute("aria-pressed", active ? "true" : "false");
+    });
+
+    if ($customInput) {
+      $customInput.value = allUrls.filter(url => !presetSet.has(url)).join(", ");
+    }
+  }
+
+  function syncAllIpApiPickers() {
+    document.querySelectorAll("[data-ip-picker]").forEach($picker => {
+      syncIpApiPicker($picker);
+      const $res = $picker.querySelector(".ip-test-result");
+      if ($res) {
+        $res.textContent = "";
+        $res.className = "ip-test-result";
+      }
+    });
+  }
+
+  document.querySelectorAll("[data-ip-picker]").forEach($picker => {
+    const ipType = $picker.getAttribute("data-ip-picker");
+    const targetId = $picker.getAttribute("data-target-input");
+    const customId = $picker.getAttribute("data-custom-input");
+    const $hiddenInput = document.getElementById(targetId);
+    const $customInput = document.getElementById(customId);
+    const $chipsWrap = $picker.querySelector(".ip-api-chips");
+    const $resetBtn = $picker.querySelector("[data-ip-reset]");
+    const presets = (typeof IP_CHECK_APIS !== "undefined" && IP_CHECK_APIS[ipType]) || [];
+
+    presets.forEach(item => {
+      const $chip = document.createElement("button");
+      $chip.type = "button";
+      $chip.className = "ip-api-chip";
+      $chip.setAttribute("data-api-url", item.url);
+      $chip.title = item.url;
+      $chip.setAttribute("aria-pressed", "false");
+
+      const $dot = document.createElement("span");
+      $dot.className = "ip-api-chip__dot";
+      const $label = document.createElement("span");
+      $label.textContent = item.label;
+
+      $chip.appendChild($dot);
+      $chip.appendChild($label);
+      $chip.addEventListener("click", () => {
+        const nextActive = !$chip.classList.contains("is-active");
+        $chip.classList.toggle("is-active", nextActive);
+        $chip.setAttribute("aria-pressed", nextActive ? "true" : "false");
+        writeIpUrlsFromControls($picker);
+      });
+
+      $chipsWrap.appendChild($chip);
+    });
+
+    $customInput?.addEventListener("input", () => {
+      writeIpUrlsFromControls($picker);
+    });
+
+    $resetBtn?.addEventListener("click", () => {
+      const fieldName = $hiddenInput?.getAttribute("name");
+      const defaultSet = new Set(parseUrlList(defaultDnsConf[fieldName] || ""));
+      $picker.querySelectorAll(".ip-api-chip").forEach($chip => {
+        const url = $chip.getAttribute("data-api-url");
+        const active = defaultSet.has(url);
+        $chip.classList.toggle("is-active", active);
+        $chip.setAttribute("aria-pressed", active ? "true" : "false");
+      });
+      writeIpUrlsFromControls($picker);
+    });
+  });
+
+  document.querySelectorAll("[data-ip-test]").forEach($btn => {
+    $btn.addEventListener("click", async () => {
+      const ipType = $btn.getAttribute("data-ip-test");
+      const targetId = $btn.getAttribute("data-target-input");
+      const $input = document.getElementById(targetId);
+      const $result = document.querySelector(`[data-ip-result="${ipType}"]`);
+      const originalText = $btn.textContent;
+
+      $btn.disabled = true;
+      $btn.textContent = i18n("ipApiTesting");
+      if ($result) {
+        $result.textContent = "";
+        $result.className = "ip-test-result";
+      }
+
+      try {
+        const resp = await request.post("./testIp", {
+          Type: ipType,
+          URL: $input ? $input.value : "",
+          HttpInterface: document.getElementById("HttpInterface")?.value || "",
+        });
+        if (resp.Code === 200 && resp.Data?.ip) {
+          if ($result) {
+            $result.textContent = `${resp.Data.ip} (${resp.Data.url})`;
+            $result.className = "ip-test-result is-ok";
+          }
+        } else if ($result) {
+          $result.textContent = resp.Msg || "Error";
+          $result.className = "ip-test-result is-err";
+        }
+      } catch (err) {
+        if ($result) {
+          $result.textContent = err.toString();
+          $result.className = "ip-test-result is-err";
+        }
+      } finally {
+        $btn.disabled = false;
+        $btn.textContent = originalText;
+      }
+    });
+  });
+
+  // 初始化dnsConf
+  reloadConf(document.getElementById("ddnsConfData")?.value || "[]");
+
+  const getLogs = async (loop = false) => {
+    let logsList = [];
+    try {
+      const resp = await request.get("./logs");
+      if (!Array.isArray(resp)) {
+        throw new Error(resp);
+      }
+      logsList = resp;
+    } catch (err) {
+      showMessage({
+        content: err.toString(),
+        type: "error",
+        duration: 5000,
+      });
+      return;
+    } finally {
+      if (loop) {
+        setTimeout(getLogs, 5 * 1000, true);
+      }
+    }
+    const $logs = document.getElementById("logs");
+    const isBottom = $logs.scrollHeight - $logs.scrollTop - $logs.clientHeight < 10;
+    $logs.value = logsList.join("");
+    if (isBottom) {
+      $logs.scrollTop = $logs.scrollHeight;
+    }
+    const oldLogItem = localStorage.getItem("logItem") || "";
+    localStorage.setItem(
+      "logItem",
+      logsList[logsList.length - 1] || ""
+    );
+    const newLogsList = logsList.slice(
+      logsList.lastIndexOf(oldLogItem) + 1
+    );
+    if (!newLogsList.length || activeSection === "logs") {
+      return;
+    }
+    const $logsBtn = document.getElementById("logsBtn");
+    $logsBtn.classList.add("unread");
+    $logsBtn.dataset.title = i18n({
+      "en": `${newLogsList.length} new logs`,
+      "zh-cn": `新增${newLogsList.length}条日志`,
+      "vi": `Có ${newLogsList.length} dòng nhật ký mới`,
+    });
+    if (newLogsList.length <= 3) {
+      for (const line of newLogsList) {
+        showMessage({
+          type: "info",
+          content: line,
+        });
+        await delay(800);
+      }
+    } else {
+      showMessage({
+        type: "info",
+        content: i18n({
+          "en": `Please check the previous ${newLogsList.length - 2} logs by yourself`,
+          "zh-cn": `前${newLogsList.length - 2}条日志请自行查看`,
+          "vi": `Vui lòng mở mục Nhật ký để xem ${newLogsList.length - 2} dòng trước đó`,
+        })
+      });
+      for (const line of newLogsList.slice(-2)) {
+        showMessage({
+          type: "info",
+          content: line,
+        });
+        await delay(800);
+      }
+    }
+  }
+
+  document.getElementById("clearLogBtn").addEventListener('click', async e => {
+    e.preventDefault();
+    try {
+      await request.post("./clearLog", {});
+      getLogs();
+    } catch (err) {
+      showMessage({
+        content: err.toString(),
+        type: "error",
+        duration: 5000,
+      });
+    }
+  });
+
+  document.getElementById("logoutBtn")?.addEventListener('click', async e => {
+    e.preventDefault();
+    try {
+      localStorage.removeItem(ACTIVE_SECTION_STORAGE_KEY);
+      localStorage.removeItem(ACTIVE_CONFIG_INDEX_STORAGE_KEY);
+      await request.post("./logout", {});
+    } catch (_) {
+    }
+    window.location.href = "./login";
+  });
+
+  document.addEventListener('DOMContentLoaded', () => {
+    syncIpStatusPills();
+    getLogs(true);
+  });
+
+
+  document.getElementById("webhookTestBtn").addEventListener('click', async e => {
+    e.preventDefault();
+    try {
+      await request.post("./webhookTest", {
+        URL: globalConf.WebhookURL,
+        RequestBody: globalConf.WebhookRequestBody,
+        Headers: globalConf.WebhookHeaders,
+      });
+      showMessage({
+        content: i18n({
+          "en": "Submit simulation test successfully! The data is fake data, just to test whether the Webhook is normal or not",
+          "zh-cn": "提交模拟测试成功! 数据为假数据, 只是为了测试Webhook正常与否",
+          "vi": "Đã gửi yêu cầu kiểm tra Webhook thành công (dữ liệu mô phỏng dùng để xác minh kết nối)",
+        }),
+        type: "success",
+      });
+    } catch (err) {
+      showMessage({
+        content: err.toString(),
+        type: "error",
+        duration: 5000,
+      });
+    }
+  });
+
+  const $ipv6Reg = document.getElementById("Ipv6Reg");
+  const ipv6RegTooltip = new Tooltip($ipv6Reg, ['manual', 'focus']);
+  const $ipv6NetInterface = document.getElementById("Ipv6NetInterface");
+  const ipv6Dict = Array.from($ipv6NetInterface.options).reduce((acc, option) => {
+    const ipv6s = option.innerText.match(/([0-9a-fA-F:.]{2,})/g);
+    if (ipv6s) {
+      acc[option.value] = ipv6s;
+    }
+    return acc;
+  }, {});
+  $ipv6Reg.addEventListener('input', e => {
+    if (!$ipv6Reg.value) {
+      ipv6RegTooltip.hide();
+      return;
+    }
+    const curIpv6s = ipv6Dict[$ipv6NetInterface.value] || [];
+    const ipv6IndexMatch = $ipv6Reg.value.match(/^@(\d+)$/);
+    if (ipv6IndexMatch) {
+      const idx = parseInt(ipv6IndexMatch[1]) - 1;
+      if (idx < 0 || idx >= curIpv6s.length) {
+        ipv6RegTooltip.show({
+          title: i18n({
+            "en": "<span style='color: red'>Index out of range</span>",
+            "zh-cn": "<span style='color: red'>索引超出范围</span>",
+            "vi": "<span style='color: red'>Chỉ số vượt quá phạm vi</span>",
+          }),
+          html: true,
+          placement: "top",
+        });
+        return;
+      }
+      ipv6RegTooltip.show({
+        title: i18n({
+          "en": `Matched: ${curIpv6s[idx]}`,
+          "zh-cn": `匹配到: ${curIpv6s[idx]}`,
+          "vi": `Khớp địa chỉ: ${curIpv6s[idx]}`,
+        }),
+        placement: "top",
+      });
+      return;
+    }
+
+    let reg;
+    try {
+      reg = new RegExp($ipv6Reg.value);
+    } catch (err) {
+      ipv6RegTooltip.show({
+        title: i18n({
+          "en": "<span style='color: red'>Invalid regular expression</span>",
+          "zh-cn": "<span style='color: red'>无效的正则表达式</span>",
+          "vi": "<span style='color: red'>Biểu thức chính quy không hợp lệ</span>",
+        }),
+        html: true,
+        placement: "top",
+      });
+      return;
+    }
+    for (const ipv6 of curIpv6s) {
+      if (reg.test(ipv6)) {
+        ipv6RegTooltip.show({
+          title: i18n({
+            "en": `Matched: ${ipv6}`,
+            "zh-cn": `匹配到: ${ipv6}`,
+            "vi": `Khớp địa chỉ: ${ipv6}`,
+          }),
+          placement: "top",
+        });
+        return;
+      }
+    }
+    ipv6RegTooltip.show({
+      title: i18n({
+        "en": "<span style='color: red'>No match found</span>",
+        "zh-cn": "<span style='color: red'>无匹配项</span>",
+        "vi": "<span style='color: red'>Không tìm thấy kết quả khớp</span>",
+      }),
+      html: true,
+      placement: "top",
+    });
+  });
+
+
+  // Two-Factor Authentication (2FA / TOTP) UI
+  (() => {
+    const totpMeta = document.querySelector('meta[name="ddns-pro-totp"]');
+    let totpEnabled = totpMeta ? totpMeta.content === "true" : false;
+    const $statusBadge = document.getElementById("totpStatusBadge");
+    const $setupBtn = document.getElementById("totpSetupBtn");
+    const $setupBox = document.getElementById("totpSetupBox");
+    const $secretText = document.getElementById("totpSecretValue");
+    const $uriText = document.getElementById("totpUriValue");
+    const $enableCode = document.getElementById("totpEnableCode");
+    const $enableBtn = document.getElementById("totpEnableBtn");
+    const $disableBox = document.getElementById("totpDisableBox");
+    const $disableCode = document.getElementById("totpDisableCode");
+    const $disableBtn = document.getElementById("totpDisableBtn");
+
+    function updateCSRF(resp) {
+      if (resp && resp.Data && resp.Data.csrfToken) {
+        const $csrfMeta = document.querySelector('meta[name="csrf-token"]');
+        if ($csrfMeta) {
+          $csrfMeta.setAttribute("content", resp.Data.csrfToken);
+        }
+      }
+    }
+
+    function syncTotpUI() {
+      if ($statusBadge) {
+        $statusBadge.textContent = i18n(totpEnabled ? "twoFactorEnabled" : "twoFactorDisabled");
+        $statusBadge.classList.toggle("is-on", totpEnabled);
+      }
+      if ($setupBtn) {
+        $setupBtn.style.display = totpEnabled ? "none" : "";
+      }
+      if ($setupBox && totpEnabled) {
+        $setupBox.style.display = "none";
+      }
+      if ($disableBox) {
+        $disableBox.style.display = totpEnabled ? "" : "none";
+      }
+    }
+
+    $setupBtn?.addEventListener("click", async () => {
+      try {
+        const resp = await request.post("./totpSetup", {});
+        if (resp.Code !== 200 || !resp.Data) {
+          showMessage({ content: resp.Msg || "Error", type: "error", duration: 5000 });
+          return;
+        }
+        if ($secretText) $secretText.value = resp.Data.secret || "";
+        if ($uriText) $uriText.value = resp.Data.otpauth || "";
+        if ($setupBox) $setupBox.style.display = "";
+        $enableCode?.focus();
+      } catch (err) {
+        showMessage({ content: err.toString(), type: "error", duration: 5000 });
+      }
+    });
+
+    $enableBtn?.addEventListener("click", async () => {
+      const code = ($enableCode?.value || "").trim();
+      try {
+        const resp = await request.post("./totpEnable", { Code: code });
+        if (resp.Code !== 200) {
+          showMessage({ content: resp.Msg || "Error", type: "error", duration: 5000 });
+          return;
+        }
+        updateCSRF(resp);
+        totpEnabled = true;
+        if ($enableCode) $enableCode.value = "";
+        syncTotpUI();
+        showMessage({ content: i18n("twoFactorEnabled"), type: "success", duration: 3000 });
+      } catch (err) {
+        showMessage({ content: err.toString(), type: "error", duration: 5000 });
+      }
+    });
+
+    $disableBtn?.addEventListener("click", async () => {
+      const code = ($disableCode?.value || "").trim();
+      try {
+        const resp = await request.post("./totpDisable", { Code: code });
+        if (resp.Code !== 200) {
+          showMessage({ content: resp.Msg || "Error", type: "error", duration: 5000 });
+          return;
+        }
+        updateCSRF(resp);
+        totpEnabled = false;
+        if ($disableCode) $disableCode.value = "";
+        syncTotpUI();
+        showMessage({ content: i18n("twoFactorDisabled"), type: "success", duration: 3000 });
+      } catch (err) {
+        showMessage({ content: err.toString(), type: "error", duration: 5000 });
+      }
+    });
+
+    syncTotpUI();
+  })();

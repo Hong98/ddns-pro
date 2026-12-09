@@ -124,6 +124,20 @@ func GetConfigCached() (conf Config, err error) {
 		return *cache.ConfigSingle, err
 	}
 
+	if hasEncryptedFields(cache.ConfigSingle) {
+		key, keyErr := resolveConfigAESKey(configFilePath, false)
+		if keyErr != nil {
+			util.Log("异常信息: %s", keyErr)
+			cache.Err = keyErr
+			return *cache.ConfigSingle, keyErr
+		}
+		if decErr := decryptConfigFromStorage(cache.ConfigSingle, key); decErr != nil {
+			util.Log("异常信息: %s", decErr)
+			cache.Err = decErr
+			return *cache.ConfigSingle, decErr
+		}
+	}
+
 	// 未填写登录信息, 确保不能从公网访问
 	if cache.ConfigSingle.Username == "" && cache.ConfigSingle.Password == "" {
 		cache.ConfigSingle.NotAllowWanAccess = true
@@ -136,14 +150,21 @@ func GetConfigCached() (conf Config, err error) {
 
 // CompatibleConfig 兼容之前的配置文件
 func (conf *Config) CompatibleConfig() {
+	needsSave := false
 
 	// 如果之前密码不为空且不是bcrypt加密后的密码, 把密码加密并保存
 	if conf.Password != "" && !util.IsHashedPassword(conf.Password) {
 		hashedPwd, err := util.HashPassword(conf.Password)
 		if err == nil {
 			conf.Password = hashedPwd
-			conf.SaveConfig()
+			needsSave = true
 		}
+	}
+	if hasPlaintextSecrets(conf) {
+		needsSave = true
+	}
+	if needsSave {
+		_ = conf.SaveConfig()
 	}
 
 	// 兼容v5.0.0之前的配置文件
@@ -179,13 +200,24 @@ func (conf *Config) SaveConfig() (err error) {
 	cache.Lock.Lock()
 	defer cache.Lock.Unlock()
 
-	byt, err := yaml.Marshal(conf)
+	configFilePath := util.GetConfigFilePath()
+	key, err := resolveConfigAESKey(configFilePath, true)
+	if err != nil {
+		log.Println(err)
+		return err
+	}
+	encryptedConf, err := encryptConfigForStorage(conf, key)
 	if err != nil {
 		log.Println(err)
 		return err
 	}
 
-	configFilePath := util.GetConfigFilePath()
+	byt, err := yaml.Marshal(&encryptedConf)
+	if err != nil {
+		log.Println(err)
+		return err
+	}
+
 	err = os.WriteFile(configFilePath, byt, 0600)
 	if err != nil {
 		log.Println(err)
@@ -217,6 +249,15 @@ func (conf *Config) ResetPassword(newPassword string) {
 	conf.Password = hashedPwd
 	conf.SaveConfig()
 	util.Log("用户名 %s 的密码已重置成功! 请重启ddns-pro", conf.Username)
+}
+
+// Reset2FA disables two-factor authentication on the configuration file.
+func (conf *Config) Reset2FA() {
+	util.InitLogLang(conf.Lang)
+	conf.TOTPEnabled = false
+	conf.TOTPSecret = ""
+	_ = conf.SaveConfig()
+	util.Log("已重置两步验证! 请重启ddns-pro")
 }
 
 // CheckPassword 检查密码

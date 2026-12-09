@@ -10,6 +10,7 @@
   <link rel="icon" type="image/svg+xml" href="./static/logo.svg?v={{.Version}}" />
   <link rel="alternate icon" type="image/x-icon" href="./favicon.ico?v={{.Version}}" />
   <meta name="color-scheme" content="light dark">
+  <meta name="ddns-pro-lang" content="{{.Lang}}">
   <link class="theme" rel="stylesheet" type="text/css" href="./static/common.css?v={{.Version}}" />
   <link rel="stylesheet" href="./static/bootstrap.min.css?v={{.Version}}" />
   <link rel="stylesheet" href="./static/theme-button.css?v={{.Version}}" />
@@ -51,6 +52,13 @@
             <input class="form-control form" type="password" name="Password" id="Password" autocomplete="current-password" />
           </div>
 
+          <div class="form-group" id="totpGroup" style="display: none;">
+            <label for="TOTPCode" data-i18n="TOTPCode">Mã xác thực 2 yếu tố (6 chữ số)</label>
+            <input class="form-control form" type="text" inputmode="numeric" maxlength="6" name="TOTPCode" id="TOTPCode"
+              autocomplete="one-time-code" data-i18n-attr="placeholder:TOTPCodePlaceholder"
+              placeholder="Nhập mã 6 số từ ứng dụng xác thực" />
+          </div>
+
           <button data-i18n="{{- if .EmptyUser -}}LoginInit{{else}}Login{{- end -}}"
             class="btn btn-primary btn-block login_btn">
             Đăng nhập
@@ -60,46 +68,8 @@
     </form>
   </main>
 
-  <script>
-    window.__DDNS_PRO_LANG__ = "{{.Lang}}";
-  </script>
   <script src="./static/theme.js?v={{.Version}}"></script>
-  <script>
-    // 登录
-    document.querySelectorAll(".login_btn").forEach(($el) => {
-      $el.addEventListener("click", async (e) => {
-        e.preventDefault();
-        try {
-          const resp = await request.post("./loginFunc", {
-            Username: document.getElementById("Username").value,
-            Password: document.getElementById("Password").value,
-          });
-
-          if (resp.Code !== 200) {
-            if (window.__DDNS_PRO_LANG__) {
-              localStorage.setItem('lang', window.__DDNS_PRO_LANG__);
-            }
-            showMessage({
-              content: resp.Msg,
-              type: "error",
-              duration: 5000,
-            });
-          } else {
-            if (window.__DDNS_PRO_LANG__) {
-              localStorage.setItem('lang', window.__DDNS_PRO_LANG__);
-            }
-            window.location.href = "./";
-          }
-        } catch (err) {
-          showMessage({
-            content: err.toString(),
-            type: "error",
-            duration: 5000,
-          });
-        }
-      });
-    });
-  </script>
+  <script src="./static/login.js?v={{.Version}}"></script>
 </body>
 
 </html>

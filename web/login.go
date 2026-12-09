@@ -226,6 +226,7 @@ func LoginFunc(w http.ResponseWriter, r *http.Request) {
 	var data struct {
 		Username string `json:"Username"`
 		Password string `json:"Password"`
+		TOTPCode string `json:"TOTPCode"`
 	}
 
 	err := json.NewDecoder(r.Body).Decode(&data)
@@ -273,6 +274,29 @@ func LoginFunc(w http.ResponseWriter, r *http.Request) {
 	userOK := subtle.ConstantTimeCompare([]byte(data.Username), []byte(conf.Username)) == 1
 	pwdOK := util.PasswordOK(conf.Password, data.Password)
 	if userOK && pwdOK {
+		if conf.TOTPEnabled && conf.TOTPSecret != "" {
+			if strings.TrimSpace(data.TOTPCode) == "" {
+				w.Header().Set("Content-Type", "application/json; charset=utf-8")
+				_ = json.NewEncoder(w).Encode(&Result{
+					Code: http.StatusUnauthorized,
+					Msg:  util.LogStr("请输入两步验证码"),
+					Data: map[string]bool{"totpRequired": true},
+				})
+				return
+			}
+			step, ok := util.VerifyTOTP(conf.TOTPSecret, data.TOTPCode, now)
+			if !ok || isTOTPStepUsed(step) {
+				ld.recordFailure(clientIP, now)
+				if remoteKey != "" {
+					ld.recordFailureWithThreshold(remoteKey, now, maxRemoteProxyFailures)
+				}
+				util.Log("%q 帐号密码不正确", util.GetRequestIPStr(r))
+				returnError(w, util.LogStr("两步验证码无效或已使用"))
+				return
+			}
+			markTOTPStepUsed(step)
+		}
+
 		ld.reset(clientIP)
 		if remoteKey != "" {
 			ld.reset(remoteKey)

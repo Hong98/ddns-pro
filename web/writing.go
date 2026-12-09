@@ -80,6 +80,7 @@ func Writing(writer http.ResponseWriter, request *http.Request) {
 		NotAllowWanAccess bool
 		Username          string
 		Lang              string
+		TOTPEnabled       bool
 		CsrfToken         string
 		config.Webhook
 		Version       string
@@ -91,6 +92,7 @@ func Writing(writer http.ResponseWriter, request *http.Request) {
 		NotAllowWanAccess: conf.NotAllowWanAccess,
 		Username:          conf.User.Username,
 		Lang:              util.NormalizeLang(conf.Lang),
+		TOTPEnabled:       conf.TOTPEnabled,
 		CsrfToken:         csrfToken,
 		Webhook:           conf.Webhook,
 		Version:           os.Getenv(VersionEnv),

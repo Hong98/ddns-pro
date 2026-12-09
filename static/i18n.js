@@ -516,10 +516,65 @@ const I18N_MAP = {
     'zh-cn': '可选：输入其他自定义 API 地址（https://... 或 dns://...），多个以英文逗号分隔',
     'vi': 'Tùy chọn: nhập thêm URL API (https://... hoặc dns://resolver/domain), phân tách bằng dấu phẩy'
   },
+  "TOTPCode": {
+    'en': 'Two-factor code (6 digits)',
+    'zh-cn': '两步验证码（6位数字）',
+    'vi': 'Mã xác thực 2 yếu tố (6 chữ số)'
+  },
+  "TOTPCodePlaceholder": {
+    'en': 'Enter 6-digit authenticator code',
+    'zh-cn': '输入验证器中的 6 位数字',
+    'vi': 'Nhập mã 6 số từ ứng dụng xác thực'
+  },
+  "twoFactorTitle": {
+    'en': 'Two-Factor Auth (2FA)',
+    'zh-cn': '两步验证 (2FA)',
+    'vi': 'Xác thực 2 yếu tố (2FA)'
+  },
+  "twoFactorEnabled": {
+    'en': 'Enabled',
+    'zh-cn': '已开启',
+    'vi': 'Đã bật'
+  },
+  "twoFactorDisabled": {
+    'en': 'Disabled',
+    'zh-cn': '未开启',
+    'vi': 'Chưa bật'
+  },
+  "twoFactorSetupBtn": {
+    'en': 'Setup 2FA',
+    'zh-cn': '配置 2FA',
+    'vi': 'Thiết lập 2FA'
+  },
+  "twoFactorEnableBtn": {
+    'en': 'Verify & Enable',
+    'zh-cn': '验证并开启',
+    'vi': 'Xác minh & Bật'
+  },
+  "twoFactorDisableBtn": {
+    'en': 'Disable 2FA',
+    'zh-cn': '关闭 2FA',
+    'vi': 'Tắt 2FA'
+  },
+  "twoFactorSecretLabel": {
+    'en': 'Secret Key (Base32):',
+    'zh-cn': '密钥 (Base32)：',
+    'vi': 'Khóa bí mật (Base32):'
+  },
+  "twoFactorUriLabel": {
+    'en': 'Authenticator URI (otpauth://):',
+    'zh-cn': '验证器链接 (otpauth://)：',
+    'vi': 'Liên kết ứng dụng xác thực (otpauth://):'
+  },
+  "twoFactorHelp": {
+    'en': 'Add the secret key to Google Authenticator, Bitwarden, or Authy, then enter the 6-digit code to verify.',
+    'zh-cn': '将密钥添加到 Google Authenticator、Bitwarden 或 Authy 等验证器后，输入 6 位验证码即可完成开启。',
+    'vi': 'Nhập khóa bí mật vào ứng dụng xác thực (Google Authenticator, Bitwarden, Authy...), sau đó nhập mã 6 số để kích hoạt.'
+  },
 };
 
 const getCurrentLang = () => {
-  const serverLang = window.__DDNS_PRO_LANG__;
+  const serverLang = window.__DDNS_PRO_LANG__ || document.querySelector('meta[name="ddns-pro-lang"]')?.content;
   if (serverLang) {
     return String(serverLang).replaceAll('_', '-').toLowerCase();
   }

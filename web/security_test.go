@@ -476,3 +476,147 @@ func TestAuthClearsStaleClientCookieWithoutDroppingActiveSession(t *testing.T) {
 		t.Fatalf("expected active server session to stay intact, got %q", serverToken)
 	}
 }
+
+func TestStrictCSPAnd2FALoginFlow(t *testing.T) {
+	t.Setenv(util.ConfigFilePathENV, filepath.Join(t.TempDir(), "conf.yaml"))
+	ld.resetAll()
+	t.Cleanup(ld.resetAll)
+
+	totpMu.Lock()
+	pendingTOTPSecret = ""
+	lastUsedTOTPStep = -1
+	totpMu.Unlock()
+
+	hashed, err := util.HashPassword("Str0ng!Pass#2026")
+	if err != nil {
+		t.Fatalf("HashPassword: %v", err)
+	}
+	seed := config.Config{
+		User: config.User{
+			Username: "admin",
+			Password: hashed,
+		},
+		NotAllowWanAccess: true,
+		Lang:              "vi",
+	}
+	if err := seed.SaveConfig(); err != nil {
+		t.Fatalf("SaveConfig: %v", err)
+	}
+
+	// Strict CSP check on login page (no 'unsafe-inline' in script-src)
+	loginRec := httptest.NewRecorder()
+	loginReq := httptest.NewRequest(http.MethodGet, "/login", nil)
+	loginReq.RemoteAddr = "127.0.0.1:1234"
+	AuthAssert(Login)(loginRec, loginReq)
+	csp := loginRec.Header().Get("Content-Security-Policy")
+	if !strings.Contains(csp, "script-src 'self';") {
+		t.Fatalf("expected strict script-src 'self' CSP, got %q", csp)
+	}
+
+	// Log in without 2FA first
+	sessionCookie := &http.Cookie{
+		Name:     cookieName,
+		Value:    "session-secret-token",
+		Path:     "/",
+		Expires:  time.Now().Add(time.Hour),
+		HttpOnly: true,
+	}
+	setSession(sessionCookie, "csrf-token-2fa")
+	t.Cleanup(func() { setSession(&http.Cookie{}, "") })
+
+	// 1. TOTPSetup
+	setupReq := httptest.NewRequest(http.MethodPost, "/totpSetup", strings.NewReader("{}"))
+	setupReq.RemoteAddr = "127.0.0.1:1234"
+	setupReq.AddCookie(sessionCookie)
+	setupReq.Header.Set("X-CSRF-Token", "csrf-token-2fa")
+	setupRec := httptest.NewRecorder()
+	Auth(RequirePostCSRF(TOTPSetup))(setupRec, setupReq)
+	if setupRec.Code != http.StatusOK {
+		t.Fatalf("TOTPSetup status = %d", setupRec.Code)
+	}
+	var setupRes struct {
+		Code int               `json:"Code"`
+		Data map[string]string `json:"Data"`
+	}
+	if err := json.Unmarshal(setupRec.Body.Bytes(), &setupRes); err != nil {
+		t.Fatalf("decode TOTPSetup: %v", err)
+	}
+	secret := setupRes.Data["secret"]
+	if secret == "" || !strings.HasPrefix(setupRes.Data["otpauth"], "otpauth://totp/") {
+		t.Fatalf("unexpected TOTPSetup response: %+v", setupRes)
+	}
+
+	// Find a valid code for current time
+	var validCode string
+	for i := 0; i <= 999999; i++ {
+		cand := strings.ReplaceAll(strings.TrimSpace(
+			func(n int) string {
+				b := make([]byte, 6)
+				for j := 5; j >= 0; j-- {
+					b[j] = byte('0' + n%10)
+					n /= 10
+				}
+				return string(b)
+			}(i)), " ", "")
+		if _, ok := util.VerifyTOTP(secret, cand, time.Now()); ok {
+			validCode = cand
+			break
+		}
+	}
+	if validCode == "" {
+		t.Fatal("failed to compute valid TOTP code")
+	}
+
+	// 2. TOTPEnable
+	enableBody, _ := json.Marshal(map[string]string{"Code": validCode})
+	enableReq := httptest.NewRequest(http.MethodPost, "/totpEnable", bytes.NewReader(enableBody))
+	enableReq.RemoteAddr = "127.0.0.1:1234"
+	enableReq.AddCookie(sessionCookie)
+	enableReq.Header.Set("X-CSRF-Token", "csrf-token-2fa")
+	enableRec := httptest.NewRecorder()
+	Auth(RequirePostCSRF(TOTPEnable))(enableRec, enableReq)
+	if enableRec.Code != http.StatusOK {
+		t.Fatalf("TOTPEnable status = %d", enableRec.Code)
+	}
+
+	// 3. LoginFunc without TOTPCode prompts totpRequired
+	loginBody, _ := json.Marshal(map[string]string{"Username": "admin", "Password": "Str0ng!Pass#2026"})
+	lReq1 := httptest.NewRequest(http.MethodPost, "/loginFunc", bytes.NewReader(loginBody))
+	lReq1.RemoteAddr = "127.0.0.1:1234"
+	lRec1 := httptest.NewRecorder()
+	RequirePost(LoginFunc)(lRec1, lReq1)
+	var lRes1 struct {
+		Code int             `json:"Code"`
+		Data map[string]bool `json:"Data"`
+	}
+	_ = json.Unmarshal(lRec1.Body.Bytes(), &lRes1)
+	if lRes1.Code != http.StatusUnauthorized || !lRes1.Data["totpRequired"] {
+		t.Fatalf("expected totpRequired=true with 401 Code, got %+v", lRes1)
+	}
+
+	// 4. Replay of the same TOTP code used during enrollment must be rejected
+	replayBody, _ := json.Marshal(map[string]string{"Username": "admin", "Password": "Str0ng!Pass#2026", "TOTPCode": validCode})
+	lReq2 := httptest.NewRequest(http.MethodPost, "/loginFunc", bytes.NewReader(replayBody))
+	lReq2.RemoteAddr = "127.0.0.1:1234"
+	lRec2 := httptest.NewRecorder()
+	RequirePost(LoginFunc)(lRec2, lReq2)
+	var lRes2 Result
+	_ = json.Unmarshal(lRec2.Body.Bytes(), &lRes2)
+	if lRes2.Code == http.StatusOK {
+		t.Fatal("expected replayed TOTP code to be rejected")
+	}
+
+	// 5. Reset lastUsedTOTPStep to simulate next time window and verify login succeeds
+	totpMu.Lock()
+	lastUsedTOTPStep = -1
+	totpMu.Unlock()
+	lReq3 := httptest.NewRequest(http.MethodPost, "/loginFunc", bytes.NewReader(replayBody))
+	lReq3.RemoteAddr = "127.0.0.1:1234"
+	lRec3 := httptest.NewRecorder()
+	RequirePost(LoginFunc)(lRec3, lReq3)
+	var lRes3 Result
+	_ = json.Unmarshal(lRec3.Body.Bytes(), &lRes3)
+	if lRes3.Code != http.StatusOK {
+		t.Fatalf("expected login with valid TOTP code to succeed, got %+v", lRes3)
+	}
+}

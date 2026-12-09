@@ -84,6 +84,9 @@ func init() {
 	message.SetString(language.English, "未能获取IPv4地址, 将不会更新", "Failed to get IPv4 address, will not update")
 	message.SetString(language.English, "未能获取IPv6地址, 将不会更新", "Failed to get IPv6 address, will not update")
 	message.SetString(language.English, "已禁用通过系统命令获取IP", "Executing system commands to get IP is disabled")
+	message.SetString(language.English, "请输入两步验证码", "Please enter the two-factor authentication code")
+	message.SetString(language.English, "两步验证码无效或已使用", "Invalid or already used two-factor authentication code")
+	message.SetString(language.English, "已重置两步验证! 请重启ddns-pro", "Two-factor authentication has been reset! Please restart ddns-pro")
 
 	// domains
 	message.SetString(language.English, "域名: %s 不正确", "The domain %s is incorrect")
@@ -198,6 +201,9 @@ func init() {
 	message.SetString(language.Vietnamese, "未能获取IPv4地址, 将不会更新", "Không thể lấy địa chỉ IPv4, bỏ qua cập nhật")
 	message.SetString(language.Vietnamese, "未能获取IPv6地址, 将不会更新", "Không thể lấy địa chỉ IPv6, bỏ qua cập nhật")
 	message.SetString(language.Vietnamese, "已禁用通过系统命令获取IP", "Tính năng lấy IP qua lệnh hệ thống đã bị vô hiệu hóa")
+	message.SetString(language.Vietnamese, "请输入两步验证码", "Vui lòng nhập mã xác thực 2 yếu tố (2FA)")
+	message.SetString(language.Vietnamese, "两步验证码无效或已使用", "Mã xác thực 2 yếu tố không hợp lệ hoặc đã được sử dụng")
+	message.SetString(language.Vietnamese, "已重置两步验证! 请重启ddns-pro", "Đã đặt lại xác thực 2 yếu tố thành công! Vui lòng khởi động lại ddns-pro")
 
 	// domains
 	message.SetString(language.Vietnamese, "域名: %s 不正确", "Tên miền không hợp lệ: %s")

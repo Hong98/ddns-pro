@@ -58,6 +58,9 @@ var customDNS = flag.String("dns", "", "Custom DNS server address, example: 8.8.
 // 重置密码
 var newPassword = flag.String("resetPassword", "", "Reset password to the one entered")
 
+// 重置2FA
+var reset2FA = flag.Bool("reset2FA", false, "Reset two-factor authentication (2FA)")
+
 // 后台运行
 var daemonize = flag.Bool("d", false, "Run in background (daemon/detached)")
 
@@ -111,6 +114,16 @@ func main() {
 		conf, err := config.GetConfigCached()
 		if err == nil {
 			conf.ResetPassword(*newPassword)
+		} else {
+			util.Log("配置文件 %s 不存在, 可通过-c指定配置文件", *configFilePath)
+		}
+		return
+	}
+	// 重置两步验证
+	if *reset2FA {
+		conf, err := config.GetConfigCached()
+		if err == nil {
+			conf.Reset2FA()
 		} else {
 			util.Log("配置文件 %s 不存在, 可通过-c指定配置文件", *configFilePath)
 		}
@@ -212,6 +225,9 @@ func runWebServer() error {
 	mux.HandleFunc("/clearLog", web.Auth(web.RequirePostCSRF(web.ClearLog)))
 	mux.HandleFunc("/webhookTest", web.Auth(web.RequirePostCSRF(web.WebhookTest)))
 	mux.HandleFunc("/testIp", web.Auth(web.RequirePostCSRF(web.TestIP)))
+	mux.HandleFunc("/totpSetup", web.Auth(web.RequirePostCSRF(web.TOTPSetup)))
+	mux.HandleFunc("/totpEnable", web.Auth(web.RequirePostCSRF(web.TOTPEnable)))
+	mux.HandleFunc("/totpDisable", web.Auth(web.RequirePostCSRF(web.TOTPDisable)))
 	mux.HandleFunc("/logout", web.Auth(web.RequirePostCSRF(web.Logout)))
 
 	util.Log("监听 %s", *listen)
