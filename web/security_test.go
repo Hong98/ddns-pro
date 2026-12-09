@@ -503,7 +503,7 @@ func TestStrictCSPAnd2FALoginFlow(t *testing.T) {
 		t.Fatalf("SaveConfig: %v", err)
 	}
 
-	// Strict CSP check on login page (no 'unsafe-inline' in script-src)
+	// Strict CSP and HTML Content-Type check on login page (no 'unsafe-inline' in script-src, no UTF-8 BOM)
 	loginRec := httptest.NewRecorder()
 	loginReq := httptest.NewRequest(http.MethodGet, "/login", nil)
 	loginReq.RemoteAddr = "127.0.0.1:1234"
@@ -511,6 +511,12 @@ func TestStrictCSPAnd2FALoginFlow(t *testing.T) {
 	csp := loginRec.Header().Get("Content-Security-Policy")
 	if !strings.Contains(csp, "script-src 'self';") {
 		t.Fatalf("expected strict script-src 'self' CSP, got %q", csp)
+	}
+	if ct := loginRec.Header().Get("Content-Type"); !strings.Contains(ct, "text/html") {
+		t.Fatalf("expected login Content-Type text/html, got %q", ct)
+	}
+	if strings.HasPrefix(loginRec.Body.String(), "\xef\xbb\xbf") {
+		t.Fatal("login response must not contain UTF-8 BOM")
 	}
 
 	// Log in without 2FA first
@@ -523,6 +529,22 @@ func TestStrictCSPAnd2FALoginFlow(t *testing.T) {
 	}
 	setSession(sessionCookie, "csrf-token-2fa")
 	t.Cleanup(func() { setSession(&http.Cookie{}, "") })
+
+	// Verify Writing page sets explicit text/html Content-Type and has no UTF-8 BOM
+	homeReq := httptest.NewRequest(http.MethodGet, "/", nil)
+	homeReq.RemoteAddr = "127.0.0.1:1234"
+	homeReq.AddCookie(sessionCookie)
+	homeRec := httptest.NewRecorder()
+	Auth(Writing)(homeRec, homeReq)
+	if homeRec.Code != http.StatusOK {
+		t.Fatalf("Writing status = %d", homeRec.Code)
+	}
+	if ct := homeRec.Header().Get("Content-Type"); !strings.Contains(ct, "text/html") {
+		t.Fatalf("expected Writing Content-Type text/html, got %q", ct)
+	}
+	if !strings.HasPrefix(homeRec.Body.String(), "<!DOCTYPE html>") {
+		t.Fatal("Writing response must start with <!DOCTYPE html> without UTF-8 BOM")
+	}
 
 	// 1. TOTPSetup
 	setupReq := httptest.NewRequest(http.MethodPost, "/totpSetup", strings.NewReader("{}"))

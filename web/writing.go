@@ -75,6 +75,7 @@ func Writing(writer http.ResponseWriter, request *http.Request) {
 
 	_, _, csrfToken := getSessionSnapshot()
 
+	writer.Header().Set("Content-Type", "text/html; charset=utf-8")
 	err = tmpl.Execute(writer, struct {
 		DnsConf           string
 		NotAllowWanAccess bool

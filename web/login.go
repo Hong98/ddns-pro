@@ -174,6 +174,7 @@ func Login(writer http.ResponseWriter, request *http.Request) {
 
 	conf, _ := config.GetConfigCached()
 
+	writer.Header().Set("Content-Type", "text/html; charset=utf-8")
 	err = tmpl.Execute(writer, struct {
 		EmptyUser bool   // 未填写用户名和密码
 		Lang      string // 当前后端语言

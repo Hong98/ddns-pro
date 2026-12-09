@@ -1,4 +1,4 @@
-﻿  const __ddnsProLang = document.querySelector('meta[name="ddns-pro-lang"]')?.content || "vi";
+  const __ddnsProLang = document.querySelector('meta[name="ddns-pro-lang"]')?.content || "vi";
 
   const ACTIVE_SECTION_STORAGE_KEY = "ddns_pro_active_section";
   const ACTIVE_CONFIG_INDEX_STORAGE_KEY = "ddns_pro_active_config_index";

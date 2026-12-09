@@ -304,6 +304,9 @@ Công cụ tự động thu thập địa chỉ IPv4 hoặc IPv6 công khai và 
 
 ## Changelog
 
+### v1.6.2 — 2026-12-09
+- Khắc phục lỗi trình duyệt hiển thị mã nguồn HTML thô sau khi đăng nhập (loại bỏ UTF-8 BOM và gắn tường minh `Content-Type: text/html; charset=utf-8`).
+
 ### v1.6.1 — 2026-12-09
 - Chuyển runtime `distroless` sang quyền `root` (`HOME=/root`, `WORKDIR /app`) để tương thích trực tiếp với mount `-v /opt/ddns-pro:/root` không cần `chown`.
 
