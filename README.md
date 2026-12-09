@@ -304,6 +304,9 @@ Công cụ tự động thu thập địa chỉ IPv4 hoặc IPv6 công khai và 
 
 ## Changelog
 
+### v1.7.3 — 2026-12-10
+- Nâng cấp mẫu email khôi phục 2FA và email thử nghiệm sang HTML đa phần (`multipart/alternative`) thiết kế trực quan; bổ sung hiệu ứng trượt, chuyển tab, đóng/mở mục mượt mà và trạng thái spinner loading cho các nút thao tác.
+
 ### v1.7.2 — 2026-12-10
 - Bổ sung cơ chế xác thực SMTP `AUTH LOGIN` (cùng `PLAIN` và `CRAM-MD5`), khắc phục lỗi `504 5.7.4 Unrecognized authentication type` khi gửi mail qua Outlook / Office 365.
 

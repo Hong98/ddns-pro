@@ -30,7 +30,7 @@ var (
 	recoveryCooldownUntil  time.Time
 	recoveryFailedAttempts int
 
-	sendSMTPEmail = util.SendSMTPMail
+	sendSMTPEmail = util.SendSMTPMailWithHTML
 )
 
 func clearPendingTOTP() {
@@ -267,7 +267,8 @@ func TOTPRecoverySend(w http.ResponseWriter, r *http.Request) {
 		conf.Username,
 		code,
 	)
-	if sendErr := sendSMTPEmail(smtpSettingsFromConfig(&conf), conf.Email, subject, body); sendErr != nil {
+	htmlBody := util.BuildRecoveryEmailHTML(conf.Username, code, "10 phút")
+	if sendErr := sendSMTPEmail(smtpSettingsFromConfig(&conf), conf.Email, subject, body, htmlBody); sendErr != nil {
 		totpMu.Lock()
 		recoveryActive = false
 		recoveryCooldownUntil = time.Time{}

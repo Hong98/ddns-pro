@@ -744,9 +744,12 @@ func TestTOTPEmailRecoveryFlow(t *testing.T) {
 
 	origSender := sendSMTPEmail
 	var sentCode string
-	sendSMTPEmail = func(cfg util.SMTPSettings, to, subject, body string) error {
+	sendSMTPEmail = func(cfg util.SMTPSettings, to, subject, body, htmlBody string) error {
 		if to != "recovery@cui.vn" {
 			t.Fatalf("unexpected recovery recipient: %s", to)
+		}
+		if !strings.Contains(htmlBody, "DDNS-PRO Security") {
+			t.Fatalf("expected branded HTML body in recovery email")
 		}
 		sentCode = extractDigitsFromEmailBody(body)
 		return nil
@@ -864,8 +867,11 @@ func TestEndToEndHTTPServerFlow(t *testing.T) {
 	triggerDnsUpdateAfterSave = func(_, _ []config.DnsConfig) {}
 	var lastRecoveryCode string
 	var lastTestPassword string
-	sendSMTPEmail = func(cfg util.SMTPSettings, to, subject, body string) error {
+	sendSMTPEmail = func(cfg util.SMTPSettings, to, subject, body, htmlBody string) error {
 		lastTestPassword = cfg.Password
+		if !strings.Contains(htmlBody, "DDNS-PRO") {
+			t.Fatalf("expected branded HTML email body")
+		}
 		if code := extractDigitsFromEmailBody(body); code != "" {
 			lastRecoveryCode = code
 		}

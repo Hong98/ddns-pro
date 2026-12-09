@@ -53,26 +53,31 @@ document.addEventListener("DOMContentLoaded", () => {
     $loginBtn?.click();
   });
 
-  async function sendRecoveryEmail() {
+  async function sendRecoveryEmail($triggerBtn) {
     const payload = {
       Username: document.getElementById("Username").value,
       Password: document.getElementById("Password").value,
     };
-    const resp = await request.post("./totpRecoverySend", payload);
-    if (resp.Code !== 200) {
-      showMessage({ content: resp.Msg || "Error", type: "error", duration: 5000 });
-      return false;
+    setBtnLoading($triggerBtn, true);
+    try {
+      const resp = await request.post("./totpRecoverySend", payload);
+      if (resp.Code !== 200) {
+        showMessage({ content: resp.Msg || "Error", type: "error", duration: 5000 });
+        return false;
+      }
+      if ($recoveryHintText) {
+        $recoveryHintText.textContent = resp.Msg || "";
+      }
+      showMode("recovery");
+      $recoveryCode?.focus();
+      showMessage({ content: resp.Msg || "OK", type: "success", duration: 4000 });
+      return true;
+    } finally {
+      setBtnLoading($triggerBtn, false);
     }
-    if ($recoveryHintText) {
-      $recoveryHintText.textContent = resp.Msg || "";
-    }
-    showMode("recovery");
-    $recoveryCode?.focus();
-    showMessage({ content: resp.Msg || "OK", type: "success", duration: 4000 });
-    return true;
   }
 
-  async function verifyRecovery(action) {
+  async function verifyRecovery(action, $triggerBtn) {
     const code = ($recoveryCode?.value || "").trim();
     const payload = {
       Username: document.getElementById("Username").value,
@@ -80,6 +85,7 @@ document.addEventListener("DOMContentLoaded", () => {
       RecoveryCode: code,
       Action: action,
     };
+    setBtnLoading($triggerBtn, true);
     try {
       const resp = await request.post("./totpRecoveryVerify", payload);
       if (resp.Code !== 200) {
@@ -109,12 +115,14 @@ document.addEventListener("DOMContentLoaded", () => {
       window.location.href = "./";
     } catch (err) {
       showMessage({ content: err.toString(), type: "error", duration: 5000 });
+    } finally {
+      setBtnLoading($triggerBtn, false);
     }
   }
 
   $forgotTotpBtn?.addEventListener("click", async () => {
     try {
-      await sendRecoveryEmail();
+      await sendRecoveryEmail($forgotTotpBtn);
     } catch (err) {
       showMessage({ content: err.toString(), type: "error", duration: 5000 });
     }
@@ -122,7 +130,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
   $recoveryResendBtn?.addEventListener("click", async () => {
     try {
-      await sendRecoveryEmail();
+      await sendRecoveryEmail($recoveryResendBtn);
     } catch (err) {
       showMessage({ content: err.toString(), type: "error", duration: 5000 });
     }
@@ -133,11 +141,12 @@ document.addEventListener("DOMContentLoaded", () => {
     $totpInput?.focus();
   });
 
-  $recoveryDisableBtn?.addEventListener("click", () => verifyRecovery("disable"));
-  $recoveryRekeyBtn?.addEventListener("click", () => verifyRecovery("rekey"));
+  $recoveryDisableBtn?.addEventListener("click", () => verifyRecovery("disable", $recoveryDisableBtn));
+  $recoveryRekeyBtn?.addEventListener("click", () => verifyRecovery("rekey", $recoveryRekeyBtn));
 
   $rekeyConfirmBtn?.addEventListener("click", async () => {
     const code = ($rekeyCodeInput?.value || "").trim();
+    setBtnLoading($rekeyConfirmBtn, true);
     try {
       const resp = await request.post("./totpEnable", { Code: code });
       if (resp.Code !== 200) {
@@ -147,6 +156,8 @@ document.addEventListener("DOMContentLoaded", () => {
       window.location.href = "./";
     } catch (err) {
       showMessage({ content: err.toString(), type: "error", duration: 5000 });
+    } finally {
+      setBtnLoading($rekeyConfirmBtn, false);
     }
   });
 
@@ -157,6 +168,7 @@ document.addEventListener("DOMContentLoaded", () => {
   document.querySelectorAll(".login_btn").forEach(($el) => {
     $el.addEventListener("click", async (e) => {
       e.preventDefault();
+      setBtnLoading($el, true);
       try {
         const payload = {
           Username: document.getElementById("Username").value,
@@ -201,6 +213,8 @@ document.addEventListener("DOMContentLoaded", () => {
           type: "error",
           duration: 5000,
         });
+      } finally {
+        setBtnLoading($el, false);
       }
     });
   });

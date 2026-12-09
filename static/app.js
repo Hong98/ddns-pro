@@ -455,6 +455,7 @@
       if (!DNS_PROVIDERS[dnsConf[configIndex].DnsName].supportProxied) {
         dnsConf[configIndex].DnsProxied = "";
       }
+      setBtnLoading($el, true);
       try {
         const resp = await request.post("./save", {
           ...globalConf,
@@ -486,7 +487,13 @@
           reloadConf(resp.dnsConf);
         }
       } catch (err) {
-        alert(`${err.toString()}`);
+        showMessage({
+          content: err.toString(),
+          type: "error",
+          duration: 5000,
+        });
+      } finally {
+        setBtnLoading($el, false);
       }
     });
   });
@@ -959,7 +966,7 @@
       const $result = document.querySelector(`[data-ip-result="${ipType}"]`);
       const originalText = $btn.textContent;
 
-      $btn.disabled = true;
+      setBtnLoading($btn, true);
       $btn.textContent = i18n("ipApiTesting");
       if ($result) {
         $result.textContent = "";
@@ -987,7 +994,7 @@
           $result.className = "ip-test-result is-err";
         }
       } finally {
-        $btn.disabled = false;
+        setBtnLoading($btn, false);
         $btn.textContent = originalText;
       }
     });
@@ -1069,6 +1076,8 @@
 
   document.getElementById("clearLogBtn").addEventListener('click', async e => {
     e.preventDefault();
+    const $btn = e.currentTarget;
+    setBtnLoading($btn, true);
     try {
       await request.post("./clearLog", {});
       getLogs();
@@ -1078,6 +1087,8 @@
         type: "error",
         duration: 5000,
       });
+    } finally {
+      setBtnLoading($btn, false);
     }
   });
 
@@ -1100,6 +1111,8 @@
 
   document.getElementById("webhookTestBtn").addEventListener('click', async e => {
     e.preventDefault();
+    const $btn = e.currentTarget;
+    setBtnLoading($btn, true);
     try {
       await request.post("./webhookTest", {
         URL: globalConf.WebhookURL,
@@ -1120,6 +1133,8 @@
         type: "error",
         duration: 5000,
       });
+    } finally {
+      setBtnLoading($btn, false);
     }
   });
 
@@ -1249,6 +1264,7 @@
     }
 
     $setupBtn?.addEventListener("click", async () => {
+      setBtnLoading($setupBtn, true);
       try {
         const resp = await request.post("./totpSetup", {});
         if (resp.Code !== 200 || !resp.Data) {
@@ -1272,11 +1288,14 @@
         $enableCode?.focus();
       } catch (err) {
         showMessage({ content: err.toString(), type: "error", duration: 5000 });
+      } finally {
+        setBtnLoading($setupBtn, false);
       }
     });
 
     $enableBtn?.addEventListener("click", async () => {
       const code = ($enableCode?.value || "").trim();
+      setBtnLoading($enableBtn, true);
       try {
         const resp = await request.post("./totpEnable", { Code: code });
         if (resp.Code !== 200) {
@@ -1290,11 +1309,14 @@
         showMessage({ content: i18n("twoFactorEnabled"), type: "success", duration: 3000 });
       } catch (err) {
         showMessage({ content: err.toString(), type: "error", duration: 5000 });
+      } finally {
+        setBtnLoading($enableBtn, false);
       }
     });
 
     $disableBtn?.addEventListener("click", async () => {
       const code = ($disableCode?.value || "").trim();
+      setBtnLoading($disableBtn, true);
       try {
         const resp = await request.post("./totpDisable", { Code: code });
         if (resp.Code !== 200) {
@@ -1308,10 +1330,13 @@
         showMessage({ content: i18n("twoFactorDisabled"), type: "success", duration: 3000 });
       } catch (err) {
         showMessage({ content: err.toString(), type: "error", duration: 5000 });
+      } finally {
+        setBtnLoading($disableBtn, false);
       }
     });
 
     $emailTestBtn?.addEventListener("click", async () => {
+      setBtnLoading($emailTestBtn, true);
       try {
         const resp = await request.post("./emailTest", {
           Email: globalConf.Email || "",
@@ -1329,6 +1354,8 @@
         showMessage({ content: resp.Msg || i18n("smtpTestBtn"), type: "success", duration: 4000 });
       } catch (err) {
         showMessage({ content: err.toString(), type: "error", duration: 5000 });
+      } finally {
+        setBtnLoading($emailTestBtn, false);
       }
     });
 

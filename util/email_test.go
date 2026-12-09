@@ -112,4 +112,14 @@ func TestSMTPLoginAuthAgainstOutlookStyleServer(t *testing.T) {
 	if _, _, err := auth.Start(&smtp.ServerInfo{Name: "smtp.office365.com", TLS: false}); err == nil {
 		t.Fatal("expected unencrypted non-localhost SMTP LOGIN to be refused")
 	}
+
+	// HTML template must escape XSS payloads
+	htmlOut := BuildRecoveryEmailHTML("<script>alert(1)</script>", "12345678", "10 phút")
+	if strings.Contains(htmlOut, "<script>") || !strings.Contains(htmlOut, "&lt;script&gt;alert(1)&lt;/script&gt;") || !strings.Contains(htmlOut, "12345678") {
+		t.Fatalf("unexpected recovery HTML escaping/output")
+	}
+	testHTML := BuildTestEmailHTML("a@cui.vn", "smtp.office365.com", "starttls")
+	if !strings.Contains(testHTML, "smtp.office365.com") || !strings.Contains(testHTML, "STARTTLS") {
+		t.Fatalf("unexpected test email HTML output")
+	}
 }

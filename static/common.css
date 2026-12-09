@@ -523,12 +523,41 @@ body.sidebar-open {
     padding: 24px 24px 40px;
 }
 
+@keyframes ddnsPanelSlideIn {
+    from {
+        opacity: 0;
+        transform: translateY(10px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+@keyframes ddnsRevealSlide {
+    from {
+        opacity: 0;
+        transform: translateY(6px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+@keyframes ddnsSpin {
+    to {
+        transform: rotate(360deg);
+    }
+}
+
 .section-panel {
     display: none;
 }
 
 .section-panel.is-active {
     display: block;
+    animation: ddnsPanelSlideIn 0.24s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 .section-footer-actions {
@@ -653,7 +682,31 @@ input[type="checkbox"].form-check-inline:focus-visible {
     border-radius: var(--radius-sm);
     font-weight: 500;
     font-size: 13.5px;
-    transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
+    transition: background-color 0.16s ease, border-color 0.16s ease, color 0.16s ease, box-shadow 0.16s ease, transform 0.12s ease, opacity 0.16s ease;
+}
+
+.btn:active:not(:disabled) {
+    transform: translateY(1px);
+}
+
+.btn.is-loading {
+    position: relative;
+    pointer-events: none;
+    opacity: 0.8;
+    cursor: wait;
+}
+
+.btn.is-loading::before {
+    content: "";
+    display: inline-block;
+    width: 13px;
+    height: 13px;
+    margin-right: 7px;
+    vertical-align: -2px;
+    border-radius: 50%;
+    border: 2px solid currentColor;
+    border-right-color: transparent;
+    animation: ddnsSpin 0.65s linear infinite;
 }
 
 .btn-primary {
@@ -1020,16 +1073,21 @@ input[type="checkbox"].form-check-inline:focus-visible {
 
 /* Mobile Sidebar Backdrop */
 .sidebar-backdrop {
-    display: none;
     position: fixed;
     inset: 0;
     z-index: 1035;
     background-color: rgba(15, 23, 42, 0.45);
     backdrop-filter: blur(2px);
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+    transition: opacity 0.22s ease, visibility 0.22s ease;
 }
 
 .sidebar-backdrop.is-open {
-    display: block;
+    opacity: 1;
+    visibility: visible;
+    pointer-events: auto;
 }
 
 /* Login Page */
@@ -1094,19 +1152,54 @@ html:has(body.login-page) {
 .smtp-details {
     border: 1px solid var(--border-color);
     border-radius: var(--radius-md);
-    padding: 10px 14px;
+    padding: 12px 16px;
     background-color: var(--bg-subtle);
+    transition: border-color 0.18s ease, box-shadow 0.18s ease, background-color 0.18s ease;
+}
+
+.smtp-details[open] {
+    border-color: var(--border-strong);
+    box-shadow: var(--shadow-sm);
 }
 
 .smtp-summary {
+    display: flex;
+    align-items: center;
+    gap: 8px;
     cursor: pointer;
     font-weight: 500;
     color: var(--text-primary);
     user-select: none;
+    list-style: none;
+}
+
+.smtp-summary::-webkit-details-marker {
+    display: none;
+}
+
+.smtp-summary::before {
+    content: "";
+    width: 7px;
+    height: 7px;
+    border-right: 2px solid var(--text-muted);
+    border-bottom: 2px solid var(--text-muted);
+    transform: rotate(-45deg);
+    transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+    flex-shrink: 0;
+}
+
+.smtp-details[open] .smtp-summary::before {
+    transform: rotate(45deg);
 }
 
 .smtp-fields {
-    margin-top: 12px;
+    margin-top: 14px;
+    padding-top: 14px;
+    border-top: 1px dashed var(--border-color);
+}
+
+.smtp-details[open] .smtp-fields {
+    animation: ddnsRevealSlide 0.22s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 .login-link-btn {
@@ -1117,6 +1210,13 @@ html:has(body.login-page) {
     color: var(--accent);
     cursor: pointer;
     text-decoration: underline;
+    transition: opacity 0.15s ease, color 0.15s ease;
+}
+
+.login-link-btn.is-loading {
+    opacity: 0.65;
+    cursor: wait;
+    pointer-events: none;
 }
 
 .login-link-btn:hover {
@@ -1145,6 +1245,15 @@ html:has(body.login-page) {
 .login-card {
     width: 100%;
     max-width: 420px;
+    animation: ddnsPanelSlideIn 0.28s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+#totpSetupBox,
+#totpDisableBox,
+#totpGroup,
+#totpRecoveryGroup,
+#totpRekeyGroup {
+    animation: ddnsRevealSlide 0.22s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 .login-card .portlet__head {
@@ -1272,5 +1381,27 @@ html:has(body.login-page) {
 
     .login-card .form-group {
         margin-bottom: 12px;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .section-panel.is-active,
+    .login-card,
+    .smtp-details[open] .smtp-fields,
+    #totpSetupBox,
+    #totpDisableBox,
+    #totpGroup,
+    #totpRecoveryGroup,
+    #totpRekeyGroup {
+        animation: none !important;
+    }
+
+    .app-sidebar,
+    .sidebar-backdrop,
+    .btn,
+    .btn.is-loading::before,
+    input[type="checkbox"].form-check-inline::after {
+        transition: none !important;
+        animation: none !important;
     }
 }

@@ -1,5 +1,16 @@
 const delay = (ms) => new Promise((resolve) => setTimeout(resolve, ms))
 
+const setBtnLoading = ($btn, loading) => {
+  if (!$btn) return
+  $btn.disabled = Boolean(loading)
+  $btn.classList.toggle('is-loading', Boolean(loading))
+  if (loading) {
+    $btn.setAttribute('aria-busy', 'true')
+  } else {
+    $btn.removeAttribute('aria-busy')
+  }
+}
+
 const html2Element = (htmlString) => {
   const doc = new DOMParser().parseFromString(htmlString, 'text/html')
   return doc.body.firstElementChild

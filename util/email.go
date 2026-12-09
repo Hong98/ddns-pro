@@ -5,10 +5,14 @@ import (
 	"crypto/tls"
 	"errors"
 	"fmt"
+	"html"
 	"mime"
+	"mime/multipart"
+	"mime/quotedprintable"
 	"net"
 	"net/mail"
 	"net/smtp"
+	"net/textproto"
 	"strings"
 	"time"
 )
@@ -146,8 +150,100 @@ func selectSMTPAuth(username, password, host, authParam string) smtp.Auth {
 	return smtp.CRAMMD5Auth(username, password)
 }
 
+// BuildRecoveryEmailHTML builds a responsive branded HTML email for 2FA recovery OTP delivery.
+func BuildRecoveryEmailHTML(username, code, validMinutes string) string {
+	safeUser := html.EscapeString(username)
+	safeCode := html.EscapeString(code)
+	safeTTL := html.EscapeString(validMinutes)
+	return fmt.Sprintf(`<!DOCTYPE html>
+<html lang="vi">
+<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"></head>
+<body style="margin:0;padding:24px 12px;background-color:#f3f5f9;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;color:#0f172a;">
+  <table role="presentation" width="100%%" cellspacing="0" cellpadding="0" style="max-width:560px;margin:0 auto;background:#ffffff;border:1px solid #e2e8f0;border-radius:14px;overflow:hidden;">
+    <tr>
+      <td style="padding:22px 26px;background:linear-gradient(135deg,#1d4ed8,#2563eb);color:#ffffff;">
+        <div style="font-size:12px;letter-spacing:0.08em;text-transform:uppercase;opacity:0.88;">DDNS-PRO Security</div>
+        <div style="font-size:20px;font-weight:700;margin-top:4px;">Mã khôi phục xác thực 2 yếu tố (2FA)</div>
+      </td>
+    </tr>
+    <tr>
+      <td style="padding:26px;">
+        <p style="margin:0 0 14px;font-size:14px;line-height:1.6;color:#334155;">Hệ thống nhận được yêu cầu khôi phục hoặc tắt 2FA cho tài khoản quản trị <strong style="color:#0f172a;">%s</strong>.</p>
+        <div style="margin:20px 0;padding:18px 20px;background-color:#eff6ff;border:1px dashed #60a5fa;border-radius:12px;text-align:center;">
+          <div style="font-size:12px;color:#1d4ed8;text-transform:uppercase;letter-spacing:0.06em;margin-bottom:8px;">Mã xác minh dùng một lần</div>
+          <div style="font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:32px;font-weight:700;letter-spacing:6px;color:#1e3a8a;">%s</div>
+          <div style="font-size:12px;color:#475569;margin-top:8px;">Có hiệu lực trong <strong>%s</strong> (tối đa 5 lần nhập sai)</div>
+        </div>
+        <div style="margin-top:16px;padding:12px 14px;background-color:#fef2f2;border:1px solid #fecaca;border-radius:10px;font-size:13px;line-height:1.55;color:#991b1b;">
+          <strong>Lưu ý bảo mật:</strong> Không chia sẻ mã này cho bất kỳ ai. Nếu yêu cầu không phải do quản trị viên thực hiện, hãy đổi mật khẩu tài khoản ngay lập tức.
+        </div>
+      </td>
+    </tr>
+    <tr>
+      <td style="padding:14px 26px;background-color:#f8fafc;border-top:1px solid #e2e8f0;font-size:12px;color:#64748b;">
+        Email tự động từ hệ thống quản trị DDNS-PRO.
+      </td>
+    </tr>
+  </table>
+</body>
+</html>`, safeUser, safeCode, safeTTL)
+}
+
+// BuildTestEmailHTML builds a responsive branded HTML email verifying SMTP connectivity.
+func BuildTestEmailHTML(toEmail, smtpHost, tlsMode string) string {
+	safeTo := html.EscapeString(toEmail)
+	safeHost := html.EscapeString(smtpHost)
+	safeTLS := html.EscapeString(strings.ToUpper(tlsMode))
+	if safeTLS == "" {
+		safeTLS = "STARTTLS"
+	}
+	return fmt.Sprintf(`<!DOCTYPE html>
+<html lang="vi">
+<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"></head>
+<body style="margin:0;padding:24px 12px;background-color:#f3f5f9;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;color:#0f172a;">
+  <table role="presentation" width="100%%" cellspacing="0" cellpadding="0" style="max-width:560px;margin:0 auto;background:#ffffff;border:1px solid #e2e8f0;border-radius:14px;overflow:hidden;">
+    <tr>
+      <td style="padding:22px 26px;background:linear-gradient(135deg,#0f766e,#16a34a);color:#ffffff;">
+        <div style="font-size:12px;letter-spacing:0.08em;text-transform:uppercase;opacity:0.9;">DDNS-PRO Mail</div>
+        <div style="font-size:20px;font-weight:700;margin-top:4px;">Kiểm tra cấu hình email thành công</div>
+      </td>
+    </tr>
+    <tr>
+      <td style="padding:26px;">
+        <p style="margin:0 0 16px;font-size:14px;line-height:1.6;color:#334155;">Kết nối máy chủ gửi email SMTP và địa chỉ email khôi phục 2FA đã sẵn sàng hoạt động.</p>
+        <table role="presentation" width="100%%" cellspacing="0" cellpadding="0" style="background-color:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;font-size:13px;">
+          <tr>
+            <td style="padding:10px 14px;color:#64748b;border-bottom:1px solid #e2e8f0;width:40%%;">Email nhận khôi phục</td>
+            <td style="padding:10px 14px;color:#0f172a;font-weight:600;border-bottom:1px solid #e2e8f0;">%s</td>
+          </tr>
+          <tr>
+            <td style="padding:10px 14px;color:#64748b;border-bottom:1px solid #e2e8f0;">Máy chủ SMTP</td>
+            <td style="padding:10px 14px;color:#0f172a;font-weight:600;border-bottom:1px solid #e2e8f0;">%s</td>
+          </tr>
+          <tr>
+            <td style="padding:10px 14px;color:#64748b;">Chế độ mã hóa</td>
+            <td style="padding:10px 14px;color:#15803d;font-weight:600;">%s</td>
+          </tr>
+        </table>
+      </td>
+    </tr>
+    <tr>
+      <td style="padding:14px 26px;background-color:#f8fafc;border-top:1px solid #e2e8f0;font-size:12px;color:#64748b;">
+        Hãy bấm Lưu cấu hình trong DDNS-PRO để lưu các thiết lập này.
+      </td>
+    </tr>
+  </table>
+</body>
+</html>`, safeTo, safeHost, safeTLS)
+}
+
 // SendSMTPMail delivers a plain-text UTF-8 email using SafeDialControl and TLS 1.2+.
 func SendSMTPMail(cfg SMTPSettings, to, subject, body string) error {
+	return SendSMTPMailWithHTML(cfg, to, subject, body, "")
+}
+
+// SendSMTPMailWithHTML delivers a UTF-8 email (multipart/alternative when htmlBody is non-empty).
+func SendSMTPMailWithHTML(cfg SMTPSettings, to, subject, body, htmlBody string) error {
 	host, hostOK := IsValidSMTPHost(cfg.Host)
 	if !hostOK {
 		return errors.New("SMTP host is invalid or disallowed")
@@ -260,9 +356,41 @@ func SendSMTPMail(cfg SMTPSettings, to, subject, body string) error {
 	msg.WriteString("Subject: " + encodedSubject + "\r\n")
 	msg.WriteString("Date: " + time.Now().UTC().Format(time.RFC1123Z) + "\r\n")
 	msg.WriteString("MIME-Version: 1.0\r\n")
-	msg.WriteString("Content-Type: text/plain; charset=UTF-8\r\n\r\n")
-	msg.WriteString(strings.ReplaceAll(body, "\r\n", "\n"))
-	msg.WriteString("\r\n")
+
+	normalizedText := strings.ReplaceAll(body, "\r\n", "\n")
+	if strings.TrimSpace(htmlBody) == "" {
+		msg.WriteString("Content-Type: text/plain; charset=UTF-8\r\n\r\n")
+		msg.WriteString(normalizedText)
+		msg.WriteString("\r\n")
+	} else {
+		mw := multipart.NewWriter(&msg)
+		msg.WriteString("Content-Type: multipart/alternative; boundary=\"" + mw.Boundary() + "\"\r\n\r\n")
+
+		textHdr := textproto.MIMEHeader{}
+		textHdr.Set("Content-Type", "text/plain; charset=UTF-8")
+		textHdr.Set("Content-Transfer-Encoding", "quoted-printable")
+		textPart, pErr := mw.CreatePart(textHdr)
+		if pErr != nil {
+			_ = w.Close()
+			return pErr
+		}
+		qpw := quotedprintable.NewWriter(textPart)
+		_, _ = qpw.Write([]byte(normalizedText))
+		_ = qpw.Close()
+
+		htmlHdr := textproto.MIMEHeader{}
+		htmlHdr.Set("Content-Type", "text/html; charset=UTF-8")
+		htmlHdr.Set("Content-Transfer-Encoding", "quoted-printable")
+		htmlPart, hErr := mw.CreatePart(htmlHdr)
+		if hErr != nil {
+			_ = w.Close()
+			return hErr
+		}
+		qph := quotedprintable.NewWriter(htmlPart)
+		_, _ = qph.Write([]byte(strings.ReplaceAll(htmlBody, "\r\n", "\n")))
+		_ = qph.Close()
+		_ = mw.Close()
+	}
 
 	if _, err := w.Write(msg.Bytes()); err != nil {
 		_ = w.Close()

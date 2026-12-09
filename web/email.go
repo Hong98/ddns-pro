@@ -52,11 +52,14 @@ func EmailTest(w http.ResponseWriter, r *http.Request) {
 		TLSMode:  strings.TrimSpace(data.SMTPTLSMode),
 	}
 
+	textBody := "Email kiểm tra từ DDNS-PRO. Cấu hình SMTP và địa chỉ email khôi phục 2FA đã sẵn sàng."
+	htmlBody := util.BuildTestEmailHTML(toEmail, host, settings.TLSMode)
 	err := sendSMTPEmail(
 		settings,
 		toEmail,
 		"[DDNS-PRO] Kiểm tra cấu hình email khôi phục 2FA",
-		"Email kiểm tra từ DDNS-PRO. Cấu hình SMTP và địa chỉ email khôi phục 2FA đã sẵn sàng.",
+		textBody,
+		htmlBody,
 	)
 	if err != nil {
 		util.Log("Gửi email thử nghiệm thất bại: %v", err)
