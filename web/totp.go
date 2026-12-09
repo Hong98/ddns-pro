@@ -39,6 +39,10 @@ func markTOTPStepUsed(step int64) {
 // TOTPSetup generates a pending TOTP secret and otpauth:// URI for 2FA enrollment.
 func TOTPSetup(w http.ResponseWriter, r *http.Request) {
 	conf, _ := config.GetConfigCached()
+	if conf.TOTPEnabled && conf.TOTPSecret != "" {
+		returnError(w, util.LogStr("两步验证已开启, 请先禁用后再重新设置"))
+		return
+	}
 	secret, err := util.GenerateTOTPSecret()
 	if err != nil {
 		returnError(w, util.LogStr("异常信息: %s", err.Error()))
@@ -62,6 +66,11 @@ func TOTPSetup(w http.ResponseWriter, r *http.Request) {
 
 // TOTPEnable verifies the initial 6-digit code and persists 2FA configuration.
 func TOTPEnable(w http.ResponseWriter, r *http.Request) {
+	conf, _ := config.GetConfigCached()
+	if conf.TOTPEnabled && conf.TOTPSecret != "" {
+		returnError(w, util.LogStr("两步验证已开启, 请先禁用后再重新设置"))
+		return
+	}
 	var data struct {
 		Code string `json:"Code"`
 	}
@@ -80,7 +89,6 @@ func TOTPEnable(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	conf, _ := config.GetConfigCached()
 	conf.TOTPEnabled = true
 	conf.TOTPSecret = secret
 	if err := conf.SaveConfig(); err != nil {

@@ -87,6 +87,7 @@ func init() {
 	message.SetString(language.English, "请输入两步验证码", "Please enter the two-factor authentication code")
 	message.SetString(language.English, "两步验证码无效或已使用", "Invalid or already used two-factor authentication code")
 	message.SetString(language.English, "已重置两步验证! 请重启ddns-pro", "Two-factor authentication has been reset! Please restart ddns-pro")
+	message.SetString(language.English, "两步验证已开启, 请先禁用后再重新设置", "Two-factor authentication is already enabled; disable it first before re-enrolling")
 
 	// domains
 	message.SetString(language.English, "域名: %s 不正确", "The domain %s is incorrect")
@@ -204,6 +205,7 @@ func init() {
 	message.SetString(language.Vietnamese, "请输入两步验证码", "Vui lòng nhập mã xác thực 2 yếu tố (2FA)")
 	message.SetString(language.Vietnamese, "两步验证码无效或已使用", "Mã xác thực 2 yếu tố không hợp lệ hoặc đã được sử dụng")
 	message.SetString(language.Vietnamese, "已重置两步验证! 请重启ddns-pro", "Đã đặt lại xác thực 2 yếu tố thành công! Vui lòng khởi động lại ddns-pro")
+	message.SetString(language.Vietnamese, "两步验证已开启, 请先禁用后再重新设置", "Xác thực 2 yếu tố đang được bật, vui lòng tắt trước khi thiết lập lại")
 
 	// domains
 	message.SetString(language.Vietnamese, "域名: %s 不正确", "Tên miền không hợp lệ: %s")

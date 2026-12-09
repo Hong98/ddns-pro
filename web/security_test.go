@@ -600,6 +600,28 @@ func TestStrictCSPAnd2FALoginFlow(t *testing.T) {
 	if enableRec.Code != http.StatusOK {
 		t.Fatalf("TOTPEnable status = %d", enableRec.Code)
 	}
+	var enableRes struct {
+		Code int               `json:"Code"`
+		Data map[string]string `json:"Data"`
+	}
+	_ = json.Unmarshal(enableRec.Body.Bytes(), &enableRes)
+	newCookies := enableRec.Result().Cookies()
+	if len(newCookies) == 0 || enableRes.Data["csrfToken"] == "" {
+		t.Fatalf("expected rotated session cookie and csrfToken after TOTPEnable")
+	}
+
+	// 2b. Re-calling TOTPSetup while 2FA is already enabled must be rejected
+	reSetupReq := httptest.NewRequest(http.MethodPost, "/totpSetup", strings.NewReader("{}"))
+	reSetupReq.RemoteAddr = "127.0.0.1:1234"
+	reSetupReq.AddCookie(newCookies[0])
+	reSetupReq.Header.Set("X-CSRF-Token", enableRes.Data["csrfToken"])
+	reSetupRec := httptest.NewRecorder()
+	Auth(RequirePostCSRF(TOTPSetup))(reSetupRec, reSetupReq)
+	var reSetupRes Result
+	_ = json.Unmarshal(reSetupRec.Body.Bytes(), &reSetupRes)
+	if reSetupRes.Code == http.StatusOK {
+		t.Fatal("expected TOTPSetup to be rejected when 2FA is already enabled")
+	}
 
 	// 3. LoginFunc without TOTPCode prompts totpRequired
 	loginBody, _ := json.Marshal(map[string]string{"Username": "admin", "Password": "Str0ng!Pass#2026"})

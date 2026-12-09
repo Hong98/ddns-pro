@@ -304,6 +304,9 @@ Công cụ tự động thu thập địa chỉ IPv4 hoặc IPv6 công khai và 
 
 ## Changelog
 
+### v1.6.4 — 2026-12-10
+- Bổ sung chặn thiết lập đè khóa 2FA khi 2FA đang bật, loại bỏ fallback token theo thời gian và thêm header `Permissions-Policy`.
+
 ### v1.6.3 — 2026-12-10
 - Căn giữa dọc và khóa cuộn trang đăng nhập trên di động (`100dvh`, `overflow: hidden`); siết chặt fail-closed `NotAllowWanAccess`, escape `teamId` ở `vercel` và xóa `pendingTOTPSecret` khi đăng xuất.
 
