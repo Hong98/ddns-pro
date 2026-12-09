@@ -16,6 +16,7 @@ import (
 	"time"
 
 	"github.com/Hong98/ddns-pro/config"
+	"github.com/Hong98/ddns-pro/dns"
 	"github.com/Hong98/ddns-pro/util"
 )
 
@@ -1204,5 +1205,77 @@ func TestSessionPersistenceAcrossContainerRestart(t *testing.T) {
 	}
 	if _, statErr := os.Stat(filepath.Join(dir, ".ddns_pro_session")); !os.IsNotExist(statErr) {
 		t.Fatalf("expected .ddns_pro_session to be deleted on logout, got %v", statErr)
+	}
+}
+
+func TestPublicIPEndpointAndLiveRefresh(t *testing.T) {
+	dir := t.TempDir()
+	confPath := filepath.Join(dir, "conf.yaml")
+	t.Setenv(util.ConfigFilePathENV, confPath)
+
+	ipSrv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		_, _ = w.Write([]byte("203.0.113.77"))
+	}))
+	defer ipSrv.Close()
+
+	hashed, err := util.HashPassword("Str0ng!Pass#2026")
+	if err != nil {
+		t.Fatalf("HashPassword: %v", err)
+	}
+	dc := config.DnsConfig{Name: "1 - Cloudflare"}
+	dc.DNS.Name = "cloudflare"
+	dc.Ipv4.Enable = true
+	dc.Ipv4.GetType = "url"
+	dc.Ipv4.URL = ipSrv.URL
+
+	seed := config.Config{
+		User: config.User{
+			Username: "admin",
+			Password: hashed,
+		},
+		DnsConf:           []config.DnsConfig{dc},
+		NotAllowWanAccess: true,
+		Lang:              "vi",
+	}
+	if err := seed.SaveConfig(); err != nil {
+		t.Fatalf("SaveConfig: %v", err)
+	}
+
+	sessionCookie := &http.Cookie{
+		Name:     cookieName,
+		Value:    "public-ip-session",
+		Path:     "/",
+		Expires:  time.Now().Add(time.Hour),
+		HttpOnly: true,
+	}
+	setSession(sessionCookie, "csrf-public-ip")
+	t.Cleanup(func() { setSession(&http.Cookie{}, "") })
+
+	refReq := httptest.NewRequest(http.MethodPost, "/refreshPublicIp", strings.NewReader(`{"Index":0}`))
+	refReq.RemoteAddr = "127.0.0.1:1234"
+	refReq.AddCookie(sessionCookie)
+	refReq.Header.Set("X-CSRF-Token", "csrf-public-ip")
+	refRec := httptest.NewRecorder()
+	Auth(RequirePostCSRF(RefreshPublicIP))(refRec, refReq)
+	if refRec.Code != http.StatusOK {
+		t.Fatalf("RefreshPublicIP status = %d", refRec.Code)
+	}
+
+	getReq := httptest.NewRequest(http.MethodGet, "/publicIp", nil)
+	getReq.RemoteAddr = "127.0.0.1:1234"
+	getReq.AddCookie(sessionCookie)
+	getRec := httptest.NewRecorder()
+	Auth(PublicIP)(getRec, getReq)
+	var res struct {
+		Code int `json:"Code"`
+		Data struct {
+			Configs []dns.PublicIPStatus `json:"configs"`
+		} `json:"Data"`
+	}
+	if err := json.Unmarshal(getRec.Body.Bytes(), &res); err != nil {
+		t.Fatalf("decode PublicIP response: %v", err)
+	}
+	if res.Code != http.StatusOK || len(res.Data.Configs) != 1 || res.Data.Configs[0].IPv4 != "203.0.113.77" {
+		t.Fatalf("unexpected PublicIP response: %+v", res)
 	}
 }

@@ -224,6 +224,8 @@ func runWebServer() error {
 	mux.HandleFunc("/save", web.Auth(web.RequirePostCSRF(web.Save)))
 	mux.HandleFunc("/setLang", web.Auth(web.RequirePostCSRF(web.SetLang)))
 	mux.HandleFunc("/logs", web.Auth(web.Logs))
+	mux.HandleFunc("/publicIp", web.Auth(web.PublicIP))
+	mux.HandleFunc("/refreshPublicIp", web.Auth(web.RequirePostCSRF(web.RefreshPublicIP)))
 	mux.HandleFunc("/clearLog", web.Auth(web.RequirePostCSRF(web.ClearLog)))
 	mux.HandleFunc("/webhookTest", web.Auth(web.RequirePostCSRF(web.WebhookTest)))
 	mux.HandleFunc("/testIp", web.Auth(web.RequirePostCSRF(web.TestIP)))

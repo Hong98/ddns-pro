@@ -107,6 +107,31 @@
             <span class="sidebar-nav__text" data-i18n="navLogs">Nhật ký hoạt động</span>
           </button>
         </nav>
+
+        <div class="sidebar-ip-section">
+          <div class="sidebar-ip-header">
+            <span class="sidebar-section-label sidebar-ip-title" data-i18n="sidebarPublicIpTitle">IP công khai</span>
+            <button type="button" class="sidebar-ip-refresh" id="refreshPublicIpBtn"
+              data-toggle="tooltip" data-placement="top" data-i18n-attr="title:sidebarRefreshIp,aria-label:sidebarRefreshIp"
+              title="Làm mới IP công khai" aria-label="Làm mới IP công khai">
+              <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <polyline points="23 4 23 10 17 10"></polyline>
+                <path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"></path>
+              </svg>
+            </button>
+          </div>
+          <div class="sidebar-ip-card" id="sidebarIpCard">
+            <div class="sidebar-ip-row" id="sidebarIpv4Row">
+              <span class="sidebar-ip-tag">IPv4</span>
+              <button type="button" class="sidebar-ip-value" id="sidebarIpv4Value" title="">—</button>
+            </div>
+            <div class="sidebar-ip-row" id="sidebarIpv6Row">
+              <span class="sidebar-ip-tag">IPv6</span>
+              <button type="button" class="sidebar-ip-value" id="sidebarIpv6Value" title="">—</button>
+            </div>
+            <div class="sidebar-ip-meta" id="sidebarIpUpdatedAt" style="display: none;"></div>
+          </div>
+        </div>
       </div>
 
       <div class="sidebar-footer">

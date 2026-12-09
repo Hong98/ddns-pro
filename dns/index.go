@@ -1,6 +1,7 @@
 package dns
 
 import (
+	"errors"
 	"reflect"
 	"strings"
 	"sync"
@@ -38,9 +39,107 @@ var (
 		desecEndpoint,
 	}
 
-	Ipcache = [][2]util.IpCache{}
-	runMu   sync.Mutex
+	Ipcache          = [][2]util.IpCache{}
+	runMu            sync.Mutex
+	ipStatusMu       sync.RWMutex
+	publicIPStatuses = []PublicIPStatus{}
 )
+
+// PublicIPStatus stores the latest observed public IPv4/IPv6 addresses for a DNS config slot.
+type PublicIPStatus struct {
+	Index      int    `json:"index"`
+	Name       string `json:"name"`
+	IPv4       string `json:"ipv4"`
+	IPv6       string `json:"ipv6"`
+	IPv4Enable bool   `json:"ipv4Enable"`
+	IPv6Enable bool   `json:"ipv6Enable"`
+	UpdatedAt  int64  `json:"updatedAt"`
+}
+
+func recordPublicIPStatus(idx int, dc config.DnsConfig, v4, v6 string) PublicIPStatus {
+	ipStatusMu.Lock()
+	defer ipStatusMu.Unlock()
+	for len(publicIPStatuses) <= idx {
+		publicIPStatuses = append(publicIPStatuses, PublicIPStatus{Index: len(publicIPStatuses)})
+	}
+	cur := publicIPStatuses[idx]
+	cur.Index = idx
+	cur.Name = dc.Name
+	cur.IPv4Enable = dc.Ipv4.Enable
+	cur.IPv6Enable = dc.Ipv6.Enable
+	if !dc.Ipv4.Enable {
+		cur.IPv4 = ""
+	} else if v4 != "" {
+		cur.IPv4 = v4
+	}
+	if !dc.Ipv6.Enable {
+		cur.IPv6 = ""
+	} else if v6 != "" {
+		cur.IPv6 = v6
+	}
+	if v4 != "" || v6 != "" {
+		cur.UpdatedAt = time.Now().Unix()
+	}
+	publicIPStatuses[idx] = cur
+	return cur
+}
+
+// GetPublicIPStatuses returns a thread-safe snapshot of latest public IPv4/IPv6 addresses per config.
+func GetPublicIPStatuses() []PublicIPStatus {
+	conf, err := config.GetConfigCached()
+	ipStatusMu.RLock()
+	defer ipStatusMu.RUnlock()
+
+	if err != nil {
+		out := make([]PublicIPStatus, len(publicIPStatuses))
+		copy(out, publicIPStatuses)
+		return out
+	}
+
+	out := make([]PublicIPStatus, len(conf.DnsConf))
+	for i, dc := range conf.DnsConf {
+		item := PublicIPStatus{
+			Index:      i,
+			Name:       dc.Name,
+			IPv4Enable: dc.Ipv4.Enable,
+			IPv6Enable: dc.Ipv6.Enable,
+		}
+		if i < len(publicIPStatuses) {
+			if dc.Ipv4.Enable {
+				item.IPv4 = publicIPStatuses[i].IPv4
+			}
+			if dc.Ipv6.Enable {
+				item.IPv6 = publicIPStatuses[i].IPv6
+			}
+			item.UpdatedAt = publicIPStatuses[i].UpdatedAt
+		}
+		out[i] = item
+	}
+	return out
+}
+
+// RefreshPublicIPStatus immediately fetches fresh public IPv4/IPv6 addresses for config idx.
+func RefreshPublicIPStatus(idx int) (PublicIPStatus, error) {
+	conf, err := config.GetConfigCached()
+	if err != nil {
+		return PublicIPStatus{}, err
+	}
+	if len(conf.DnsConf) == 0 {
+		return PublicIPStatus{}, errors.New("no DNS configuration found")
+	}
+	if idx < 0 || idx >= len(conf.DnsConf) {
+		idx = 0
+	}
+	dc := conf.DnsConf[idx]
+	var v4, v6 string
+	if dc.Ipv4.Enable {
+		v4 = dc.GetIpv4Addr()
+	}
+	if dc.Ipv6.Enable {
+		v6 = dc.GetIpv6Addr()
+	}
+	return recordPublicIPStatus(idx, dc, v4, v6), nil
+}
 
 // RunTimer 定时运行
 func RunTimer(delay time.Duration) {
@@ -266,6 +365,26 @@ func ApplySavedConfig(oldConfs, newConfs []config.DnsConfig) {
 	}
 	Ipcache = nextCache
 
+	ipStatusMu.Lock()
+	nextStatuses := make([]PublicIPStatus, len(newConfs))
+	for i, oldIdx := range matchedOld {
+		if oldIdx >= 0 && oldIdx < len(publicIPStatuses) {
+			nextStatuses[i] = publicIPStatuses[oldIdx]
+		}
+		nextStatuses[i].Index = i
+		nextStatuses[i].Name = newConfs[i].Name
+		nextStatuses[i].IPv4Enable = newConfs[i].Ipv4.Enable
+		nextStatuses[i].IPv6Enable = newConfs[i].Ipv6.Enable
+		if !newConfs[i].Ipv4.Enable {
+			nextStatuses[i].IPv4 = ""
+		}
+		if !newConfs[i].Ipv6.Enable {
+			nextStatuses[i].IPv6 = ""
+		}
+	}
+	publicIPStatuses = nextStatuses
+	ipStatusMu.Unlock()
+
 	if len(changedIndices) == 0 {
 		return
 	}
@@ -353,6 +472,7 @@ func runSingleConfig(i int, dc config.DnsConfig, conf *config.Config) {
 	}
 	dnsSelected.Init(&dc, &Ipcache[i][0], &Ipcache[i][1])
 	domains := dnsSelected.AddUpdateDomainRecords()
+	recordPublicIPStatus(i, dc, domains.Ipv4Addr, domains.Ipv6Addr)
 	// webhook
 	v4Status, v6Status := config.ExecWebhook(&domains, conf)
 	// 重置单个cache

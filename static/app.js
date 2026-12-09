@@ -139,6 +139,63 @@
   } catch (_) {
   }
 
+  let publicIpSnapshots = [];
+  let lastRenderedIp = { v4: "", v6: "" };
+  let lastRenderedConfigIdx = -1;
+  let autoRefreshedPublicIpOnce = false;
+
+  function renderSidebarPublicIP() {
+    const $v4Row = document.getElementById("sidebarIpv4Row");
+    const $v6Row = document.getElementById("sidebarIpv6Row");
+    const $v4Val = document.getElementById("sidebarIpv4Value");
+    const $v6Val = document.getElementById("sidebarIpv6Value");
+    const $meta = document.getElementById("sidebarIpUpdatedAt");
+    if (!$v4Val || !$v6Val) return;
+
+    const item = publicIpSnapshots[configIndex] || publicIpSnapshots[0] || null;
+    const activeConf = dnsConf[configIndex] || null;
+    const v4Enabled = item ? item.ipv4Enable : Boolean(activeConf?.Ipv4Enable);
+    const v6Enabled = item ? item.ipv6Enable : Boolean(activeConf?.Ipv6Enable);
+    const v4Text = v4Enabled ? (item?.ipv4 || "—") : i18n("Off");
+    const v6Text = v6Enabled ? (item?.ipv6 || "—") : i18n("Off");
+
+    const sameConfig = lastRenderedConfigIdx === configIndex;
+    const v4Changed = sameConfig && lastRenderedIp.v4 && item?.ipv4 && lastRenderedIp.v4 !== item.ipv4;
+    const v6Changed = sameConfig && lastRenderedIp.v6 && item?.ipv6 && lastRenderedIp.v6 !== item.ipv6;
+    lastRenderedConfigIdx = configIndex;
+    lastRenderedIp.v4 = item?.ipv4 || "";
+    lastRenderedIp.v6 = item?.ipv6 || "";
+
+    $v4Row?.classList.toggle("is-disabled", !v4Enabled);
+    $v6Row?.classList.toggle("is-disabled", !v6Enabled);
+    $v4Val.textContent = v4Text;
+    $v4Val.disabled = !(v4Enabled && item?.ipv4);
+    $v4Val.title = v4Enabled && item?.ipv4 ? item.ipv4 : "";
+    $v6Val.textContent = v6Text;
+    $v6Val.disabled = !(v6Enabled && item?.ipv6);
+    $v6Val.title = v6Enabled && item?.ipv6 ? item.ipv6 : "";
+
+    if (v4Changed && $v4Row) {
+      $v4Row.classList.add("is-updated");
+      setTimeout(() => $v4Row.classList.remove("is-updated"), 1600);
+    }
+    if (v6Changed && $v6Row) {
+      $v6Row.classList.add("is-updated");
+      setTimeout(() => $v6Row.classList.remove("is-updated"), 1600);
+    }
+
+    if ($meta) {
+      if (item && item.updatedAt > 0) {
+        const dt = new Date(item.updatedAt * 1000);
+        const timeStr = dt.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+        $meta.textContent = `${i18n("sidebarIpUpdatedLabel")} ${timeStr}`;
+        $meta.style.display = "";
+      } else {
+        $meta.style.display = "none";
+      }
+    }
+  }
+
   function syncIpStatusPills() {
     const v4Enabled = document.getElementById("Ipv4Enable")?.checked;
     const v6Enabled = document.getElementById("Ipv6Enable")?.checked;
@@ -152,6 +209,7 @@
       $v6Pill.textContent = i18n(v6Enabled ? "statusOn" : "statusOff");
       $v6Pill.classList.toggle("is-on", Boolean(v6Enabled));
     }
+    renderSidebarPublicIP();
   }
 
   document.getElementById("Ipv4Enable")?.addEventListener("change", syncIpStatusPills);
@@ -485,6 +543,7 @@
             duration: 1500,
           });
           reloadConf(resp.dnsConf);
+          setTimeout(() => fetchPublicIP(), 1200);
         }
       } catch (err) {
         showMessage({
@@ -505,6 +564,7 @@
     } catch (_) {
     }
     showConf(configIndex);
+    renderSidebarPublicIP();
   });
 
   const DOMAIN_ROWS_COLLAPSED = 3;
@@ -1025,6 +1085,7 @@
     } finally {
       if (loop) {
         setTimeout(getLogs, 5 * 1000, true);
+        fetchPublicIP();
       }
     }
     const $logs = document.getElementById("logs");
@@ -1107,9 +1168,72 @@
     window.location.href = "./login";
   });
 
+  async function fetchPublicIP() {
+    try {
+      const resp = await request.get("./publicIp");
+      if (resp && resp.Code === 200 && resp.Data && Array.isArray(resp.Data.configs)) {
+        publicIpSnapshots = resp.Data.configs;
+        renderSidebarPublicIP();
+        const cur = publicIpSnapshots[configIndex] || publicIpSnapshots[0];
+        if (!autoRefreshedPublicIpOnce && cur && (cur.ipv4Enable || cur.ipv6Enable) && !cur.ipv4 && !cur.ipv6) {
+          autoRefreshedPublicIpOnce = true;
+          refreshCurrentPublicIP(false);
+        }
+      }
+    } catch (_) {
+    }
+  }
+
+  async function refreshCurrentPublicIP(showFeedback = true) {
+    const $btn = document.getElementById("refreshPublicIpBtn");
+    if ($btn) {
+      $btn.disabled = true;
+      $btn.classList.add("is-spinning");
+    }
+    try {
+      const resp = await request.post("./refreshPublicIp", { Index: Math.max(0, configIndex) });
+      if (resp && resp.Code === 200 && resp.Data && Array.isArray(resp.Data.configs)) {
+        publicIpSnapshots = resp.Data.configs;
+        renderSidebarPublicIP();
+      } else if (showFeedback && resp?.Msg) {
+        showMessage({ content: resp.Msg, type: "error", duration: 4000 });
+      }
+    } catch (err) {
+      if (showFeedback) {
+        showMessage({ content: err.toString(), type: "error", duration: 4000 });
+      }
+    } finally {
+      if ($btn) {
+        $btn.disabled = false;
+        $btn.classList.remove("is-spinning");
+      }
+    }
+  }
+
+  function bindSidebarPublicIPEvents() {
+    document.getElementById("refreshPublicIpBtn")?.addEventListener("click", () => {
+      refreshCurrentPublicIP(true);
+    });
+    [document.getElementById("sidebarIpv4Value"), document.getElementById("sidebarIpv6Value")].forEach($el => {
+      $el?.addEventListener("click", async () => {
+        const val = ($el.title || "").trim();
+        if (!val) return;
+        try {
+          if (navigator.clipboard?.writeText) {
+            await navigator.clipboard.writeText(val);
+            showMessage({ content: `${i18n("sidebarIpCopied")}: ${val}`, type: "success", duration: 2000 });
+          }
+        } catch (_) {
+        }
+      });
+    });
+  }
+
   document.addEventListener('DOMContentLoaded', () => {
     syncIpStatusPills();
+    bindSidebarPublicIPEvents();
     getLogs(true);
+    fetchPublicIP();
   });
 
 

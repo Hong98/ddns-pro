@@ -706,6 +706,26 @@ const I18N_MAP = {
     'zh-cn': '暂不开启，直接进入控制台',
     'vi': 'Bỏ qua, vào trang quản trị (đã tắt 2FA)'
   },
+  "sidebarPublicIpTitle": {
+    'en': 'Public IP',
+    'zh-cn': '公网 IP',
+    'vi': 'IP công khai'
+  },
+  "sidebarRefreshIp": {
+    'en': 'Refresh public IP',
+    'zh-cn': '刷新公网 IP',
+    'vi': 'Làm mới IP công khai'
+  },
+  "sidebarIpCopied": {
+    'en': 'IP address copied to clipboard',
+    'zh-cn': '已复制 IP 地址',
+    'vi': 'Đã sao chép địa chỉ IP'
+  },
+  "sidebarIpUpdatedLabel": {
+    'en': 'Updated:',
+    'zh-cn': '更新:',
+    'vi': 'Cập nhật:'
+  },
 };
 
 const getCurrentLang = () => {

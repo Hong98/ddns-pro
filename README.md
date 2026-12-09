@@ -304,6 +304,9 @@ Công cụ tự động thu thập địa chỉ IPv4 hoặc IPv6 công khai và 
 
 ## Changelog
 
+### v1.8.0 — 2026-12-10
+- Bổ sung thẻ hiển thị địa chỉ IP công khai (IPv4/IPv6) ở menu trượt bên trái, tự động cập nhật theo chu kỳ và khi IP thay đổi kèm nút làm mới và sao chép nhanh.
+
 ### v1.7.6 — 2026-12-10
 - Lưu phiên đăng nhập mã hóa `AES-256-GCM` vào `.ddns_pro_session` (`0600`) để không bị đăng xuất khi pull image và khởi động lại container bằng Docker Compose (vẫn xóa ngay khi đăng xuất, đổi mật khẩu hoặc đặt lại 2FA).
 

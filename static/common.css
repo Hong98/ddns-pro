@@ -310,6 +310,123 @@ body.sidebar-open {
     flex-shrink: 0;
 }
 
+/* Sidebar Public IP Card */
+.sidebar-ip-section {
+    margin-top: 16px;
+    padding-top: 12px;
+    border-top: 1px dashed var(--border-color);
+}
+
+.sidebar-ip-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 4px 6px 10px;
+}
+
+.sidebar-ip-title {
+    padding: 0 !important;
+}
+
+.sidebar-ip-refresh {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 24px;
+    height: 24px;
+    padding: 0;
+    border: 1px solid transparent;
+    border-radius: var(--radius-sm);
+    background: transparent;
+    color: var(--text-muted);
+    cursor: pointer;
+    transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+}
+
+.sidebar-ip-refresh:hover {
+    background-color: var(--bg-hover);
+    border-color: var(--border-color);
+    color: var(--accent);
+}
+
+.sidebar-ip-refresh.is-spinning svg {
+    animation: ddnsSpin 0.7s linear infinite;
+}
+
+.sidebar-ip-card {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding: 10px 10px;
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-md);
+    background-color: var(--bg-subtle);
+}
+
+.sidebar-ip-row {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 3px 4px;
+    border-radius: 5px;
+    transition: background-color 0.25s ease;
+}
+
+.sidebar-ip-row.is-updated {
+    background-color: var(--success-soft);
+}
+
+.sidebar-ip-row.is-disabled {
+    opacity: 0.62;
+}
+
+.sidebar-ip-tag {
+    font-size: 11px;
+    font-weight: 600;
+    line-height: 18px;
+    padding: 0 6px;
+    border-radius: 4px;
+    background-color: var(--bg-hover);
+    color: var(--text-secondary);
+    flex-shrink: 0;
+}
+
+.sidebar-ip-value {
+    flex: 1;
+    min-width: 0;
+    border: none;
+    background: transparent;
+    padding: 0;
+    margin: 0;
+    text-align: right;
+    font-family: var(--font-mono);
+    font-size: 12px;
+    line-height: 18px;
+    font-variant-numeric: tabular-nums;
+    color: var(--text-primary);
+    word-break: break-all;
+    cursor: pointer;
+    transition: color 0.15s ease;
+}
+
+.sidebar-ip-value:hover:not(:disabled) {
+    color: var(--accent);
+}
+
+.sidebar-ip-value:disabled {
+    color: var(--text-muted);
+    cursor: default;
+}
+
+.sidebar-ip-meta {
+    font-size: 11px;
+    color: var(--text-muted);
+    text-align: right;
+    padding: 2px 4px 0;
+    border-top: 1px dashed var(--border-color);
+}
+
 .sidebar-footer {
     padding: 12px;
     border-top: 1px solid var(--border-color);
