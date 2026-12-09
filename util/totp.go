@@ -6,11 +6,15 @@ import (
 	"crypto/sha1"
 	"crypto/subtle"
 	"encoding/base32"
+	"encoding/base64"
 	"encoding/binary"
+	"errors"
 	"fmt"
 	"net/url"
 	"strings"
 	"time"
+
+	qrcode "github.com/skip2/go-qrcode"
 )
 
 const totpPeriodSeconds int64 = 30
@@ -34,6 +38,40 @@ func BuildTOTPAuthURI(issuer, account, secret string) string {
 	q.Set("digits", "6")
 	q.Set("period", "30")
 	return "otpauth://totp/" + label + "?" + q.Encode()
+}
+
+// GenerateTOTPQRCodeDataURI encodes an otpauth:// URI into a base64 PNG data URI.
+func GenerateTOTPQRCodeDataURI(otpauthURI string) (string, error) {
+	if strings.TrimSpace(otpauthURI) == "" {
+		return "", errors.New("empty otpauth URI")
+	}
+	pngBytes, err := qrcode.Encode(otpauthURI, qrcode.Medium, 200)
+	if err != nil {
+		return "", err
+	}
+	return "data:image/png;base64," + base64.StdEncoding.EncodeToString(pngBytes), nil
+}
+
+// GenerateRecoveryCode returns an unbiased 8-digit CSPRNG verification code for 2FA email recovery.
+func GenerateRecoveryCode() (string, error) {
+	const codeLen = 8
+	out := make([]byte, 0, codeLen)
+	var buf [32]byte
+	for len(out) < codeLen {
+		if _, err := rand.Read(buf[:]); err != nil {
+			return "", err
+		}
+		for _, b := range buf {
+			if b >= 250 {
+				continue
+			}
+			out = append(out, '0'+(b%10))
+			if len(out) == codeLen {
+				break
+			}
+		}
+	}
+	return string(out), nil
 }
 
 func computeTOTPCode(key []byte, step int64) string {

@@ -57,6 +57,38 @@
             <input class="form-control form" type="text" inputmode="numeric" maxlength="6" name="TOTPCode" id="TOTPCode"
               autocomplete="one-time-code" data-i18n-attr="placeholder:TOTPCodePlaceholder"
               placeholder="Nhập mã 6 số từ ứng dụng xác thực" />
+            <div id="totpForgotWrap" style="display: none; margin-top: 8px; text-align: right;">
+              <button type="button" class="login-link-btn" id="forgotTotpBtn" data-i18n="forgotTotpLink">Quên mã 2FA? Khôi phục qua email</button>
+            </div>
+          </div>
+
+          <div class="form-group" id="totpRecoveryGroup" style="display: none;">
+            <small class="form-text text-muted" id="recoveryHintText" style="margin-bottom: 8px;"></small>
+            <label for="RecoveryCode" data-i18n="recoveryCodeLabel">Mã khôi phục từ email (8 chữ số)</label>
+            <input class="form-control form" type="text" inputmode="numeric" maxlength="8" name="RecoveryCode" id="RecoveryCode"
+              autocomplete="one-time-code" data-i18n-attr="placeholder:recoveryCodePlaceholder"
+              placeholder="Nhập mã 8 chữ số trong email" />
+            <div class="login-recovery-actions">
+              <button type="button" class="btn btn-primary btn-sm" id="recoveryRekeyBtn" data-i18n="recoveryRekeyBtn">Cấp lại QR 2FA mới</button>
+              <button type="button" class="btn btn-outline-danger btn-sm" id="recoveryDisableBtn" data-i18n="recoveryDisableBtn">Tắt 2FA & đăng nhập</button>
+            </div>
+            <div class="login-recovery-links">
+              <button type="button" class="login-link-btn" id="recoveryResendBtn" data-i18n="recoveryResendBtn">Gửi lại mã qua email</button>
+              <button type="button" class="login-link-btn" id="recoveryBackBtn" data-i18n="recoveryBackBtn">Quay lại nhập mã 2FA</button>
+            </div>
+          </div>
+
+          <div class="form-group" id="totpRekeyGroup" style="display: none;">
+            <small class="form-text text-muted" data-i18n="recoveryRekeyHelp" style="margin-bottom: 10px;"></small>
+            <div class="totp-qr-card totp-qr-card--center" id="rekeyQrCard"></div>
+            <input type="text" class="form-control form-control-sm form" id="rekeySecretValue" readonly style="margin-top: 8px; margin-bottom: 8px; text-align: center;" />
+            <input class="form-control form" type="text" inputmode="numeric" maxlength="6" id="rekeyCodeInput"
+              autocomplete="one-time-code" data-i18n-attr="placeholder:TOTPCodePlaceholder"
+              placeholder="Nhập mã 6 số từ ứng dụng xác thực" />
+            <div class="login-recovery-actions" style="margin-top: 10px;">
+              <button type="button" class="btn btn-primary btn-sm btn-block" id="rekeyConfirmBtn" data-i18n="recoveryRekeyFinishBtn">Kích hoạt 2FA mới & vào trang</button>
+              <button type="button" class="login-link-btn" id="rekeySkipBtn" data-i18n="recoveryEnterDashboardBtn">Bỏ qua, vào trang quản trị (đã tắt 2FA)</button>
+            </div>
           </div>
 
           <button data-i18n="{{- if .EmptyUser -}}LoginInit{{else}}Login{{- end -}}"

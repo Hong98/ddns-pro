@@ -106,7 +106,9 @@ func decryptSecretValue(val string, key []byte) (string, error) {
 }
 
 func hasEncryptedFields(conf *Config) bool {
-	if strings.HasPrefix(conf.TOTPSecret, encryptedPrefix) ||
+	if strings.HasPrefix(conf.Email, encryptedPrefix) ||
+		strings.HasPrefix(conf.TOTPSecret, encryptedPrefix) ||
+		strings.HasPrefix(conf.SMTP.Password, encryptedPrefix) ||
 		strings.HasPrefix(conf.WebhookURL, encryptedPrefix) ||
 		strings.HasPrefix(conf.WebhookRequestBody, encryptedPrefix) ||
 		strings.HasPrefix(conf.WebhookHeaders, encryptedPrefix) {
@@ -123,7 +125,7 @@ func hasEncryptedFields(conf *Config) bool {
 }
 
 func hasPlaintextSecrets(conf *Config) bool {
-	for _, s := range []string{conf.TOTPSecret, conf.WebhookURL, conf.WebhookRequestBody, conf.WebhookHeaders} {
+	for _, s := range []string{conf.Email, conf.TOTPSecret, conf.SMTP.Password, conf.WebhookURL, conf.WebhookRequestBody, conf.WebhookHeaders} {
 		if s != "" && !strings.HasPrefix(s, encryptedPrefix) {
 			return true
 		}
@@ -144,7 +146,13 @@ func encryptConfigForStorage(conf *Config, key []byte) (Config, error) {
 	copy(out.DnsConf, conf.DnsConf)
 
 	var err error
+	if out.Email, err = encryptSecretValue(out.Email, key); err != nil {
+		return Config{}, err
+	}
 	if out.TOTPSecret, err = encryptSecretValue(out.TOTPSecret, key); err != nil {
+		return Config{}, err
+	}
+	if out.SMTP.Password, err = encryptSecretValue(out.SMTP.Password, key); err != nil {
 		return Config{}, err
 	}
 	if out.WebhookURL, err = encryptSecretValue(out.WebhookURL, key); err != nil {
@@ -172,7 +180,13 @@ func encryptConfigForStorage(conf *Config, key []byte) (Config, error) {
 
 func decryptConfigFromStorage(conf *Config, key []byte) error {
 	var err error
+	if conf.Email, err = decryptSecretValue(conf.Email, key); err != nil {
+		return err
+	}
 	if conf.TOTPSecret, err = decryptSecretValue(conf.TOTPSecret, key); err != nil {
+		return err
+	}
+	if conf.SMTP.Password, err = decryptSecretValue(conf.SMTP.Password, key); err != nil {
 		return err
 	}
 	if conf.WebhookURL, err = decryptSecretValue(conf.WebhookURL, key); err != nil {

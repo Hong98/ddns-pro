@@ -49,6 +49,13 @@ func checkAndSaveWithRotation(request *http.Request) (string, bool) {
 	var data struct {
 		Username           string       `json:"Username"`
 		Password           string       `json:"Password"`
+		Email              string       `json:"Email"`
+		SMTPHost           string       `json:"SMTPHost"`
+		SMTPPort           int          `json:"SMTPPort"`
+		SMTPUsername       string       `json:"SMTPUsername"`
+		SMTPPassword       string       `json:"SMTPPassword"`
+		SMTPFrom           string       `json:"SMTPFrom"`
+		SMTPTLSMode        string       `json:"SMTPTLSMode"`
 		Lang               string       `json:"Lang"`
 		NotAllowWanAccess  bool         `json:"NotAllowWanAccess"`
 		WebhookURL         string       `json:"WebhookURL"`
@@ -64,6 +71,26 @@ func checkAndSaveWithRotation(request *http.Request) (string, bool) {
 	}
 	usernameNew := strings.TrimSpace(data.Username)
 	passwordNew := data.Password
+	emailNew := strings.TrimSpace(data.Email)
+	if emailNew != "" {
+		cleanEmail, ok := util.ValidateEmail(emailNew)
+		if !ok {
+			return util.LogStr("邮箱格式不正确"), false
+		}
+		emailNew = cleanEmail
+	}
+	smtpHost := strings.TrimSpace(data.SMTPHost)
+	if smtpHost != "" && (strings.ContainsAny(smtpHost, "\r\n\x00 ") || data.SMTPPort < 0 || data.SMTPPort > 65535 || util.IsBlockedMetadataURL("http://"+smtpHost)) {
+		return util.LogStr("SMTP 服务器或端口配置不正确"), false
+	}
+	smtpFrom := strings.TrimSpace(data.SMTPFrom)
+	if smtpFrom != "" {
+		cleanFrom, ok := util.ValidateEmail(smtpFrom)
+		if !ok {
+			return util.LogStr("邮箱格式不正确"), false
+		}
+		smtpFrom = cleanFrom
+	}
 
 	if strings.TrimSpace(data.Lang) != "" {
 		conf.Lang = util.InitLogLang(data.Lang)
@@ -72,6 +99,23 @@ func checkAndSaveWithRotation(request *http.Request) (string, bool) {
 	}
 
 	conf.NotAllowWanAccess = data.NotAllowWanAccess
+	conf.Email = emailNew
+	conf.SMTP.Host = smtpHost
+	conf.SMTP.Port = data.SMTPPort
+	conf.SMTP.Username = strings.TrimSpace(data.SMTPUsername)
+	if data.SMTPPassword != "" {
+		conf.SMTP.Password = data.SMTPPassword
+	} else if smtpHost == "" && conf.SMTP.Username == "" && smtpFrom == "" {
+		conf.SMTP.Password = ""
+	}
+	conf.SMTP.From = smtpFrom
+	tlsMode := strings.ToLower(strings.TrimSpace(data.SMTPTLSMode))
+	switch tlsMode {
+	case "starttls", "ssl", "none":
+		conf.SMTP.TLSMode = tlsMode
+	default:
+		conf.SMTP.TLSMode = ""
+	}
 	conf.WebhookURL = strings.TrimSpace(data.WebhookURL)
 	conf.WebhookRequestBody = strings.TrimSpace(data.WebhookRequestBody)
 	conf.WebhookHeaders = strings.TrimSpace(data.WebhookHeaders)

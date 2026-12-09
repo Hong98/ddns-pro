@@ -217,6 +217,8 @@ func runWebServer() error {
 	mux.HandleFunc("/favicon.ico", web.AuthAssert(faviconFsFunc))
 	mux.HandleFunc("/login", web.AuthAssert(web.Login))
 	mux.HandleFunc("/loginFunc", web.AuthAssert(web.RequirePost(web.LoginFunc)))
+	mux.HandleFunc("/totpRecoverySend", web.AuthAssert(web.RequirePost(web.TOTPRecoverySend)))
+	mux.HandleFunc("/totpRecoveryVerify", web.AuthAssert(web.RequirePost(web.TOTPRecoveryVerify)))
 
 	mux.HandleFunc("/", web.Auth(web.Writing))
 	mux.HandleFunc("/save", web.Auth(web.RequirePostCSRF(web.Save)))
@@ -225,6 +227,7 @@ func runWebServer() error {
 	mux.HandleFunc("/clearLog", web.Auth(web.RequirePostCSRF(web.ClearLog)))
 	mux.HandleFunc("/webhookTest", web.Auth(web.RequirePostCSRF(web.WebhookTest)))
 	mux.HandleFunc("/testIp", web.Auth(web.RequirePostCSRF(web.TestIP)))
+	mux.HandleFunc("/emailTest", web.Auth(web.RequirePostCSRF(web.EmailTest)))
 	mux.HandleFunc("/totpSetup", web.Auth(web.RequirePostCSRF(web.TOTPSetup)))
 	mux.HandleFunc("/totpEnable", web.Auth(web.RequirePostCSRF(web.TOTPEnable)))
 	mux.HandleFunc("/totpDisable", web.Auth(web.RequirePostCSRF(web.TOTPDisable)))

@@ -304,6 +304,10 @@ Công cụ tự động thu thập địa chỉ IPv4 hoặc IPv6 công khai và 
 
 ## Changelog
 
+### v1.7.0 — 2026-12-10
+- Hiển thị mã QR (`data:image/png;base64`) khi thiết lập xác thực 2 yếu tố (2FA / TOTP) tương thích CSP nghiêm ngặt.
+- Bổ sung gán email tài khoản cùng cấu hình máy chủ SMTP (mã hóa `AES-256-GCM`) cho phép gửi mã xác minh 8 chữ số để khôi phục QR 2FA mới hoặc tắt 2FA qua email.
+
 ### v1.6.4 — 2026-12-10
 - Bổ sung chặn thiết lập đè khóa 2FA khi 2FA đang bật, loại bỏ fallback token theo thời gian và thêm header `Permissions-Policy`.
 

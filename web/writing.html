@@ -510,6 +510,15 @@
                 </div>
 
                 <div class="form-group row">
+                  <label data-i18n="recoveryEmailLabel" for="Email" class="col-sm-3 col-md-2 col-form-label">Email khôi phục 2FA</label>
+                  <div class="col-sm-9 col-md-10">
+                    <input class="form-control form" type="email" name="Email" id="Email" value="{{.Email}}"
+                      data-i18n-attr="placeholder:recoveryEmailPlaceholder" placeholder="Ví dụ: admin@example.com" autocomplete="email" aria-describedby="emailHelp" />
+                    <small data-i18n="recoveryEmailHelp" id="emailHelp" class="form-text text-muted"></small>
+                  </div>
+                </div>
+
+                <div class="form-group row">
                   <label data-i18n="twoFactorTitle" class="col-sm-3 col-md-2 col-form-label">Xác thực 2 yếu tố (2FA)</label>
                   <div class="col-sm-9 col-md-10">
                     <div class="d-flex align-items-center" style="gap: 10px; flex-wrap: wrap;">
@@ -517,7 +526,11 @@
                       <button type="button" class="btn btn-outline-primary btn-sm" id="totpSetupBtn" data-i18n="twoFactorSetupBtn">Thiết lập 2FA</button>
                     </div>
                     <div id="totpSetupBox" style="display: none; margin-top: 12px;">
-                      <small class="form-text text-muted" data-i18n="twoFactorHelp" style="margin-bottom: 8px;"></small>
+                      <small class="form-text text-muted" data-i18n="twoFactorHelp" style="margin-bottom: 10px;"></small>
+                      <div class="form-group" id="totpQrWrap" style="display: none; margin-bottom: 10px;">
+                        <label data-i18n="twoFactorQrLabel" style="display: block;">Mã QR (quét bằng ứng dụng xác thực):</label>
+                        <div class="totp-qr-card" id="totpQrCard"></div>
+                      </div>
                       <div class="form-group" style="margin-bottom: 8px;">
                         <label for="totpSecretValue" data-i18n="twoFactorSecretLabel">Khóa bí mật (Base32):</label>
                         <input type="text" class="form-control form-control-sm form" id="totpSecretValue" readonly />
@@ -539,6 +552,54 @@
                         <button type="button" class="btn btn-outline-danger btn-sm" id="totpDisableBtn" data-i18n="twoFactorDisableBtn">Tắt 2FA</button>
                       </div>
                     </div>
+                  </div>
+                </div>
+
+                <div class="form-group row">
+                  <label data-i18n="smtpTitle" class="col-sm-3 col-md-2 col-form-label">Máy chủ gửi email (SMTP)</label>
+                  <div class="col-sm-9 col-md-10">
+                    <details class="smtp-details" {{if .SMTPHost}}open{{end}}>
+                      <summary class="smtp-summary" data-i18n="smtpTitle">Máy chủ gửi email (SMTP)</summary>
+                      <div class="smtp-fields">
+                        <div class="form-row">
+                          <div class="form-group col-md-6">
+                            <label for="SMTPHost" data-i18n="smtpHostLabel">Máy chủ SMTP</label>
+                            <input class="form-control form-control-sm form" id="SMTPHost" name="SMTPHost" value="{{.SMTPHost}}" placeholder="smtp.gmail.com" />
+                          </div>
+                          <div class="form-group col-md-3">
+                            <label for="SMTPPort" data-i18n="smtpPortLabel">Cổng SMTP</label>
+                            <input class="form-control form-control-sm form" type="number" min="1" max="65535" id="SMTPPort" name="SMTPPort" value="{{if .SMTPPort}}{{.SMTPPort}}{{end}}" placeholder="587" />
+                          </div>
+                          <div class="form-group col-md-3">
+                            <label for="SMTPTLSMode" data-i18n="smtpTLSLabel">Bảo mật TLS</label>
+                            <select class="form-control form-control-sm form" id="SMTPTLSMode" name="SMTPTLSMode">
+                              <option value="starttls" data-i18n="smtpTLSStartTLS" {{if or (eq .SMTPTLSMode "") (eq .SMTPTLSMode "starttls")}}selected{{end}}>STARTTLS (587)</option>
+                              <option value="ssl" data-i18n="smtpTLSSSL" {{if eq .SMTPTLSMode "ssl"}}selected{{end}}>SSL / TLS (465)</option>
+                              <option value="none" data-i18n="smtpTLSNone" {{if eq .SMTPTLSMode "none"}}selected{{end}}>Không mã hóa (25)</option>
+                            </select>
+                          </div>
+                        </div>
+                        <div class="form-row">
+                          <div class="form-group col-md-4">
+                            <label for="SMTPUsername" data-i18n="smtpUsernameLabel">Tài khoản SMTP</label>
+                            <input class="form-control form-control-sm form" id="SMTPUsername" name="SMTPUsername" value="{{.SMTPUsername}}" autocomplete="off" />
+                          </div>
+                          <div class="form-group col-md-4">
+                            <label for="SMTPPassword" data-i18n="smtpPasswordLabel">Mật khẩu SMTP</label>
+                            <input class="form-control form-control-sm form" type="password" id="SMTPPassword" name="SMTPPassword" autocomplete="new-password"
+                              {{if .HasSMTPPassword}}data-i18n-attr="placeholder:smtpPasswordSavedPlaceholder" placeholder="Đã lưu (để trống nếu giữ nguyên)"{{end}} />
+                          </div>
+                          <div class="form-group col-md-4">
+                            <label for="SMTPFrom" data-i18n="smtpFromLabel">Email người gửi (From)</label>
+                            <input class="form-control form-control-sm form" type="email" id="SMTPFrom" name="SMTPFrom" value="{{.SMTPFrom}}" />
+                          </div>
+                        </div>
+                        <div class="d-flex align-items-center" style="gap: 10px; flex-wrap: wrap;">
+                          <button type="button" class="btn btn-outline-secondary btn-sm" id="emailTestBtn" data-i18n="smtpTestBtn">Gửi email thử nghiệm</button>
+                          <small class="form-text text-muted" data-i18n="smtpHelp" style="margin-top: 0;"></small>
+                        </div>
+                      </div>
+                    </details>
                   </div>
                 </div>
               </div>

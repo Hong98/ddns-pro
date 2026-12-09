@@ -80,6 +80,13 @@ func Writing(writer http.ResponseWriter, request *http.Request) {
 		DnsConf           string
 		NotAllowWanAccess bool
 		Username          string
+		Email             string
+		SMTPHost          string
+		SMTPPort          int
+		SMTPUsername      string
+		HasSMTPPassword   bool
+		SMTPFrom          string
+		SMTPTLSMode       string
 		Lang              string
 		TOTPEnabled       bool
 		CsrfToken         string
@@ -92,6 +99,13 @@ func Writing(writer http.ResponseWriter, request *http.Request) {
 		DnsConf:           getDnsConfStr(conf.DnsConf),
 		NotAllowWanAccess: conf.NotAllowWanAccess,
 		Username:          conf.User.Username,
+		Email:             conf.User.Email,
+		SMTPHost:          conf.SMTP.Host,
+		SMTPPort:          conf.SMTP.Port,
+		SMTPUsername:      conf.SMTP.Username,
+		HasSMTPPassword:   conf.SMTP.Password != "",
+		SMTPFrom:          conf.SMTP.From,
+		SMTPTLSMode:       conf.SMTP.TLSMode,
 		Lang:              util.NormalizeLang(conf.Lang),
 		TOTPEnabled:       conf.TOTPEnabled,
 		CsrfToken:         csrfToken,

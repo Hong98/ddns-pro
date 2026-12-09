@@ -3,6 +3,141 @@ document.addEventListener("DOMContentLoaded", () => {
   const serverLang = langMeta ? langMeta.content : "";
   const $totpGroup = document.getElementById("totpGroup");
   const $totpInput = document.getElementById("TOTPCode");
+  const $totpForgotWrap = document.getElementById("totpForgotWrap");
+  const $forgotTotpBtn = document.getElementById("forgotTotpBtn");
+  const $recoveryGroup = document.getElementById("totpRecoveryGroup");
+  const $recoveryHintText = document.getElementById("recoveryHintText");
+  const $recoveryCode = document.getElementById("RecoveryCode");
+  const $recoveryRekeyBtn = document.getElementById("recoveryRekeyBtn");
+  const $recoveryDisableBtn = document.getElementById("recoveryDisableBtn");
+  const $recoveryResendBtn = document.getElementById("recoveryResendBtn");
+  const $recoveryBackBtn = document.getElementById("recoveryBackBtn");
+  const $rekeyGroup = document.getElementById("totpRekeyGroup");
+  const $rekeyQrCard = document.getElementById("rekeyQrCard");
+  const $rekeySecretValue = document.getElementById("rekeySecretValue");
+  const $rekeyCodeInput = document.getElementById("rekeyCodeInput");
+  const $rekeyConfirmBtn = document.getElementById("rekeyConfirmBtn");
+  const $rekeySkipBtn = document.getElementById("rekeySkipBtn");
+  const $loginBtn = document.querySelector(".login_btn");
+
+  function setCSRFMeta(token) {
+    if (!token) return;
+    let meta = document.querySelector('meta[name="csrf-token"]');
+    if (!meta) {
+      meta = document.createElement("meta");
+      meta.setAttribute("name", "csrf-token");
+      document.head.appendChild(meta);
+    }
+    meta.setAttribute("content", token);
+  }
+
+  function showMode(mode) {
+    if ($totpGroup) $totpGroup.style.display = mode === "totp" ? "" : "none";
+    if ($recoveryGroup) $recoveryGroup.style.display = mode === "recovery" ? "" : "none";
+    if ($rekeyGroup) $rekeyGroup.style.display = mode === "rekey" ? "" : "none";
+    if ($loginBtn) $loginBtn.style.display = (mode === "recovery" || mode === "rekey") ? "none" : "";
+  }
+
+  async function sendRecoveryEmail() {
+    const payload = {
+      Username: document.getElementById("Username").value,
+      Password: document.getElementById("Password").value,
+    };
+    const resp = await request.post("./totpRecoverySend", payload);
+    if (resp.Code !== 200) {
+      showMessage({ content: resp.Msg || "Error", type: "error", duration: 5000 });
+      return false;
+    }
+    if ($recoveryHintText) {
+      $recoveryHintText.textContent = resp.Msg || "";
+    }
+    showMode("recovery");
+    $recoveryCode?.focus();
+    showMessage({ content: resp.Msg || "OK", type: "success", duration: 4000 });
+    return true;
+  }
+
+  async function verifyRecovery(action) {
+    const code = ($recoveryCode?.value || "").trim();
+    const payload = {
+      Username: document.getElementById("Username").value,
+      Password: document.getElementById("Password").value,
+      RecoveryCode: code,
+      Action: action,
+    };
+    try {
+      const resp = await request.post("./totpRecoveryVerify", payload);
+      if (resp.Code !== 200) {
+        showMessage({ content: resp.Msg || "Error", type: "error", duration: 5000 });
+        return;
+      }
+      if (serverLang) {
+        localStorage.setItem("lang", serverLang);
+      }
+      if (action === "rekey" && resp.Data && resp.Data.qrDataUri && resp.Data.qrDataUri.startsWith("data:image/png;base64,")) {
+        setCSRFMeta(resp.Data.csrfToken);
+        if ($rekeyQrCard) {
+          $rekeyQrCard.textContent = "";
+          const qrImg = document.createElement("img");
+          qrImg.className = "totp-qr-img";
+          qrImg.alt = "New 2FA QR Code";
+          qrImg.width = 168;
+          qrImg.height = 168;
+          qrImg.src = resp.Data.qrDataUri;
+          $rekeyQrCard.appendChild(qrImg);
+        }
+        if ($rekeySecretValue) $rekeySecretValue.value = resp.Data.secret || "";
+        showMode("rekey");
+        $rekeyCodeInput?.focus();
+        return;
+      }
+      window.location.href = "./";
+    } catch (err) {
+      showMessage({ content: err.toString(), type: "error", duration: 5000 });
+    }
+  }
+
+  $forgotTotpBtn?.addEventListener("click", async () => {
+    try {
+      await sendRecoveryEmail();
+    } catch (err) {
+      showMessage({ content: err.toString(), type: "error", duration: 5000 });
+    }
+  });
+
+  $recoveryResendBtn?.addEventListener("click", async () => {
+    try {
+      await sendRecoveryEmail();
+    } catch (err) {
+      showMessage({ content: err.toString(), type: "error", duration: 5000 });
+    }
+  });
+
+  $recoveryBackBtn?.addEventListener("click", () => {
+    showMode("totp");
+    $totpInput?.focus();
+  });
+
+  $recoveryDisableBtn?.addEventListener("click", () => verifyRecovery("disable"));
+  $recoveryRekeyBtn?.addEventListener("click", () => verifyRecovery("rekey"));
+
+  $rekeyConfirmBtn?.addEventListener("click", async () => {
+    const code = ($rekeyCodeInput?.value || "").trim();
+    try {
+      const resp = await request.post("./totpEnable", { Code: code });
+      if (resp.Code !== 200) {
+        showMessage({ content: resp.Msg || "Error", type: "error", duration: 5000 });
+        return;
+      }
+      window.location.href = "./";
+    } catch (err) {
+      showMessage({ content: err.toString(), type: "error", duration: 5000 });
+    }
+  });
+
+  $rekeySkipBtn?.addEventListener("click", () => {
+    window.location.href = "./";
+  });
 
   document.querySelectorAll(".login_btn").forEach(($el) => {
     $el.addEventListener("click", async (e) => {
@@ -22,7 +157,10 @@ document.addEventListener("DOMContentLoaded", () => {
             localStorage.setItem("lang", serverLang);
           }
           if (resp.Data && resp.Data.totpRequired && $totpGroup && $totpInput) {
-            $totpGroup.style.display = "";
+            showMode("totp");
+            if ($totpForgotWrap) {
+              $totpForgotWrap.style.display = resp.Data.recoveryAvailable ? "" : "none";
+            }
             $totpInput.focus();
             showMessage({
               content: resp.Msg,

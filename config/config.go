@@ -76,6 +76,7 @@ type Config struct {
 	DnsConf []DnsConfig
 	User
 	Webhook
+	SMTP SMTPConfig `yaml:"smtp,omitempty"`
 	// 禁止公网访问
 	NotAllowWanAccess bool
 	// 语言

@@ -2,6 +2,7 @@ package util
 
 import (
 	"encoding/base32"
+	"strings"
 	"testing"
 	"time"
 )
@@ -14,6 +15,14 @@ func TestTOTPGenerateAndVerify(t *testing.T) {
 	uri := BuildTOTPAuthURI("DDNS-PRO", "admin", secret)
 	if uri == "" {
 		t.Fatal("expected non-empty otpauth URI")
+	}
+	qrURI, err := GenerateTOTPQRCodeDataURI(uri)
+	if err != nil || !strings.HasPrefix(qrURI, "data:image/png;base64,") {
+		t.Fatalf("GenerateTOTPQRCodeDataURI failed: err=%v prefix=%q", err, qrURI)
+	}
+	recCode, err := GenerateRecoveryCode()
+	if err != nil || len(recCode) != 8 {
+		t.Fatalf("GenerateRecoveryCode failed: code=%q err=%v", recCode, err)
 	}
 
 	key, err := base32.StdEncoding.WithPadding(base32.NoPadding).DecodeString(secret)
@@ -41,5 +50,23 @@ func TestTOTPGenerateAndVerify(t *testing.T) {
 	// Invalid code rejected
 	if _, ok := VerifyTOTP(secret, "abcdef", now); ok {
 		t.Fatal("expected non-numeric code to be rejected")
+	}
+}
+
+func TestEmailValidationMaskingAndSMTPSecurity(t *testing.T) {
+	addr, ok := ValidateEmail("  Hong98@cui.vn ")
+	if !ok || addr != "Hong98@cui.vn" {
+		t.Fatalf("ValidateEmail valid failed: %q %v", addr, ok)
+	}
+	for _, bad := range []string{"", "not-an-email", "a@b", "user@domain.com\r\nBcc: evil@x.com", "Name <a@b.com>"} {
+		if _, ok := ValidateEmail(bad); ok {
+			t.Fatalf("expected invalid email %q to be rejected", bad)
+		}
+	}
+	if got := MaskEmail("hong98@cui.vn"); got != "h***8@cui.vn" {
+		t.Fatalf("MaskEmail = %q, want h***8@cui.vn", got)
+	}
+	if err := SendSMTPMail(SMTPSettings{Host: "169.254.169.254", Port: 587, From: "a@b.com"}, "c@d.com", "sub", "body"); err == nil {
+		t.Fatal("expected blocked metadata SMTP host to fail")
 	}
 }

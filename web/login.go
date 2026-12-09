@@ -278,10 +278,18 @@ func LoginFunc(w http.ResponseWriter, r *http.Request) {
 		if conf.TOTPEnabled && conf.TOTPSecret != "" {
 			if strings.TrimSpace(data.TOTPCode) == "" {
 				w.Header().Set("Content-Type", "application/json; charset=utf-8")
+				recoveryAvailable := conf.Email != "" && conf.SMTP.Host != ""
+				respData := map[string]interface{}{
+					"totpRequired":      true,
+					"recoveryAvailable": recoveryAvailable,
+				}
+				if recoveryAvailable {
+					respData["maskedEmail"] = util.MaskEmail(conf.Email)
+				}
 				_ = json.NewEncoder(w).Encode(&Result{
 					Code: http.StatusUnauthorized,
 					Msg:  util.LogStr("请输入两步验证码"),
-					Data: map[string]bool{"totpRequired": true},
+					Data: respData,
 				})
 				return
 			}

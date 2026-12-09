@@ -88,6 +88,14 @@ func init() {
 	message.SetString(language.English, "两步验证码无效或已使用", "Invalid or already used two-factor authentication code")
 	message.SetString(language.English, "已重置两步验证! 请重启ddns-pro", "Two-factor authentication has been reset! Please restart ddns-pro")
 	message.SetString(language.English, "两步验证已开启, 请先禁用后再重新设置", "Two-factor authentication is already enabled; disable it first before re-enrolling")
+	message.SetString(language.English, "邮箱格式不正确", "Invalid email address format")
+	message.SetString(language.English, "SMTP 服务器或端口配置不正确", "Invalid SMTP server host or port")
+	message.SetString(language.English, "未配置恢复邮箱或 SMTP 服务", "Recovery email or SMTP server is not configured")
+	message.SetString(language.English, "请等待 %d 秒后再重新发送恢复验证码", "Please wait %d seconds before requesting another recovery code")
+	message.SetString(language.English, "恢复验证码已发送至 %s", "Recovery verification code sent to %s")
+	message.SetString(language.English, "恢复验证码无效或已过期", "Recovery code is invalid or expired")
+	message.SetString(language.English, "测试邮件发送成功", "Test email sent successfully")
+	message.SetString(language.English, "发送邮件失败: %s", "Failed to send email: %s")
 
 	// domains
 	message.SetString(language.English, "域名: %s 不正确", "The domain %s is incorrect")
@@ -206,6 +214,14 @@ func init() {
 	message.SetString(language.Vietnamese, "两步验证码无效或已使用", "Mã xác thực 2 yếu tố không hợp lệ hoặc đã được sử dụng")
 	message.SetString(language.Vietnamese, "已重置两步验证! 请重启ddns-pro", "Đã đặt lại xác thực 2 yếu tố thành công! Vui lòng khởi động lại ddns-pro")
 	message.SetString(language.Vietnamese, "两步验证已开启, 请先禁用后再重新设置", "Xác thực 2 yếu tố đang được bật, vui lòng tắt trước khi thiết lập lại")
+	message.SetString(language.Vietnamese, "邮箱格式不正确", "Định dạng địa chỉ email không hợp lệ")
+	message.SetString(language.Vietnamese, "SMTP 服务器或端口配置不正确", "Địa chỉ máy chủ hoặc cổng SMTP không hợp lệ")
+	message.SetString(language.Vietnamese, "未配置恢复邮箱或 SMTP 服务", "Chưa cấu hình email khôi phục hoặc máy chủ SMTP")
+	message.SetString(language.Vietnamese, "请等待 %d 秒后再重新发送恢复验证码", "Vui lòng đợi %d giây trước khi gửi lại mã khôi phục")
+	message.SetString(language.Vietnamese, "恢复验证码已发送至 %s", "Đã gửi mã xác minh khôi phục 2FA tới %s")
+	message.SetString(language.Vietnamese, "恢复验证码无效或已过期", "Mã khôi phục không hợp lệ hoặc đã hết hạn")
+	message.SetString(language.Vietnamese, "测试邮件发送成功", "Đã gửi email thử nghiệm thành công")
+	message.SetString(language.Vietnamese, "发送邮件失败: %s", "Gửi email thất bại: %s")
 
 	// domains
 	message.SetString(language.Vietnamese, "域名: %s 不正确", "Tên miền không hợp lệ: %s")

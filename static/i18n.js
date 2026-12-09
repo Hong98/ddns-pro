@@ -567,9 +567,144 @@ const I18N_MAP = {
     'vi': 'Liên kết ứng dụng xác thực (otpauth://):'
   },
   "twoFactorHelp": {
-    'en': 'Add the secret key to Google Authenticator, Bitwarden, or Authy, then enter the 6-digit code to verify.',
-    'zh-cn': '将密钥添加到 Google Authenticator、Bitwarden 或 Authy 等验证器后，输入 6 位验证码即可完成开启。',
-    'vi': 'Nhập khóa bí mật vào ứng dụng xác thực (Google Authenticator, Bitwarden, Authy...), sau đó nhập mã 6 số để kích hoạt.'
+    'en': 'Scan the QR code (or add the secret key) in Google Authenticator, Bitwarden, or Authy, then enter the 6-digit code to verify.',
+    'zh-cn': '使用 Google Authenticator、Bitwarden 或 Authy 等验证器扫码（或手动输入密钥），然后输入 6 位验证码即可开启。',
+    'vi': 'Quét mã QR (hoặc nhập khóa bí mật) vào ứng dụng xác thực như Google Authenticator, Bitwarden, Authy..., sau đó nhập mã 6 số để kích hoạt.'
+  },
+  "twoFactorQrLabel": {
+    'en': 'QR Code (scan with authenticator app):',
+    'zh-cn': '二维码（使用验证器扫描添加）：',
+    'vi': 'Mã QR (quét bằng ứng dụng xác thực):'
+  },
+  "recoveryEmailLabel": {
+    'en': '2FA Recovery Email',
+    'zh-cn': '2FA 恢复邮箱',
+    'vi': 'Email khôi phục 2FA'
+  },
+  "recoveryEmailPlaceholder": {
+    'en': 'e.g. admin@example.com',
+    'zh-cn': '例如：admin@example.com',
+    'vi': 'Ví dụ: admin@example.com'
+  },
+  "recoveryEmailHelp": {
+    'en': 'Receive one-time verification codes to reset or disable 2FA if you lose your authenticator device (requires SMTP below).',
+    'zh-cn': '丢失验证器设备时用于接收一次性恢复验证码，以便重置或关闭 2FA（需配合下方 SMTP 配置）。',
+    'vi': 'Dùng để nhận mã xác minh khôi phục hoặc tắt 2FA khi mất thiết bị xác thực (cần cấu hình SMTP bên dưới).'
+  },
+  "smtpTitle": {
+    'en': 'SMTP Mail Server (for 2FA recovery)',
+    'zh-cn': 'SMTP 邮件服务器（用于 2FA 恢复）',
+    'vi': 'Máy chủ gửi email (SMTP)'
+  },
+  "smtpHostLabel": {
+    'en': 'SMTP Host',
+    'zh-cn': 'SMTP 服务器',
+    'vi': 'Máy chủ SMTP'
+  },
+  "smtpPortLabel": {
+    'en': 'SMTP Port',
+    'zh-cn': 'SMTP 端口',
+    'vi': 'Cổng SMTP'
+  },
+  "smtpTLSLabel": {
+    'en': 'TLS Security',
+    'zh-cn': 'TLS 加密方式',
+    'vi': 'Bảo mật TLS'
+  },
+  "smtpTLSStartTLS": {
+    'en': 'STARTTLS (recommended, port 587)',
+    'zh-cn': 'STARTTLS（推荐，587 端口）',
+    'vi': 'STARTTLS (khuyên dùng, cổng 587)'
+  },
+  "smtpTLSSSL": {
+    'en': 'SSL / TLS (port 465)',
+    'zh-cn': 'SSL / TLS（465 端口）',
+    'vi': 'SSL / TLS (cổng 465)'
+  },
+  "smtpTLSNone": {
+    'en': 'No encryption (port 25)',
+    'zh-cn': '不加密（25 端口）',
+    'vi': 'Không mã hóa (cổng 25)'
+  },
+  "smtpUsernameLabel": {
+    'en': 'SMTP Username',
+    'zh-cn': 'SMTP 用户名',
+    'vi': 'Tài khoản SMTP'
+  },
+  "smtpPasswordLabel": {
+    'en': 'SMTP Password',
+    'zh-cn': 'SMTP 密码 / 授权码',
+    'vi': 'Mật khẩu SMTP'
+  },
+  "smtpPasswordSavedPlaceholder": {
+    'en': 'Saved (leave blank to keep unchanged)',
+    'zh-cn': '已保存（留空表示不修改）',
+    'vi': 'Đã lưu (để trống nếu giữ nguyên)'
+  },
+  "smtpFromLabel": {
+    'en': 'Sender Email (From)',
+    'zh-cn': '发件人邮箱 (From)',
+    'vi': 'Email người gửi (From)'
+  },
+  "smtpTestBtn": {
+    'en': 'Send Test Email',
+    'zh-cn': '发送测试邮件',
+    'vi': 'Gửi email thử nghiệm'
+  },
+  "smtpHelp": {
+    'en': 'Use an App Password if sending through Gmail, Outlook, or Zoho. Click Save after testing to persist.',
+    'zh-cn': '使用 Gmail、Outlook、QQ 等邮箱时请填写应用专用密码或授权码，测试成功后请点击保存配置。',
+    'vi': 'Sử dụng mật khẩu ứng dụng (App Password) khi gửi qua Gmail, Outlook hoặc Zoho. Lưu cấu hình sau khi kiểm tra thành công.'
+  },
+  "forgotTotpLink": {
+    'en': 'Forgot 2FA code? Recover via email',
+    'zh-cn': '忘记 2FA 验证码？通过邮箱恢复',
+    'vi': 'Quên mã 2FA? Khôi phục qua email'
+  },
+  "recoveryCodeLabel": {
+    'en': 'Email Recovery Code (8 digits)',
+    'zh-cn': '邮箱恢复验证码（8位数字）',
+    'vi': 'Mã khôi phục từ email (8 chữ số)'
+  },
+  "recoveryCodePlaceholder": {
+    'en': 'Enter 8-digit code from email',
+    'zh-cn': '输入邮件中的 8 位验证码',
+    'vi': 'Nhập mã 8 chữ số trong email'
+  },
+  "recoveryDisableBtn": {
+    'en': 'Disable 2FA & Login',
+    'zh-cn': '关闭 2FA 并登录',
+    'vi': 'Tắt 2FA & đăng nhập'
+  },
+  "recoveryRekeyBtn": {
+    'en': 'Reset & New 2FA QR',
+    'zh-cn': '重置并生成新 2FA 二维码',
+    'vi': 'Cấp lại QR 2FA mới'
+  },
+  "recoveryResendBtn": {
+    'en': 'Resend email code',
+    'zh-cn': '重新发送验证码',
+    'vi': 'Gửi lại mã qua email'
+  },
+  "recoveryBackBtn": {
+    'en': 'Back to 2FA login',
+    'zh-cn': '返回 2FA 登录',
+    'vi': 'Quay lại nhập mã 2FA'
+  },
+  "recoveryRekeyHelp": {
+    'en': 'Old 2FA has been cleared. Scan the new QR code below and enter the 6-digit code to re-enable 2FA.',
+    'zh-cn': '原 2FA 已清除。请扫描下方新二维码并输入 6 位验证码重新开启 2FA。',
+    'vi': 'Mã 2FA cũ đã được hủy. Quét mã QR mới bên dưới và nhập mã 6 chữ số để bật lại 2FA.'
+  },
+  "recoveryRekeyFinishBtn": {
+    'en': 'Enable New 2FA & Enter Console',
+    'zh-cn': '开启新 2FA 并进入控制台',
+    'vi': 'Kích hoạt 2FA mới & vào trang'
+  },
+  "recoveryEnterDashboardBtn": {
+    'en': 'Skip, continue with 2FA disabled',
+    'zh-cn': '暂不开启，直接进入控制台',
+    'vi': 'Bỏ qua, vào trang quản trị (đã tắt 2FA)'
   },
 };
 

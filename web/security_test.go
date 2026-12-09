@@ -564,7 +564,9 @@ func TestStrictCSPAnd2FALoginFlow(t *testing.T) {
 		t.Fatalf("decode TOTPSetup: %v", err)
 	}
 	secret := setupRes.Data["secret"]
-	if secret == "" || !strings.HasPrefix(setupRes.Data["otpauth"], "otpauth://totp/") {
+	if secret == "" ||
+		!strings.HasPrefix(setupRes.Data["otpauth"], "otpauth://totp/") ||
+		!strings.HasPrefix(setupRes.Data["qrDataUri"], "data:image/png;base64,") {
 		t.Fatalf("unexpected TOTPSetup response: %+v", setupRes)
 	}
 
@@ -630,11 +632,13 @@ func TestStrictCSPAnd2FALoginFlow(t *testing.T) {
 	lRec1 := httptest.NewRecorder()
 	RequirePost(LoginFunc)(lRec1, lReq1)
 	var lRes1 struct {
-		Code int             `json:"Code"`
-		Data map[string]bool `json:"Data"`
+		Code int                    `json:"Code"`
+		Data map[string]interface{} `json:"Data"`
 	}
-	_ = json.Unmarshal(lRec1.Body.Bytes(), &lRes1)
-	if lRes1.Code != http.StatusUnauthorized || !lRes1.Data["totpRequired"] {
+	if err := json.Unmarshal(lRec1.Body.Bytes(), &lRes1); err != nil {
+		t.Fatalf("decode lRes1: %v", err)
+	}
+	if lRes1.Code != http.StatusUnauthorized || lRes1.Data["totpRequired"] != true {
 		t.Fatalf("expected totpRequired=true with 401 Code, got %+v", lRes1)
 	}
 
@@ -662,5 +666,160 @@ func TestStrictCSPAnd2FALoginFlow(t *testing.T) {
 	_ = json.Unmarshal(lRec3.Body.Bytes(), &lRes3)
 	if lRes3.Code != http.StatusOK {
 		t.Fatalf("expected login with valid TOTP code to succeed, got %+v", lRes3)
+	}
+}
+
+func extractDigitsFromEmailBody(body string) string {
+	for _, line := range strings.Split(body, "\n") {
+		trimmed := strings.TrimSpace(line)
+		if len(trimmed) == 8 {
+			allDigits := true
+			for i := 0; i < 8; i++ {
+				if trimmed[i] < '0' || trimmed[i] > '9' {
+					allDigits = false
+					break
+				}
+			}
+			if allDigits {
+				return trimmed
+			}
+		}
+	}
+	return ""
+}
+
+func TestTOTPEmailRecoveryFlow(t *testing.T) {
+	t.Setenv(util.ConfigFilePathENV, filepath.Join(t.TempDir(), "conf.yaml"))
+	ld.resetAll()
+	clearRecoveryState()
+	clearPendingTOTP()
+	totpMu.Lock()
+	recoveryCooldownUntil = time.Time{}
+	lastUsedTOTPStep = -1
+	totpMu.Unlock()
+	t.Cleanup(func() {
+		ld.resetAll()
+		clearRecoveryState()
+		clearPendingTOTP()
+		totpMu.Lock()
+		recoveryCooldownUntil = time.Time{}
+		lastUsedTOTPStep = -1
+		totpMu.Unlock()
+	})
+
+	secret, err := util.GenerateTOTPSecret()
+	if err != nil {
+		t.Fatalf("GenerateTOTPSecret: %v", err)
+	}
+	hashed, err := util.HashPassword("Str0ng!Pass#2026")
+	if err != nil {
+		t.Fatalf("HashPassword: %v", err)
+	}
+	seed := config.Config{
+		User: config.User{
+			Username:    "admin",
+			Password:    hashed,
+			Email:       "recovery@cui.vn",
+			TOTPEnabled: true,
+			TOTPSecret:  secret,
+		},
+		SMTP: config.SMTPConfig{
+			Host:     "smtp.example.com",
+			Port:     587,
+			Username: "noreply@cui.vn",
+			Password: "smtp-password",
+			From:     "noreply@cui.vn",
+			TLSMode:  "starttls",
+		},
+		NotAllowWanAccess: true,
+		Lang:              "vi",
+	}
+	if err := seed.SaveConfig(); err != nil {
+		t.Fatalf("SaveConfig: %v", err)
+	}
+
+	origSender := sendSMTPEmail
+	var sentCode string
+	sendSMTPEmail = func(cfg util.SMTPSettings, to, subject, body string) error {
+		if to != "recovery@cui.vn" {
+			t.Fatalf("unexpected recovery recipient: %s", to)
+		}
+		sentCode = extractDigitsFromEmailBody(body)
+		return nil
+	}
+	t.Cleanup(func() { sendSMTPEmail = origSender })
+
+	// 1. Wrong password cannot trigger recovery email
+	badSendBody, _ := json.Marshal(map[string]string{"Username": "admin", "Password": "WrongPassword!"})
+	badSendReq := httptest.NewRequest(http.MethodPost, "/totpRecoverySend", bytes.NewReader(badSendBody))
+	badSendReq.RemoteAddr = "127.0.0.1:1234"
+	badSendRec := httptest.NewRecorder()
+	RequirePost(TOTPRecoverySend)(badSendRec, badSendReq)
+	var badSendRes Result
+	_ = json.Unmarshal(badSendRec.Body.Bytes(), &badSendRes)
+	if badSendRes.Code == http.StatusOK || sentCode != "" {
+		t.Fatal("wrong password must not trigger recovery email")
+	}
+
+	// 2. Valid credentials send 8-digit recovery code and enforce cooldown
+	sendBody, _ := json.Marshal(map[string]string{"Username": "admin", "Password": "Str0ng!Pass#2026"})
+	sendReq := httptest.NewRequest(http.MethodPost, "/totpRecoverySend", bytes.NewReader(sendBody))
+	sendReq.RemoteAddr = "127.0.0.1:1234"
+	sendRec := httptest.NewRecorder()
+	RequirePost(TOTPRecoverySend)(sendRec, sendReq)
+	var sendRes Result
+	_ = json.Unmarshal(sendRec.Body.Bytes(), &sendRes)
+	if sendRes.Code != http.StatusOK || len(sentCode) != 8 {
+		t.Fatalf("expected recovery email with 8-digit code, got code=%d sent=%q", sendRes.Code, sentCode)
+	}
+
+	// Cooldown blocks immediate second send
+	cooldownReq := httptest.NewRequest(http.MethodPost, "/totpRecoverySend", bytes.NewReader(sendBody))
+	cooldownReq.RemoteAddr = "127.0.0.1:1234"
+	cooldownRec := httptest.NewRecorder()
+	RequirePost(TOTPRecoverySend)(cooldownRec, cooldownReq)
+	var cooldownRes Result
+	_ = json.Unmarshal(cooldownRec.Body.Bytes(), &cooldownRes)
+	if cooldownRes.Code == http.StatusOK {
+		t.Fatal("expected cooldown to block immediate recovery resend")
+	}
+
+	// 3. Rekey recovery flow disables old 2FA and returns new QR + CSRF
+	rekeyBody, _ := json.Marshal(map[string]string{
+		"Username":     "admin",
+		"Password":     "Str0ng!Pass#2026",
+		"RecoveryCode": sentCode,
+		"Action":       "rekey",
+	})
+	rekeyReq := httptest.NewRequest(http.MethodPost, "/totpRecoveryVerify", bytes.NewReader(rekeyBody))
+	rekeyReq.RemoteAddr = "127.0.0.1:1234"
+	rekeyRec := httptest.NewRecorder()
+	RequirePost(TOTPRecoveryVerify)(rekeyRec, rekeyReq)
+	var rekeyRes struct {
+		Code int               `json:"Code"`
+		Data map[string]string `json:"Data"`
+	}
+	_ = json.Unmarshal(rekeyRec.Body.Bytes(), &rekeyRes)
+	if rekeyRes.Code != http.StatusOK || rekeyRes.Data["action"] != "rekey" ||
+		!strings.HasPrefix(rekeyRes.Data["qrDataUri"], "data:image/png;base64,") ||
+		rekeyRes.Data["csrfToken"] == "" {
+		t.Fatalf("unexpected rekey recovery response: %+v", rekeyRes)
+	}
+
+	// Same recovery code is single-use and cannot be replayed
+	replayReq := httptest.NewRequest(http.MethodPost, "/totpRecoveryVerify", bytes.NewReader(rekeyBody))
+	replayReq.RemoteAddr = "127.0.0.1:1234"
+	replayRec := httptest.NewRecorder()
+	RequirePost(TOTPRecoveryVerify)(replayRec, replayReq)
+	var replayRes Result
+	_ = json.Unmarshal(replayRec.Body.Bytes(), &replayRes)
+	if replayRes.Code == http.StatusOK {
+		t.Fatal("recovery code must be single-use")
+	}
+
+	// Config on disk has 2FA disabled until user confirms the new QR code
+	confAfter, err := config.GetConfigCached()
+	if err != nil || confAfter.TOTPEnabled {
+		t.Fatalf("expected TOTPEnabled=false after recovery consume, got err=%v enabled=%v", err, confAfter.TOTPEnabled)
 	}
 }

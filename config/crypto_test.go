@@ -24,8 +24,17 @@ func TestConfigTokenEncryptionAtRest(t *testing.T) {
 		User: User{
 			Username:    "admin",
 			Password:    "$2a$10$abcdefghijklmnopqrstuvABCDEFGHIJKLMNOPQRSTUVWXYZ01234",
+			Email:       "recovery@cui.vn",
 			TOTPEnabled: true,
 			TOTPSecret:  "JBSWY3DPEHPK3PXP",
+		},
+		SMTP: SMTPConfig{
+			Host:     "smtp.example.com",
+			Port:     587,
+			Username: "noreply@cui.vn",
+			Password: "smtp-secret-password",
+			From:     "noreply@cui.vn",
+			TLSMode:  "starttls",
 		},
 		Webhook: Webhook{
 			WebhookURL:     "https://api.telegram.org/bot123456:SECRET_BOT_TOKEN/sendMessage",
@@ -62,6 +71,8 @@ func TestConfigTokenEncryptionAtRest(t *testing.T) {
 		"SECRET_BOT_TOKEN",
 		"super-secret-header",
 		"JBSWY3DPEHPK3PXP",
+		"recovery@cui.vn",
+		"smtp-secret-password",
 	} {
 		if strings.Contains(raw, secret) {
 			t.Fatalf("expected %q to be encrypted in YAML, got:\n%s", secret, raw)
@@ -79,6 +90,8 @@ func TestConfigTokenEncryptionAtRest(t *testing.T) {
 		loaded.DnsConf[0].DNS.ID != "cf-zone-id-secret" ||
 		loaded.WebhookURL != orig.WebhookURL ||
 		loaded.WebhookHeaders != orig.WebhookHeaders ||
+		loaded.Email != "recovery@cui.vn" ||
+		loaded.SMTP.Password != "smtp-secret-password" ||
 		loaded.TOTPSecret != "JBSWY3DPEHPK3PXP" {
 		t.Fatalf("decrypted config mismatch: %+v", loaded)
 	}

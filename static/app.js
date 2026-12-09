@@ -9,6 +9,13 @@
     NotAllowWanAccess: document.getElementById("NotAllowWanAccess").checked,
     Username: document.getElementById("Username").value,
     Password: document.getElementById("Password").value,
+    Email: document.getElementById("Email")?.value || "",
+    SMTPHost: document.getElementById("SMTPHost")?.value || "",
+    SMTPPort: parseInt(document.getElementById("SMTPPort")?.value || "0", 10) || 0,
+    SMTPUsername: document.getElementById("SMTPUsername")?.value || "",
+    SMTPPassword: document.getElementById("SMTPPassword")?.value || "",
+    SMTPFrom: document.getElementById("SMTPFrom")?.value || "",
+    SMTPTLSMode: document.getElementById("SMTPTLSMode")?.value || "starttls",
     Lang: __ddnsProLang,
     WebhookURL: document.getElementById("WebhookURL").value,
     WebhookRequestBody: document.getElementById("WebhookRequestBody").value,
@@ -232,8 +239,8 @@
         });
         break;
       default:
-        $e.addEventListener('input', e => {
-          globalConf[name] = e.target.value;
+        $e.addEventListener($e.tagName === "SELECT" ? 'change' : 'input', e => {
+          globalConf[name] = name === "SMTPPort" ? (parseInt(e.target.value || "0", 10) || 0) : e.target.value;
         });
         break;
     }
@@ -451,6 +458,7 @@
       try {
         const resp = await request.post("./save", {
           ...globalConf,
+          SMTPPort: parseInt(globalConf.SMTPPort || "0", 10) || 0,
           DnsConf: dnsConf
         });
         if (resp.result !== "ok") {
@@ -1204,6 +1212,8 @@
     const $statusBadge = document.getElementById("totpStatusBadge");
     const $setupBtn = document.getElementById("totpSetupBtn");
     const $setupBox = document.getElementById("totpSetupBox");
+    const $qrWrap = document.getElementById("totpQrWrap");
+    const $qrCard = document.getElementById("totpQrCard");
     const $secretText = document.getElementById("totpSecretValue");
     const $uriText = document.getElementById("totpUriValue");
     const $enableCode = document.getElementById("totpEnableCode");
@@ -1211,6 +1221,7 @@
     const $disableBox = document.getElementById("totpDisableBox");
     const $disableCode = document.getElementById("totpDisableCode");
     const $disableBtn = document.getElementById("totpDisableBtn");
+    const $emailTestBtn = document.getElementById("emailTestBtn");
 
     function updateCSRF(resp) {
       if (resp && resp.Data && resp.Data.csrfToken) {
@@ -1246,6 +1257,17 @@
         }
         if ($secretText) $secretText.value = resp.Data.secret || "";
         if ($uriText) $uriText.value = resp.Data.otpauth || "";
+        if ($qrCard && resp.Data.qrDataUri && resp.Data.qrDataUri.startsWith("data:image/png;base64,")) {
+          $qrCard.textContent = "";
+          const qrImg = document.createElement("img");
+          qrImg.className = "totp-qr-img";
+          qrImg.alt = "2FA QR Code";
+          qrImg.width = 180;
+          qrImg.height = 180;
+          qrImg.src = resp.Data.qrDataUri;
+          $qrCard.appendChild(qrImg);
+          if ($qrWrap) $qrWrap.style.display = "";
+        }
         if ($setupBox) $setupBox.style.display = "";
         $enableCode?.focus();
       } catch (err) {
@@ -1284,6 +1306,27 @@
         if ($disableCode) $disableCode.value = "";
         syncTotpUI();
         showMessage({ content: i18n("twoFactorDisabled"), type: "success", duration: 3000 });
+      } catch (err) {
+        showMessage({ content: err.toString(), type: "error", duration: 5000 });
+      }
+    });
+
+    $emailTestBtn?.addEventListener("click", async () => {
+      try {
+        const resp = await request.post("./emailTest", {
+          Email: globalConf.Email || "",
+          SMTPHost: globalConf.SMTPHost || "",
+          SMTPPort: parseInt(globalConf.SMTPPort || "0", 10) || 0,
+          SMTPUsername: globalConf.SMTPUsername || "",
+          SMTPPassword: globalConf.SMTPPassword || "",
+          SMTPFrom: globalConf.SMTPFrom || "",
+          SMTPTLSMode: globalConf.SMTPTLSMode || "starttls",
+        });
+        if (resp.Code !== 200) {
+          showMessage({ content: resp.Msg || "Error", type: "error", duration: 5000 });
+          return;
+        }
+        showMessage({ content: resp.Msg || i18n("smtpTestBtn"), type: "success", duration: 4000 });
       } catch (err) {
         showMessage({ content: err.toString(), type: "error", duration: 5000 });
       }
