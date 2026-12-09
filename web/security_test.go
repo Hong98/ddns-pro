@@ -3,9 +3,13 @@ package web
 import (
 	"bytes"
 	"encoding/json"
+	"io"
 	"net/http"
+	"net/http/cookiejar"
 	"net/http/httptest"
+	"os"
 	"path/filepath"
+	"regexp"
 	"strings"
 	"sync"
 	"testing"
@@ -821,5 +825,300 @@ func TestTOTPEmailRecoveryFlow(t *testing.T) {
 	confAfter, err := config.GetConfigCached()
 	if err != nil || confAfter.TOTPEnabled {
 		t.Fatalf("expected TOTPEnabled=false after recovery consume, got err=%v enabled=%v", err, confAfter.TOTPEnabled)
+	}
+}
+
+func findValidTOTPCodeForSecret(t *testing.T, secret string) string {
+	t.Helper()
+	now := time.Now()
+	for i := 0; i <= 999999; i++ {
+		b := [6]byte{}
+		n := i
+		for j := 5; j >= 0; j-- {
+			b[j] = byte('0' + n%10)
+			n /= 10
+		}
+		cand := string(b[:])
+		if _, ok := util.VerifyTOTP(secret, cand, now); ok {
+			return cand
+		}
+	}
+	t.Fatal("failed to find valid TOTP code")
+	return ""
+}
+
+func TestEndToEndHTTPServerFlow(t *testing.T) {
+	dir := t.TempDir()
+	confPath := filepath.Join(dir, "conf.yaml")
+	t.Setenv(util.ConfigFilePathENV, confPath)
+	ld.resetAll()
+	clearRecoveryState()
+	clearPendingTOTP()
+	totpMu.Lock()
+	recoveryCooldownUntil = time.Time{}
+	lastUsedTOTPStep = -1
+	totpMu.Unlock()
+
+	origSender := sendSMTPEmail
+	origSaveTrigger := triggerDnsUpdateAfterSave
+	triggerDnsUpdateAfterSave = func(_, _ []config.DnsConfig) {}
+	var lastRecoveryCode string
+	var lastTestPassword string
+	sendSMTPEmail = func(cfg util.SMTPSettings, to, subject, body string) error {
+		lastTestPassword = cfg.Password
+		if code := extractDigitsFromEmailBody(body); code != "" {
+			lastRecoveryCode = code
+		}
+		return nil
+	}
+	t.Cleanup(func() {
+		sendSMTPEmail = origSender
+		triggerDnsUpdateAfterSave = origSaveTrigger
+		ld.resetAll()
+		clearRecoveryState()
+		clearPendingTOTP()
+		setSession(&http.Cookie{}, "")
+	})
+
+	hashed, err := util.HashPassword("Str0ng!Pass#2026")
+	if err != nil {
+		t.Fatalf("HashPassword: %v", err)
+	}
+	seed := config.Config{
+		User: config.User{
+			Username: "admin",
+			Password: hashed,
+		},
+		NotAllowWanAccess: true,
+		Lang:              "vi",
+	}
+	if err := seed.SaveConfig(); err != nil {
+		t.Fatalf("SaveConfig: %v", err)
+	}
+
+	mux := http.NewServeMux()
+	mux.HandleFunc("/login", AuthAssert(Login))
+	mux.HandleFunc("/loginFunc", AuthAssert(RequirePost(LoginFunc)))
+	mux.HandleFunc("/totpRecoverySend", AuthAssert(RequirePost(TOTPRecoverySend)))
+	mux.HandleFunc("/totpRecoveryVerify", AuthAssert(RequirePost(TOTPRecoveryVerify)))
+	mux.HandleFunc("/", Auth(Writing))
+	mux.HandleFunc("/save", Auth(RequirePostCSRF(Save)))
+	mux.HandleFunc("/emailTest", Auth(RequirePostCSRF(EmailTest)))
+	mux.HandleFunc("/totpSetup", Auth(RequirePostCSRF(TOTPSetup)))
+	mux.HandleFunc("/totpEnable", Auth(RequirePostCSRF(TOTPEnable)))
+	mux.HandleFunc("/logout", Auth(RequirePostCSRF(Logout)))
+
+	srv := httptest.NewServer(mux)
+	defer srv.Close()
+
+	jar, err := cookiejar.New(nil)
+	if err != nil {
+		t.Fatalf("cookiejar: %v", err)
+	}
+	client := &http.Client{
+		Jar: jar,
+		CheckRedirect: func(req *http.Request, via []*http.Request) error {
+			return http.ErrUseLastResponse
+		},
+	}
+
+	// Unauthenticated GET / redirects to ./login
+	unauthResp, err := client.Get(srv.URL + "/")
+	if err != nil {
+		t.Fatalf("unauth GET /: %v", err)
+	}
+	unauthResp.Body.Close()
+	if unauthResp.StatusCode != http.StatusFound {
+		t.Fatalf("unauth GET / status = %d, want 302", unauthResp.StatusCode)
+	}
+
+	// Login via /loginFunc
+	loginPayload, _ := json.Marshal(map[string]string{"Username": "admin", "Password": "Str0ng!Pass#2026"})
+	loginReq, _ := http.NewRequest(http.MethodPost, srv.URL+"/loginFunc", bytes.NewReader(loginPayload))
+	loginReq.Header.Set("Content-Type", "application/json")
+	loginResp, err := client.Do(loginReq)
+	if err != nil {
+		t.Fatalf("POST /loginFunc: %v", err)
+	}
+	loginResp.Body.Close()
+	if loginResp.StatusCode != http.StatusOK {
+		t.Fatalf("POST /loginFunc status = %d", loginResp.StatusCode)
+	}
+
+	// Authenticated GET / renders HTML with text/html, CSP, Permissions-Policy, and no BOM
+	homeResp, err := client.Get(srv.URL + "/")
+	if err != nil {
+		t.Fatalf("GET /: %v", err)
+	}
+	homeBytes, _ := io.ReadAll(homeResp.Body)
+	homeResp.Body.Close()
+	homeHTML := string(homeBytes)
+	if homeResp.StatusCode != http.StatusOK || !strings.Contains(homeResp.Header.Get("Content-Type"), "text/html") {
+		t.Fatalf("GET / status=%d content-type=%q", homeResp.StatusCode, homeResp.Header.Get("Content-Type"))
+	}
+	if homeResp.Header.Get("Permissions-Policy") == "" || !strings.Contains(homeResp.Header.Get("Content-Security-Policy"), "script-src 'self';") {
+		t.Fatalf("missing expected security headers on GET /: %+v", homeResp.Header)
+	}
+	if !strings.HasPrefix(homeHTML, "<!DOCTYPE html>") {
+		t.Fatal("GET / HTML must start cleanly with <!DOCTYPE html>")
+	}
+	csrfMatch := regexp.MustCompile(`<meta name="csrf-token" content="([^"]+)"`).FindStringSubmatch(homeHTML)
+	if len(csrfMatch) < 2 {
+		t.Fatal("failed to locate csrf-token meta on GET /")
+	}
+	csrf := csrfMatch[1]
+
+	// Save email & SMTP config via POST /save
+	saveBody, _ := json.Marshal(map[string]interface{}{
+		"Username":          "admin",
+		"Email":             "recovery@cui.vn",
+		"SMTPHost":          "smtp.example.com",
+		"SMTPPort":          587,
+		"SMTPUsername":      "noreply@cui.vn",
+		"SMTPPassword":      "super-smtp-pass",
+		"SMTPFrom":          "noreply@cui.vn",
+		"SMTPTLSMode":       "starttls",
+		"NotAllowWanAccess": true,
+		"Lang":              "vi",
+		"DnsConf":           []interface{}{},
+	})
+	saveReq, _ := http.NewRequest(http.MethodPost, srv.URL+"/save", bytes.NewReader(saveBody))
+	saveReq.Header.Set("Content-Type", "application/json")
+	saveReq.Header.Set("X-CSRF-Token", csrf)
+	saveResp, err := client.Do(saveReq)
+	if err != nil {
+		t.Fatalf("POST /save: %v", err)
+	}
+	saveResp.Body.Close()
+	if saveResp.StatusCode != http.StatusOK {
+		t.Fatalf("POST /save status = %d", saveResp.StatusCode)
+	}
+
+	// Verify GET / does not expose SMTPPassword, and EmailTest with blank password uses saved SMTP password
+	homeResp2, err := client.Get(srv.URL + "/")
+	if err != nil {
+		t.Fatalf("GET / after save: %v", err)
+	}
+	homeBytes2, _ := io.ReadAll(homeResp2.Body)
+	homeResp2.Body.Close()
+	if strings.Contains(string(homeBytes2), "super-smtp-pass") {
+		t.Fatal("SMTP password leaked into GET / HTML")
+	}
+
+	rawYAML, _ := os.ReadFile(confPath)
+	if strings.Contains(string(rawYAML), "super-smtp-pass") || strings.Contains(string(rawYAML), "recovery@cui.vn") {
+		t.Fatal("Email or SMTP password stored in plaintext in YAML")
+	}
+
+	testEmailPayload, _ := json.Marshal(map[string]interface{}{
+		"Email":        "recovery@cui.vn",
+		"SMTPHost":     "smtp.example.com",
+		"SMTPPort":     587,
+		"SMTPUsername": "noreply@cui.vn",
+		"SMTPPassword": "",
+		"SMTPFrom":     "noreply@cui.vn",
+		"SMTPTLSMode":  "starttls",
+	})
+	testEmailReq, _ := http.NewRequest(http.MethodPost, srv.URL+"/emailTest", bytes.NewReader(testEmailPayload))
+	testEmailReq.Header.Set("Content-Type", "application/json")
+	testEmailReq.Header.Set("X-CSRF-Token", csrf)
+	testEmailResp, err := client.Do(testEmailReq)
+	if err != nil {
+		t.Fatalf("POST /emailTest: %v", err)
+	}
+	testEmailResp.Body.Close()
+	if testEmailResp.StatusCode != http.StatusOK || lastTestPassword != "super-smtp-pass" {
+		t.Fatalf("POST /emailTest status=%d pwd=%q", testEmailResp.StatusCode, lastTestPassword)
+	}
+
+	// Enroll 2FA (setup -> enable), then logout, recover via email rekey, enable new 2FA, and verify final logout
+	setupReq, _ := http.NewRequest(http.MethodPost, srv.URL+"/totpSetup", strings.NewReader("{}"))
+	setupReq.Header.Set("Content-Type", "application/json")
+	setupReq.Header.Set("X-CSRF-Token", csrf)
+	setupResp, _ := client.Do(setupReq)
+	var setupJSON struct {
+		Code int               `json:"Code"`
+		Data map[string]string `json:"Data"`
+	}
+	_ = json.NewDecoder(setupResp.Body).Decode(&setupJSON)
+	setupResp.Body.Close()
+	if setupJSON.Code != http.StatusOK || setupJSON.Data["secret"] == "" {
+		t.Fatalf("TOTPSetup over HTTP failed: %+v", setupJSON)
+	}
+
+	enableCode := findValidTOTPCodeForSecret(t, setupJSON.Data["secret"])
+	enableBody, _ := json.Marshal(map[string]string{"Code": enableCode})
+	enableReq, _ := http.NewRequest(http.MethodPost, srv.URL+"/totpEnable", bytes.NewReader(enableBody))
+	enableReq.Header.Set("Content-Type", "application/json")
+	enableReq.Header.Set("X-CSRF-Token", csrf)
+	enableResp, _ := client.Do(enableReq)
+	var enableJSON struct {
+		Code int               `json:"Code"`
+		Data map[string]string `json:"Data"`
+	}
+	_ = json.NewDecoder(enableResp.Body).Decode(&enableJSON)
+	enableResp.Body.Close()
+	csrf = enableJSON.Data["csrfToken"]
+
+	logoutReq, _ := http.NewRequest(http.MethodPost, srv.URL+"/logout", strings.NewReader("{}"))
+	logoutReq.Header.Set("Content-Type", "application/json")
+	logoutReq.Header.Set("X-CSRF-Token", csrf)
+	logoutResp, _ := client.Do(logoutReq)
+	logoutResp.Body.Close()
+	if logoutResp.StatusCode != http.StatusFound {
+		t.Fatalf("POST /logout status = %d, want 302", logoutResp.StatusCode)
+	}
+
+	// Request recovery email and verify rekey
+	recSendReq, _ := http.NewRequest(http.MethodPost, srv.URL+"/totpRecoverySend", bytes.NewReader(loginPayload))
+	recSendReq.Header.Set("Content-Type", "application/json")
+	recSendResp, _ := client.Do(recSendReq)
+	recSendResp.Body.Close()
+	if recSendResp.StatusCode != http.StatusOK || len(lastRecoveryCode) != 8 {
+		t.Fatalf("POST /totpRecoverySend status=%d code=%q", recSendResp.StatusCode, lastRecoveryCode)
+	}
+
+	rekeyPayload, _ := json.Marshal(map[string]string{
+		"Username":     "admin",
+		"Password":     "Str0ng!Pass#2026",
+		"RecoveryCode": lastRecoveryCode,
+		"Action":       "rekey",
+	})
+	rekeyReq, _ := http.NewRequest(http.MethodPost, srv.URL+"/totpRecoveryVerify", bytes.NewReader(rekeyPayload))
+	rekeyReq.Header.Set("Content-Type", "application/json")
+	rekeyResp, _ := client.Do(rekeyReq)
+	var rekeyJSON struct {
+		Code int               `json:"Code"`
+		Data map[string]string `json:"Data"`
+	}
+	_ = json.NewDecoder(rekeyResp.Body).Decode(&rekeyJSON)
+	rekeyResp.Body.Close()
+	if rekeyJSON.Code != http.StatusOK || rekeyJSON.Data["secret"] == "" || rekeyJSON.Data["csrfToken"] == "" {
+		t.Fatalf("POST /totpRecoveryVerify failed: %+v", rekeyJSON)
+	}
+
+	// Confirm newly issued QR secret completes login session cleanly
+	totpMu.Lock()
+	lastUsedTOTPStep = -1
+	totpMu.Unlock()
+	newCode := findValidTOTPCodeForSecret(t, rekeyJSON.Data["secret"])
+	reEnableBody, _ := json.Marshal(map[string]string{"Code": newCode})
+	reEnableReq, _ := http.NewRequest(http.MethodPost, srv.URL+"/totpEnable", bytes.NewReader(reEnableBody))
+	reEnableReq.Header.Set("Content-Type", "application/json")
+	reEnableReq.Header.Set("X-CSRF-Token", rekeyJSON.Data["csrfToken"])
+	reEnableResp, _ := client.Do(reEnableReq)
+	reEnableResp.Body.Close()
+	if reEnableResp.StatusCode != http.StatusOK {
+		t.Fatalf("POST /totpEnable after recovery status = %d", reEnableResp.StatusCode)
+	}
+
+	// Verify session is now authenticated on GET /
+	finalHome, err := client.Get(srv.URL + "/")
+	if err != nil {
+		t.Fatalf("final GET /: %v", err)
+	}
+	finalHome.Body.Close()
+	if finalHome.StatusCode != http.StatusOK {
+		t.Fatalf("final GET / status = %d, want 200", finalHome.StatusCode)
 	}
 }

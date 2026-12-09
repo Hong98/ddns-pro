@@ -63,14 +63,30 @@ func MaskEmail(raw string) string {
 	return local[:1] + "***" + local[len(local)-1:] + domain
 }
 
-// SendSMTPMail delivers a plain-text UTF-8 email using SafeDialControl and TLS 1.2+.
-func SendSMTPMail(cfg SMTPSettings, to, subject, body string) error {
-	host := strings.TrimSpace(cfg.Host)
-	if host == "" || strings.ContainsAny(host, "\r\n\x00 ") {
-		return errors.New("SMTP host is required")
+// IsValidSMTPHost checks that host is a valid non-metadata hostname or IP (including IPv6).
+func IsValidSMTPHost(raw string) (string, bool) {
+	host := strings.TrimSpace(raw)
+	if host == "" || strings.ContainsAny(host, "\r\n\x00 /?#\\") {
+		return "", false
+	}
+	trimmedBrackets := strings.TrimSuffix(strings.TrimPrefix(host, "["), "]")
+	if ip := net.ParseIP(trimmedBrackets); ip != nil {
+		if IsBlockedMetadataIP(ip) {
+			return "", false
+		}
+		return trimmedBrackets, true
 	}
 	if IsBlockedMetadataURL("http://" + host) {
-		return errors.New("SMTP host is disallowed")
+		return "", false
+	}
+	return host, true
+}
+
+// SendSMTPMail delivers a plain-text UTF-8 email using SafeDialControl and TLS 1.2+.
+func SendSMTPMail(cfg SMTPSettings, to, subject, body string) error {
+	host, hostOK := IsValidSMTPHost(cfg.Host)
+	if !hostOK {
+		return errors.New("SMTP host is invalid or disallowed")
 	}
 	if strings.ContainsAny(subject, "\r\n\x00") {
 		return errors.New("invalid email subject")

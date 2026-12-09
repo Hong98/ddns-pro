@@ -32,8 +32,8 @@ func EmailTest(w http.ResponseWriter, r *http.Request) {
 		returnError(w, util.LogStr("邮箱格式不正确"))
 		return
 	}
-	host := strings.TrimSpace(data.SMTPHost)
-	if host == "" || strings.ContainsAny(host, "\r\n\x00 ") || data.SMTPPort < 0 || data.SMTPPort > 65535 || util.IsBlockedMetadataURL("http://"+host) {
+	host, hostOK := util.IsValidSMTPHost(data.SMTPHost)
+	if !hostOK || data.SMTPPort < 0 || data.SMTPPort > 65535 {
 		returnError(w, util.LogStr("SMTP 服务器或端口配置不正确"))
 		return
 	}

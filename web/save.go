@@ -80,8 +80,12 @@ func checkAndSaveWithRotation(request *http.Request) (string, bool) {
 		emailNew = cleanEmail
 	}
 	smtpHost := strings.TrimSpace(data.SMTPHost)
-	if smtpHost != "" && (strings.ContainsAny(smtpHost, "\r\n\x00 ") || data.SMTPPort < 0 || data.SMTPPort > 65535 || util.IsBlockedMetadataURL("http://"+smtpHost)) {
-		return util.LogStr("SMTP 服务器或端口配置不正确"), false
+	if smtpHost != "" {
+		cleanHost, hostOK := util.IsValidSMTPHost(smtpHost)
+		if !hostOK || data.SMTPPort < 0 || data.SMTPPort > 65535 {
+			return util.LogStr("SMTP 服务器或端口配置不正确"), false
+		}
+		smtpHost = cleanHost
 	}
 	smtpFrom := strings.TrimSpace(data.SMTPFrom)
 	if smtpFrom != "" {

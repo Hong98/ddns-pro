@@ -18,7 +18,9 @@ document.addEventListener("DOMContentLoaded", () => {
   const $rekeyCodeInput = document.getElementById("rekeyCodeInput");
   const $rekeyConfirmBtn = document.getElementById("rekeyConfirmBtn");
   const $rekeySkipBtn = document.getElementById("rekeySkipBtn");
+  const $loginForm = document.getElementById("login");
   const $loginBtn = document.querySelector(".login_btn");
+  let activeMode = "login";
 
   function setCSRFMeta(token) {
     if (!token) return;
@@ -32,11 +34,24 @@ document.addEventListener("DOMContentLoaded", () => {
   }
 
   function showMode(mode) {
+    activeMode = mode || "login";
     if ($totpGroup) $totpGroup.style.display = mode === "totp" ? "" : "none";
     if ($recoveryGroup) $recoveryGroup.style.display = mode === "recovery" ? "" : "none";
     if ($rekeyGroup) $rekeyGroup.style.display = mode === "rekey" ? "" : "none";
     if ($loginBtn) $loginBtn.style.display = (mode === "recovery" || mode === "rekey") ? "none" : "";
   }
+
+  $loginForm?.addEventListener("submit", (e) => {
+    e.preventDefault();
+    if (activeMode === "rekey") {
+      $rekeyConfirmBtn?.click();
+      return;
+    }
+    if (activeMode === "recovery") {
+      return;
+    }
+    $loginBtn?.click();
+  });
 
   async function sendRecoveryEmail() {
     const payload = {

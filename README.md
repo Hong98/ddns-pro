@@ -304,6 +304,9 @@ Công cụ tự động thu thập địa chỉ IPv4 hoặc IPv6 công khai và 
 
 ## Changelog
 
+### v1.7.1 — 2026-12-10
+- Khắc phục điều hướng phím `Enter` trong biểu mẫu khôi phục 2FA trên trang đăng nhập, hỗ trợ kiểm tra host SMTP IPv6 (`IsValidSMTPHost`) và bổ sung kiểm thử tích hợp HTTP end-to-end.
+
 ### v1.7.0 — 2026-12-10
 - Hiển thị mã QR (`data:image/png;base64`) khi thiết lập xác thực 2 yếu tố (2FA / TOTP) tương thích CSP nghiêm ngặt.
 - Bổ sung gán email tài khoản cùng cấu hình máy chủ SMTP (mã hóa `AES-256-GCM`) cho phép gửi mã xác minh 8 chữ số để khôi phục QR 2FA mới hoặc tắt 2FA qua email.
