@@ -84,6 +84,77 @@ func (cf *Cloudflare) AddUpdateDomainRecords() config.Domains {
 	return cf.Domains
 }
 
+func (cf *Cloudflare) findZoneAndRecords(domain *config.Domain, recordType string, includeComment bool) (string, CloudflareRecordsResp, bool) {
+	var empty CloudflareRecordsResp
+	result, err := cf.getZones(domain)
+	if err != nil {
+		util.Log("查询域名信息发生异常! %s", err)
+		return "", empty, false
+	}
+
+	if len(result.Result) == 0 {
+		util.Log("在DNS服务商中未找到根域名: %s", domain.DomainName)
+		return "", empty, false
+	}
+
+	params := url.Values{}
+	params.Set("type", recordType)
+	// The name of DNS records in Cloudflare API expects Punycode.
+	//
+	// See: cloudflare/cloudflare-go#690
+	params.Set("name", domain.ToASCII())
+	params.Set("per_page", "50")
+	if includeComment {
+		if c := domain.GetCustomParams().Get("comment"); c != "" {
+			params.Set("comment", c)
+		}
+	}
+
+	zoneID := result.Result[0].ID
+	var records CloudflareRecordsResp
+	err = cf.request(
+		"GET",
+		fmt.Sprintf(zonesAPI+"/%s/dns_records?%s", url.PathEscape(zoneID), params.Encode()),
+		nil,
+		&records,
+	)
+	if err != nil {
+		util.Log("查询域名信息发生异常! %s", err)
+		return "", empty, false
+	}
+	if !records.Success {
+		util.Log("查询域名信息发生异常! %s", strings.Join(records.Messages, ", "))
+		return "", empty, false
+	}
+	return zoneID, records, true
+}
+
+func (cf *Cloudflare) deleteDomainRecord(domain *config.Domain, recordType string) {
+	zoneID, records, ok := cf.findZoneAndRecords(domain, recordType, false)
+	if !ok || len(records.Result) == 0 {
+		return
+	}
+
+	for _, record := range records.Result {
+		var status CloudflareStatus
+		err := cf.request(
+			"DELETE",
+			fmt.Sprintf(zonesAPI+"/%s/dns_records/%s", url.PathEscape(zoneID), url.PathEscape(record.ID)),
+			nil,
+			&status,
+		)
+		if err != nil {
+			util.Log("删除域名解析 %s (%s) 失败! 异常信息: %s", domain, recordType, err)
+			return
+		}
+		if status.Success {
+			util.Log("删除域名解析 %s (%s) 成功", domain, recordType)
+		} else {
+			util.Log("删除域名解析 %s (%s) 失败! 异常信息: %s", domain, recordType, strings.Join(status.Messages, ", "))
+		}
+	}
+}
+
 func (cf *Cloudflare) addUpdateDomainRecords(recordType string) {
 	ipAddr, domains := cf.Domains.GetNewIpResult(recordType)
 
@@ -92,52 +163,8 @@ func (cf *Cloudflare) addUpdateDomainRecords(recordType string) {
 	}
 
 	for _, domain := range domains {
-		// get zone
-		result, err := cf.getZones(domain)
-
-		if err != nil {
-			util.Log("查询域名信息发生异常! %s", err)
-			domain.UpdateStatus = config.UpdatedFailed
-			return
-		}
-
-		if len(result.Result) == 0 {
-			util.Log("在DNS服务商中未找到根域名: %s", domain.DomainName)
-			domain.UpdateStatus = config.UpdatedFailed
-			return
-		}
-
-		params := url.Values{}
-		params.Set("type", recordType)
-		// The name of DNS records in Cloudflare API expects Punycode.
-		//
-		// See: cloudflare/cloudflare-go#690
-		params.Set("name", domain.ToASCII())
-		params.Set("per_page", "50")
-		// Add a comment only if it exists
-		if c := domain.GetCustomParams().Get("comment"); c != "" {
-			params.Set("comment", c)
-		}
-
-		zoneID := result.Result[0].ID
-
-		var records CloudflareRecordsResp
-		// getDomains 最多更新前50条
-		err = cf.request(
-			"GET",
-			fmt.Sprintf(zonesAPI+"/%s/dns_records?%s", url.PathEscape(zoneID), params.Encode()),
-			nil,
-			&records,
-		)
-
-		if err != nil {
-			util.Log("查询域名信息发生异常! %s", err)
-			domain.UpdateStatus = config.UpdatedFailed
-			return
-		}
-
-		if !records.Success {
-			util.Log("查询域名信息发生异常! %s", strings.Join(records.Messages, ", "))
+		zoneID, records, ok := cf.findZoneAndRecords(domain, recordType, true)
+		if !ok {
 			domain.UpdateStatus = config.UpdatedFailed
 			return
 		}

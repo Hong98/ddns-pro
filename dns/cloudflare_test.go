@@ -257,3 +257,45 @@ func TestCloudflareProxiedTTL(t *testing.T) {
 		})
 	}
 }
+
+func TestCloudflareDeleteDomainRecord(t *testing.T) {
+	var deletedPaths []string
+	client := &http.Client{
+		Transport: roundTripFunc(func(request *http.Request) (*http.Response, error) {
+			switch {
+			case request.Method == http.MethodGet && strings.HasPrefix(request.URL.Path, "/client/v4/zones") && !strings.Contains(request.URL.Path, "dns_records"):
+				return &http.Response{
+					StatusCode: http.StatusOK,
+					Body:       io.NopCloser(strings.NewReader(`{"success":true,"result":[{"id":"zone-123","name":"example.com"}]}`)),
+					Header:     make(http.Header),
+				}, nil
+			case request.Method == http.MethodGet && strings.Contains(request.URL.Path, "/dns_records"):
+				return &http.Response{
+					StatusCode: http.StatusOK,
+					Body:       io.NopCloser(strings.NewReader(`{"success":true,"result":[{"id":"rec-456","name":"sub.example.com","type":"A","content":"192.0.2.1"}]}`)),
+					Header:     make(http.Header),
+				}, nil
+			case request.Method == http.MethodDelete && strings.Contains(request.URL.Path, "/dns_records/rec-456"):
+				deletedPaths = append(deletedPaths, request.URL.Path)
+				return &http.Response{
+					StatusCode: http.StatusOK,
+					Body:       io.NopCloser(strings.NewReader(`{"success":true}`)),
+					Header:     make(http.Header),
+				}, nil
+			default:
+				t.Fatalf("unexpected request: %s %s", request.Method, request.URL.String())
+				return nil, nil
+			}
+		}),
+	}
+
+	cf := Cloudflare{
+		DNS:        config.DNS{Name: "cloudflare", Secret: "cf-token"},
+		httpClient: client,
+	}
+	cf.deleteDomainRecord(&config.Domain{DomainName: "example.com", SubDomain: "sub"}, "A")
+
+	if len(deletedPaths) != 1 || deletedPaths[0] != "/client/v4/zones/zone-123/dns_records/rec-456" {
+		t.Fatalf("expected DELETE for rec-456, got %v", deletedPaths)
+	}
+}

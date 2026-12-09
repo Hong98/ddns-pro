@@ -30,6 +30,8 @@ func init() {
 
 	message.SetString(language.English, "更新域名解析 %s 成功! IP: %s", "Updated domain %s successfully! IP: %s")
 	message.SetString(language.English, "更新域名解析 %s 失败! 异常信息: %s", "Failed to update domain %s! Result: %s")
+	message.SetString(language.English, "删除域名解析 %s (%s) 成功", "Deleted DNS record %s (%s) successfully")
+	message.SetString(language.English, "删除域名解析 %s (%s) 失败! 异常信息: %s", "Failed to delete DNS record %s (%s)! Result: %s")
 
 	message.SetString(language.English, "你的IPv4未变化, 未触发 %s 请求", "Your IPv4 has not changed, %s request has not been triggered")
 	message.SetString(language.English, "你的IPv6未变化, 未触发 %s 请求", "Your IPv6 has not changed, %s request has not been triggered")
@@ -142,6 +144,8 @@ func init() {
 
 	message.SetString(language.Vietnamese, "更新域名解析 %s 成功! IP: %s", "Cập nhật bản ghi DNS %s thành công! IP: %s")
 	message.SetString(language.Vietnamese, "更新域名解析 %s 失败! 异常信息: %s", "Cập nhật bản ghi DNS %s thất bại! Chi tiết: %s")
+	message.SetString(language.Vietnamese, "删除域名解析 %s (%s) 成功", "Đã xóa bản ghi DNS %s (%s) thành công")
+	message.SetString(language.Vietnamese, "删除域名解析 %s (%s) 失败! 异常信息: %s", "Xóa bản ghi DNS %s (%s) thất bại! Chi tiết: %s")
 
 	message.SetString(language.Vietnamese, "你的IPv4未变化, 未触发 %s 请求", "Địa chỉ IPv4 không thay đổi, không gửi yêu cầu %s")
 	message.SetString(language.Vietnamese, "你的IPv6未变化, 未触发 %s 请求", "Địa chỉ IPv6 không thay đổi, không gửi yêu cầu %s")

@@ -137,6 +137,11 @@ func (domains *Domains) GetNewIp(dnsConf *DnsConfig) {
 
 }
 
+// ParseDomains parses and validates raw domain lines into Domain structs.
+func ParseDomains(domainArr []string) []*Domain {
+	return checkParseDomains(domainArr)
+}
+
 // checkParseDomains 校验并解析用户输入的域名
 func checkParseDomains(domainArr []string) (domains []*Domain) {
 	for _, domainStr := range domainArr {

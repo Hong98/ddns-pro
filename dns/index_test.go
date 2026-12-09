@@ -108,3 +108,48 @@ func TestDiffDnsConfigsAndApplyCacheAlignment(t *testing.T) {
 		}
 	})
 }
+
+func TestFindRemovedCloudflareRecordsAndApplySavedConfig(t *testing.T) {
+	oldCfg := sampleDnsConfig("CF", "cloudflare", []string{"keep.example.com", "remove.example.com?proxied=true"})
+	oldCfg.DNS.Secret = "cf-secret"
+	oldCfg.Ipv6.Enable = true
+	oldCfg.Ipv6.Domains = []string{"keep.example.com", "remove.example.com"}
+
+	newCfg := oldCfg
+	newCfg.Ipv4.Domains = []string{"keep.example.com"}
+	newCfg.Ipv6.Domains = []string{"keep.example.com", "remove.example.com"}
+
+	removed := findRemovedCloudflareRecords([]config.DnsConfig{oldCfg}, []config.DnsConfig{newCfg})
+	if len(removed) != 1 || removed[0].Domain.ToASCII() != "remove.example.com" || removed[0].RecordType != "A" {
+		t.Fatalf("expected only IPv4 A record for remove.example.com to be deleted, got %+v", removed)
+	}
+
+	// Moving a domain to another config with the same Cloudflare secret should not delete it.
+	movedCfg := sampleDnsConfig("CF-2", "cloudflare", []string{"remove.example.com"})
+	movedCfg.DNS.Secret = "cf-secret"
+	if got := findRemovedCloudflareRecords([]config.DnsConfig{oldCfg}, []config.DnsConfig{newCfg, movedCfg}); len(got) != 0 {
+		t.Fatalf("expected no deletion when domain is moved across same-token configs, got %+v", got)
+	}
+
+	// Verify ApplySavedConfig invokes deleteCloudflareRecord even when all IPv4 domains are removed.
+	origDelete := deleteCloudflareRecord
+	origCache := Ipcache
+	defer func() {
+		deleteCloudflareRecord = origDelete
+		Ipcache = origCache
+	}()
+
+	var deleted []string
+	deleteCloudflareRecord = func(target cloudflareDeleteTarget) {
+		deleted = append(deleted, target.RecordType+":"+target.Domain.ToASCII())
+	}
+
+	emptyNew := oldCfg
+	emptyNew.Ipv4.Domains = nil
+	emptyNew.Ipv6.Enable = false
+	emptyNew.Ipv6.Domains = nil
+	ApplySavedConfig([]config.DnsConfig{oldCfg}, []config.DnsConfig{emptyNew})
+	if len(deleted) != 4 {
+		t.Fatalf("expected 4 deleted records (2 A + 2 AAAA), got %v", deleted)
+	}
+}

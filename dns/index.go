@@ -184,11 +184,78 @@ func NeedsRunForSavedChanges(oldConfs, newConfs []config.DnsConfig) bool {
 	return false
 }
 
-// ApplySavedConfig realigns Ipcache for unchanged configs and runs DNS updates
-// only for newly added or IP/provider-modified configs that have active domains.
+type cloudflareDeleteTarget struct {
+	Config     config.DnsConfig
+	Domain     *config.Domain
+	RecordType string
+}
+
+type cloudflareRecordKey struct {
+	Secret     string
+	RecordType string
+	DomainName string
+}
+
+func findRemovedCloudflareRecords(oldConfs, newConfs []config.DnsConfig) []cloudflareDeleteTarget {
+	present := make(map[cloudflareRecordKey]bool)
+	for _, dc := range newConfs {
+		if dc.DNS.Name != "cloudflare" || dc.DNS.Secret == "" {
+			continue
+		}
+		for _, dom := range config.ParseDomains(dc.Ipv4.Domains) {
+			present[cloudflareRecordKey{Secret: dc.DNS.Secret, RecordType: "A", DomainName: dom.ToASCII()}] = true
+		}
+		for _, dom := range config.ParseDomains(dc.Ipv6.Domains) {
+			present[cloudflareRecordKey{Secret: dc.DNS.Secret, RecordType: "AAAA", DomainName: dom.ToASCII()}] = true
+		}
+	}
+
+	seen := make(map[cloudflareRecordKey]bool)
+	var removed []cloudflareDeleteTarget
+	for _, dc := range oldConfs {
+		if dc.DNS.Name != "cloudflare" || dc.DNS.Secret == "" {
+			continue
+		}
+		if dc.Ipv4.Enable {
+			for _, dom := range config.ParseDomains(dc.Ipv4.Domains) {
+				key := cloudflareRecordKey{Secret: dc.DNS.Secret, RecordType: "A", DomainName: dom.ToASCII()}
+				if !present[key] && !seen[key] {
+					seen[key] = true
+					removed = append(removed, cloudflareDeleteTarget{Config: dc, Domain: dom, RecordType: "A"})
+				}
+			}
+		}
+		if dc.Ipv6.Enable {
+			for _, dom := range config.ParseDomains(dc.Ipv6.Domains) {
+				key := cloudflareRecordKey{Secret: dc.DNS.Secret, RecordType: "AAAA", DomainName: dom.ToASCII()}
+				if !present[key] && !seen[key] {
+					seen[key] = true
+					removed = append(removed, cloudflareDeleteTarget{Config: dc, Domain: dom, RecordType: "AAAA"})
+				}
+			}
+		}
+	}
+	return removed
+}
+
+var deleteCloudflareRecord = func(target cloudflareDeleteTarget) {
+	cf := &Cloudflare{
+		DNS:        target.Config.DNS,
+		httpClient: target.Config.GetHTTPClient(),
+	}
+	cf.deleteDomainRecord(target.Domain, target.RecordType)
+}
+
+// ApplySavedConfig realigns Ipcache for unchanged configs, deletes removed Cloudflare DNS records,
+// and runs DNS updates only for newly added or IP/provider-modified configs that have active domains.
 func ApplySavedConfig(oldConfs, newConfs []config.DnsConfig) {
 	runMu.Lock()
 	defer runMu.Unlock()
+
+	removedTargets := findRemovedCloudflareRecords(oldConfs, newConfs)
+	for _, target := range removedTargets {
+		deleteCloudflareRecord(target)
+	}
 
 	matchedOld, changedIndices := DiffDnsConfigs(oldConfs, newConfs)
 	nextCache := make([][2]util.IpCache, len(newConfs))
