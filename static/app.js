@@ -803,7 +803,6 @@
     const handleAddDomain = () => {
       const parsed = parseDomainLine($addInput.value);
       if (!parsed.domain) {
-        $addInput.focus();
         return;
       }
       if (isProxySupported() && !parsed.proxied && $addSelect.value) {
@@ -1285,7 +1284,6 @@
           if ($qrWrap) $qrWrap.style.display = "";
         }
         if ($setupBox) $setupBox.style.display = "";
-        $enableCode?.focus();
       } catch (err) {
         showMessage({ content: err.toString(), type: "error", duration: 5000 });
       } finally {

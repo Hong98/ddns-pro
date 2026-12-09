@@ -69,7 +69,6 @@ document.addEventListener("DOMContentLoaded", () => {
         $recoveryHintText.textContent = resp.Msg || "";
       }
       showMode("recovery");
-      $recoveryCode?.focus();
       showMessage({ content: resp.Msg || "OK", type: "success", duration: 4000 });
       return true;
     } finally {
@@ -109,7 +108,6 @@ document.addEventListener("DOMContentLoaded", () => {
         }
         if ($rekeySecretValue) $rekeySecretValue.value = resp.Data.secret || "";
         showMode("rekey");
-        $rekeyCodeInput?.focus();
         return;
       }
       window.location.href = "./";
@@ -138,7 +136,6 @@ document.addEventListener("DOMContentLoaded", () => {
 
   $recoveryBackBtn?.addEventListener("click", () => {
     showMode("totp");
-    $totpInput?.focus();
   });
 
   $recoveryDisableBtn?.addEventListener("click", () => verifyRecovery("disable", $recoveryDisableBtn));
@@ -188,7 +185,6 @@ document.addEventListener("DOMContentLoaded", () => {
             if ($totpForgotWrap) {
               $totpForgotWrap.style.display = resp.Data.recoveryAvailable ? "" : "none";
             }
-            $totpInput.focus();
             showMessage({
               content: resp.Msg,
               type: "info",
