@@ -106,6 +106,7 @@ func GetConfigCached() (conf Config, err error) {
 	configFilePath := util.GetConfigFilePath()
 	_, err = os.Stat(configFilePath)
 	if err != nil {
+		cache.ConfigSingle.NotAllowWanAccess = true
 		cache.Err = err
 		return *cache.ConfigSingle, err
 	}
@@ -113,6 +114,7 @@ func GetConfigCached() (conf Config, err error) {
 	byt, err := os.ReadFile(configFilePath)
 	if err != nil {
 		util.Log("异常信息: %s", err)
+		cache.ConfigSingle.NotAllowWanAccess = true
 		cache.Err = err
 		return *cache.ConfigSingle, err
 	}
@@ -120,6 +122,7 @@ func GetConfigCached() (conf Config, err error) {
 	err = yaml.Unmarshal(byt, cache.ConfigSingle)
 	if err != nil {
 		util.Log("异常信息: %s", err)
+		cache.ConfigSingle.NotAllowWanAccess = true
 		cache.Err = err
 		return *cache.ConfigSingle, err
 	}
@@ -128,11 +131,13 @@ func GetConfigCached() (conf Config, err error) {
 		key, keyErr := resolveConfigAESKey(configFilePath, false)
 		if keyErr != nil {
 			util.Log("异常信息: %s", keyErr)
+			cache.ConfigSingle.NotAllowWanAccess = true
 			cache.Err = keyErr
 			return *cache.ConfigSingle, keyErr
 		}
 		if decErr := decryptConfigFromStorage(cache.ConfigSingle, key); decErr != nil {
 			util.Log("异常信息: %s", decErr)
+			cache.ConfigSingle.NotAllowWanAccess = true
 			cache.Err = decErr
 			return *cache.ConfigSingle, decErr
 		}

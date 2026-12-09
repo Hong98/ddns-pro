@@ -16,6 +16,12 @@ var (
 	lastUsedTOTPStep  int64 = -1
 )
 
+func clearPendingTOTP() {
+	totpMu.Lock()
+	defer totpMu.Unlock()
+	pendingTOTPSecret = ""
+}
+
 func isTOTPStepUsed(step int64) bool {
 	totpMu.Lock()
 	defer totpMu.Unlock()

@@ -54,6 +54,7 @@ func clearClientCookie(w http.ResponseWriter, r *http.Request) {
 }
 
 func clearSessionCookie(w http.ResponseWriter, r *http.Request) {
+	clearPendingTOTP()
 	expired := buildExpiredCookie(r)
 	setSession(expired, "")
 	http.SetCookie(w, expired)

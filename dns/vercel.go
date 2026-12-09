@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"net/http"
+	"net/url"
 	"strconv"
 	"strings"
 
@@ -154,10 +155,11 @@ func (v *Vercel) request(method, api string, data, result interface{}) (err erro
 
 	// 如果设置了 ExtParam (TeamId)，添加查询参数
 	if v.DNS.ExtParam != "" {
+		escapedTeamID := url.QueryEscape(v.DNS.ExtParam)
 		if strings.Contains(api, "?") {
-			api = api + "&teamId=" + v.DNS.ExtParam
+			api = api + "&teamId=" + escapedTeamID
 		} else {
-			api = api + "?teamId=" + v.DNS.ExtParam
+			api = api + "?teamId=" + escapedTeamID
 		}
 	}
 

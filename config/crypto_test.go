@@ -105,12 +105,16 @@ func TestConfigEncryptionWithEnvMasterKeyAndTamperDetection(t *testing.T) {
 		t.Fatalf("expected no .ddns_pro_key file when %s is set", ConfigKeyENV)
 	}
 
-	// Wrong master key must fail decryption
+	// Wrong master key must fail decryption and fail closed to LAN-only
 	t.Setenv(ConfigKeyENV, "wrong-master-passphrase")
 	cache.Lock.Lock()
 	cache.ConfigSingle = nil
 	cache.Lock.Unlock()
-	if _, err := GetConfigCached(); err == nil {
+	failedConf, err := GetConfigCached()
+	if err == nil {
 		t.Fatal("expected GetConfigCached to fail with wrong DDNS_CONFIG_KEY")
+	}
+	if !failedConf.NotAllowWanAccess {
+		t.Fatal("expected GetConfigCached to fail closed with NotAllowWanAccess=true")
 	}
 }

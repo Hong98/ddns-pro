@@ -304,6 +304,9 @@ Công cụ tự động thu thập địa chỉ IPv4 hoặc IPv6 công khai và 
 
 ## Changelog
 
+### v1.6.3 — 2026-12-10
+- Căn giữa dọc và khóa cuộn trang đăng nhập trên di động (`100dvh`, `overflow: hidden`); siết chặt fail-closed `NotAllowWanAccess`, escape `teamId` ở `vercel` và xóa `pendingTOTPSecret` khi đăng xuất.
+
 ### v1.6.2 — 2026-12-09
 - Khắc phục lỗi trình duyệt hiển thị mã nguồn HTML thô sau khi đăng nhập (loại bỏ UTF-8 BOM và gắn tường minh `Content-Type: text/html; charset=utf-8`).
 
