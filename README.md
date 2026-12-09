@@ -72,40 +72,39 @@ Công cụ tự động thu thập địa chỉ IPv4 hoặc IPv6 công khai và 
 
 ## Sử dụng với Docker
 
-- Gắn thư mục lưu cấu hình từ máy chủ vào `/data` và chạy ở chế độ `host` (có thể thay `/opt/ddns-pro` bằng thư mục bất kỳ trên máy chủ; tệp cấu hình là `.ddns_pro_config.yaml` và tệp khóa mã hóa là `.ddns_pro_key`). Runtime image sử dụng `gcr.io/distroless/static-debian12:nonroot` (UID `65532`, tắt tính năng thực thi lệnh shell `DDNS_DISABLE_CMD=1`):
+- Gắn thư mục lưu cấu hình từ máy chủ vào `/root` và chạy ở chế độ `host` (có thể thay `/opt/ddns-pro` bằng thư mục bất kỳ trên máy chủ; tệp cấu hình là `.ddns_pro_config.yaml` và tệp khóa mã hóa là `.ddns_pro_key`). Runtime image sử dụng `gcr.io/distroless/static-debian12:latest` (không chứa shell hay trình quản lý gói, mặc định `DDNS_DISABLE_CMD=1`, chạy dưới quyền `root` để tương thích trực tiếp khi gắn `/root` mà không cần đổi mount hay `chown`):
 
   ```bash
-  docker run -d --name ddns-pro --restart=always --net=host -v /opt/ddns-pro:/data hong9x/ddns-pro
+  docker run -d --name ddns-pro --restart=always --net=host -v /opt/ddns-pro:/root hong9x/ddns-pro
   ```
 
-- Nếu thư mục `/opt/ddns-pro` trên máy chủ chưa cấp quyền ghi cho UID `65532`, chạy `chown -R 65532:65532 /opt/ddns-pro` trước khi khởi chạy container.
-- [Tùy chọn] Khóa mã hóa cấu hình tại chỗ (`AES-256-GCM`) có thể truyền qua biến môi trường `-e DDNS_CONFIG_KEY=<chuỗi_bí_mật_hoặc_64_hex>` (nếu không truyền, ứng dụng tự sinh tệp `/data/.ddns_pro_key` với quyền `0600`).
+- [Tùy chọn] Khóa mã hóa cấu hình tại chỗ (`AES-256-GCM`) có thể truyền qua biến môi trường `-e DDNS_CONFIG_KEY=<chuỗi_bí_mật_hoặc_64_hex>` (nếu không truyền, ứng dụng tự sinh tệp `/root/.ddns_pro_key` với quyền `0600`).
 
 - Mở trình duyệt và truy cập `http://<IP-máy-chủ-Docker>:9876` để thiết lập cấu hình ban đầu.
 
 - [Tùy chọn] Sử dụng image từ `ghcr.io`:
 
   ```bash
-  docker run -d --name ddns-pro --restart=always --net=host -v /opt/ddns-pro:/data ghcr.io/hong98/ddns-pro
+  docker run -d --name ddns-pro --restart=always --net=host -v /opt/ddns-pro:/root ghcr.io/hong98/ddns-pro
   ```
 
 - [Tùy chọn] Khởi chạy kèm tham số `-l` (địa chỉ lắng nghe) và `-f` (chu kỳ kiểm tra):
 
   ```bash
-  docker run -d --name ddns-pro --restart=always --net=host -v /opt/ddns-pro:/data hong9x/ddns-pro -l :9877 -f 600
+  docker run -d --name ddns-pro --restart=always --net=host -v /opt/ddns-pro:/root hong9x/ddns-pro -l :9877 -f 600
   ```
 
 - [Tùy chọn] Chạy ở chế độ `bridge` (không dùng `--net=host`):
 
   ```bash
-  docker run -d --name ddns-pro --restart=always -p 9876:9876 -v /opt/ddns-pro:/data hong9x/ddns-pro
+  docker run -d --name ddns-pro --restart=always -p 9876:9876 -v /opt/ddns-pro:/root hong9x/ddns-pro
   ```
 
 - [Tùy chọn] Đặt lại mật khẩu hoặc tắt 2FA (TOTP) trong container:
 
   ```bash
-  docker exec ddns-pro /ddns-pro -resetPassword NewStrongPassword123!
-  docker exec ddns-pro /ddns-pro -reset2FA
+  docker exec ddns-pro ./ddns-pro -resetPassword NewStrongPassword123!
+  docker exec ddns-pro ./ddns-pro -reset2FA
   docker restart ddns-pro
   ```
 
@@ -304,6 +303,9 @@ Công cụ tự động thu thập địa chỉ IPv4 hoặc IPv6 công khai và 
 - Chạy `make build_docker_image` để tự đóng gói Docker image
 
 ## Changelog
+
+### v1.6.1 — 2026-12-09
+- Chuyển runtime Docker image trong `Dockerfile` sang `gcr.io/distroless/static-debian12:latest` (chạy quyền `root`, `WORKDIR /app`, `ENV HOME=/root`, giữ `DDNS_DISABLE_CMD=1` và loại bỏ shell/trình quản lý gói) để tương thích trực tiếp với điểm gắn `-v /opt/ddns-pro:/root` mà không cần đổi đường dẫn mount hoặc `chown` khi cài mới và nâng cấp
 
 ### v1.6.0 — 2026-12-09
 - Bổ sung xác thực 2 yếu tố (2FA / TOTP chuẩn RFC 6238, 6 chữ số) cho trang đăng nhập, luồng thiết lập/bật/tắt tại mục Cài đặt hệ thống, chống dùng lại mã trong cùng chu kỳ và tham số CLI `-reset2FA`
