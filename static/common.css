@@ -919,14 +919,26 @@ input[type="checkbox"].form-check-inline:focus-visible {
     align-items: center;
     justify-content: space-between;
     flex-wrap: wrap;
-    gap: 8px;
-    margin-bottom: 10px;
+    gap: 10px;
+    margin-bottom: 12px;
     font-size: 13px;
 }
 
 .cf-proxy-box__title {
     font-weight: 600;
     color: var(--text-primary);
+}
+
+.cf-proxy-box__actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+
+.cf-proxy-box__actions .btn {
+    font-size: 12px;
+    padding: 4px 10px;
+    white-space: nowrap;
 }
 
 .cf-proxy-box__list {
@@ -938,7 +950,7 @@ input[type="checkbox"].form-check-inline:focus-visible {
 .cf-proxy-box__empty {
     font-size: 12.5px;
     color: var(--text-muted);
-    padding: 6px 2px;
+    padding: 8px 4px;
 }
 
 .cf-proxy-row {
@@ -946,18 +958,55 @@ input[type="checkbox"].form-check-inline:focus-visible {
     align-items: center;
     gap: 8px;
     flex-wrap: wrap;
+    padding: 8px 10px;
+    background-color: var(--bg-surface);
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-sm);
+    transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.cf-proxy-row:focus-within {
+    border-color: var(--border-strong);
+    box-shadow: var(--shadow-sm);
+}
+
+.cf-proxy-row.is-simple {
+    flex-wrap: nowrap;
 }
 
 .cf-proxy-row__domain {
-    flex: 1 1 220px;
-    min-width: 150px;
+    flex: 1 1 200px;
+    min-width: 140px;
+    font-family: var(--font-mono);
+    font-size: 13px !important;
+}
+
+.cf-proxy-row__controls {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex: 0 1 auto;
 }
 
 .cf-proxy-row__status {
     display: inline-flex;
     align-items: center;
     gap: 6px;
-    flex: 0 1 200px;
+    flex: 1 1 180px;
+    min-width: 0;
+}
+
+.cf-proxy-row__select {
+    min-width: 0;
+}
+
+.cf-proxy-row__remove {
+    flex-shrink: 0;
+    min-width: 32px;
+    height: 31px;
+    padding: 0 8px;
+    line-height: 1;
+    font-size: 16px;
 }
 
 .cf-proxy-dot {
@@ -981,18 +1030,28 @@ input[type="checkbox"].form-check-inline:focus-visible {
     align-items: center;
     gap: 8px;
     flex-wrap: wrap;
-    margin-top: 10px;
-    padding-top: 10px;
-    border-top: 1px dashed var(--border-color);
+    margin-top: 12px;
+    padding: 10px;
+    background-color: var(--bg-surface);
+    border: 1px dashed var(--border-strong);
+    border-radius: var(--radius-md);
 }
 
 .cf-proxy-box__add-input {
-    flex: 1 1 220px;
-    min-width: 150px;
+    flex: 1 1 200px;
+    min-width: 140px;
+    font-family: var(--font-mono);
+    font-size: 13px !important;
 }
 
 .cf-proxy-box__add-select {
-    flex: 0 1 200px;
+    flex: 0 1 190px;
+    min-width: 0;
+}
+
+.cf-proxy-box__add-btn {
+    flex-shrink: 0;
+    min-width: 72px;
 }
 
 /* Logs Viewer */
@@ -1349,9 +1408,80 @@ html:has(body.login-page) {
         width: 100%;
     }
 
-    .cf-proxy-row__status,
+    .cf-proxy-box {
+        padding: 12px;
+    }
+
+    .cf-proxy-box__head {
+        flex-direction: column;
+        align-items: stretch;
+        gap: 8px;
+    }
+
+    .cf-proxy-box__actions {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 6px;
+        width: 100%;
+    }
+
+    .cf-proxy-box.is-simple .cf-proxy-box__actions {
+        display: flex;
+        justify-content: flex-end;
+    }
+
+    .cf-proxy-box__actions .btn {
+        overflow: hidden;
+        text-overflow: ellipsis;
+        text-align: center;
+    }
+
+    .cf-proxy-row {
+        padding: 10px;
+        border-radius: var(--radius-md);
+        box-shadow: var(--shadow-sm);
+    }
+
+    .cf-proxy-row__domain {
+        flex: 1 1 100%;
+        min-width: 0;
+    }
+
+    .cf-proxy-row.is-simple .cf-proxy-row__domain {
+        flex: 1 1 auto;
+    }
+
+    .cf-proxy-row__controls {
+        flex: 1 1 100%;
+        width: 100%;
+    }
+
+    .cf-proxy-row.is-simple .cf-proxy-row__controls {
+        flex: 0 0 auto;
+        width: auto;
+    }
+
+    .cf-proxy-row__status {
+        flex: 1 1 auto;
+        min-width: 0;
+    }
+
+    .cf-proxy-box__add-input {
+        flex: 1 1 100%;
+        min-width: 0;
+    }
+
     .cf-proxy-box__add-select {
-        flex: 1 1 140px;
+        flex: 1 1 130px;
+        min-width: 0;
+    }
+
+    .cf-proxy-box.is-simple .cf-proxy-box__add {
+        flex-wrap: nowrap;
+    }
+
+    .cf-proxy-box.is-simple .cf-proxy-box__add-input {
+        flex: 1 1 auto;
     }
 
     #msg-container {

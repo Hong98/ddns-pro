@@ -402,9 +402,9 @@ const I18N_MAP = {
     'vi': 'Chỉ DNS'
   },
   "cfDomainAddPlaceholder": {
-    'en': 'Add domain or subdomain (e.g. sub.example.com)',
-    'zh-cn': '添加域名或子域名 (例如 sub.example.com)',
-    'vi': 'Nhập tên miền hoặc tên miền phụ (ví dụ: sub.example.com)'
+    'en': 'e.g. example.com or sub.example.com',
+    'zh-cn': '例如：example.com 或 sub.example.com',
+    'vi': 'Ví dụ: example.com hoặc sub.example.com'
   },
   "cfRawToggle": {
     'en': 'Raw',

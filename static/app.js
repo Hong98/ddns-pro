@@ -650,7 +650,7 @@
 
     rows.forEach((row, idx) => {
       const $row = document.createElement("div");
-      $row.className = "cf-proxy-row";
+      $row.className = supportProxied ? "cf-proxy-row" : "cf-proxy-row is-simple";
 
       const $domainInput = document.createElement("input");
       $domainInput.type = "text";
@@ -677,6 +677,9 @@
       });
 
       $row.appendChild($domainInput);
+
+      const $controls = document.createElement("div");
+      $controls.className = "cf-proxy-row__controls";
 
       if (supportProxied) {
         const $statusWrap = document.createElement("div");
@@ -707,7 +710,7 @@
 
         $statusWrap.appendChild($dot);
         $statusWrap.appendChild($select);
-        $row.appendChild($statusWrap);
+        $controls.appendChild($statusWrap);
       }
 
       const $removeBtn = document.createElement("button");
@@ -722,7 +725,8 @@
         renderCfProxyBox($box, dnsInfo);
       });
 
-      $row.appendChild($removeBtn);
+      $controls.appendChild($removeBtn);
+      $row.appendChild($controls);
       $list.appendChild($row);
     });
   }
@@ -734,6 +738,7 @@
     const supportProxied = isProxySupported(dnsInfo);
 
     $box.style.display = "";
+    $box.classList.toggle("is-simple", !supportProxied);
     const $title = $box.querySelector(".cf-proxy-box__title");
     if ($title) {
       $title.textContent = i18n(supportProxied ? "cfDomainProxyTitle" : "domainListTitle");

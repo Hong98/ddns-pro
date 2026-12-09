@@ -304,6 +304,9 @@ Công cụ tự động thu thập địa chỉ IPv4 hoặc IPv6 công khai và 
 
 ## Changelog
 
+### v1.7.5 — 2026-12-10
+- Tối ưu bố cục danh sách tên miền và nút thao tác Cloudflare trên di động thành lưới nút 2×2 và thẻ tách biệt từng tên miền.
+
 ### v1.7.4 — 2026-12-10
 - Gỡ bỏ `autofocus` và các lệnh tự động `.focus()` vào ô nhập liệu để tránh tự bật bàn phím ảo trên thiết bị di động.
 
