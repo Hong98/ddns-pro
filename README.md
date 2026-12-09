@@ -2,188 +2,189 @@
 
 [![Go version](https://img.shields.io/github/go-mod/go-version/Hong98/ddns-pro)](https://github.com/Hong98/ddns-pro/blob/main/go.mod) [![](https://img.shields.io/docker/image-size/hong9x/ddns-pro)](https://hub.docker.com/r/hong9x/ddns-pro) [![](https://img.shields.io/docker/pulls/hong9x/ddns-pro)](https://hub.docker.com/r/hong9x/ddns-pro)
 
-Tiếng Việt / 中文 | [English](https://github.com/Hong98/ddns-pro/blob/main/README_EN.md)
+Tiếng Việt | [English](https://github.com/Hong98/ddns-pro/blob/main/README_EN.md)
 
-自动获得你的公网 IPv4 或 IPv6 地址，并解析到对应的域名服务。
+Công cụ tự động thu thập địa chỉ IPv4 hoặc IPv6 công khai và cập nhật bản ghi phân giải tên miền tới các nhà cung cấp dịch vụ DNS tương ứng.
 
 - [DDNS-PRO](#ddns-pro)
-    - [特性](#特性)
-    - [系统中使用](#系统中使用)
-    - [Docker中使用](#docker中使用)
-    - [使用IPv6](#使用ipv6)
+    - [Tính năng](#tính-năng)
+    - [Sử dụng trên hệ thống](#sử-dụng-trên-hệ-thống)
+    - [Sử dụng với Docker](#sử-dụng-với-docker)
+    - [Sử dụng IPv6](#sử-dụng-ipv6)
     - [Webhook](#webhook)
     - [Callback](#callback)
-    - [界面](#界面)
-    - [开发\&自行编译](#开发自行编译)
+    - [Giao diện](#giao-diện)
+    - [Phát triển và biên dịch từ mã nguồn](#phát-triển-và-biên-dịch-từ-mã-nguồn)
+    - [Changelog](#changelog)
 
-## 特性
+## Tính năng
 
-- 支持Mac、Windows、Linux系统，支持ARM、x86、RISC-V架构
-- 支持的域名服务商 `阿里云` `阿里云 ESA` `腾讯云` `Dnspod` `Cloudflare` `华为云` `Callback` `百度云` `Porkbun` `GoDaddy` `Namecheap` `NameSilo` `Dynadot` `DNSLA` `时代互联` `Eranet` `Tnethk` `Gcore` `EdgeOne` `IBM NS1 Connect` `雨云` `deSEC`
-- 支持接口/网卡/[命令](https://github.com/jeessy2/ddns-go/wiki/通过命令获取IP参考)获取IP
-- 支持以服务的方式运行
-- 默认间隔5分钟同步一次
-- 支持同时配置多个DNS服务商
-- 支持多个域名同时解析
-- 支持多级域名
-- 网页中配置，简单又方便，默认勾选`禁止从公网访问`
-- 网页中方便快速查看最近50条日志
-- 支持Webhook通知
-- 支持TTL
-- 支持部分DNS服务商[传递自定义参数](https://github.com/jeessy2/ddns-go/wiki/传递自定义参数)，实现地域解析/多IP等功能
+- Hỗ trợ các hệ điều hành Mac, Windows, Linux trên nhiều kiến trúc ARM, x86, RISC-V
+- Hỗ trợ các nhà cung cấp tên miền: `Aliyun` `Alibaba Cloud ESA` `Tencent Cloud` `Dnspod` `Cloudflare` `Huawei Cloud` `Callback` `Baidu Cloud` `Porkbun` `GoDaddy` `Namecheap` `NameSilo` `Dynadot` `DNSLA` `Nowcn` `Eranet` `Tnethk` `Gcore` `EdgeOne` `IBM NS1 Connect` `Rainyun` `deSEC` `Spaceship` `Vercel` `HiPMDnsMgr` `ClouDNS` `TrafficRoute` `Name.com`
+- Hỗ trợ lấy IP qua API công khai, card mạng hoặc [lệnh hệ thống](https://github.com/jeessy2/ddns-go/wiki/通过命令获取IP参考)
+- Hỗ trợ cài đặt và chạy dưới dạng dịch vụ hệ thống (Service/Daemon)
+- Chu kỳ đồng bộ mặc định mỗi 5 phút một lần
+- Hỗ trợ cấu hình đồng thời nhiều nhà cung cấp DNS và nhiều tên miền, nhiều cấp tên miền phụ
+- Tự động xóa bản ghi DNS `A`/`AAAA` trên Cloudflare khi xóa tên miền khỏi danh sách và lưu cấu hình
+- Quản lý trực quan qua giao diện web, mặc định bật tùy chọn `Chặn truy cập WAN`
+- Hỗ trợ xem nhanh 50 dòng nhật ký hoạt động gần nhất trên giao diện web
+- Hỗ trợ thông báo qua Webhook và tùy chỉnh TTL
+- Hỗ trợ truyền [tham số tùy chỉnh](https://github.com/jeessy2/ddns-go/wiki/传递自定义参数) cho một số nhà cung cấp DNS (phân giải theo vùng, proxy Cloudflare từng tên miền, đa IP...)
 
 > [!NOTE]
-> 建议在启用公网访问时，使用 Nginx 等反向代理软件启用 HTTPS 访问，以保证安全性。[FAQ](https://github.com/jeessy2/ddns-go/wiki/FAQ)
+> Khi bật truy cập từ mạng công cộng (WAN), nên triển khai qua Nginx hoặc reverse proxy hỗ trợ HTTPS để đảm bảo an toàn kết nối. Tham khảo [FAQ](https://github.com/jeessy2/ddns-go/wiki/FAQ).
 
-## 系统中使用
+## Sử dụng trên hệ thống
 
-- 从 [Releases](https://github.com/Hong98/ddns-pro/releases) 下载并解压 ddns-pro
-- 安装服务
+- Tải và giải nén gói phát hành mới nhất từ [Releases](https://github.com/Hong98/ddns-pro/releases)
+- Cài đặt dịch vụ hệ thống:
   - Mac/Linux: `sudo ./ddns-pro -s install`
-  - Win(以管理员打开cmd): `.\ddns-pro.exe -s install`
-- 配置
-  - 打开浏览器并访问`http://localhost:9876`进行初始化配置
-- [可选] 服务卸载
+  - Windows (mở CMD/PowerShell với quyền Administrator): `.\ddns-pro.exe -s install`
+- Cấu hình ban đầu:
+  - Mở trình duyệt và truy cập `http://localhost:9876` để thiết lập tài khoản và cấu hình DNS
+- [Tùy chọn] Gỡ cài đặt dịch vụ:
   - Mac/Linux: `sudo ./ddns-pro -s uninstall`
-  - Win(以管理员打开cmd): `.\ddns-pro.exe -s uninstall`
-- [可选] 支持安装带参数
-  - `-l` 监听地址
-  - `-f` 同步间隔时间(秒)
-  - `-cacheTimes` 间隔N次与服务商比对
-  - `-c` 自定义配置文件路径
-  - `-noweb` 不启动web服务
-  - `-skipVerify` 跳过证书验证
-  - `-dns` 自定义 DNS 服务器
-  - `-resetPassword` 重置密码
-- [可选] 参考示例
-  - 10分钟同步一次, 并指定了配置文件地址
+  - Windows (với quyền Administrator): `.\ddns-pro.exe -s uninstall`
+- [Tùy chọn] Các tham số dòng lệnh hỗ trợ:
+  - `-l` Địa chỉ và cổng lắng nghe (mặc định `:9876`)
+  - `-f` Chu kỳ đồng bộ tính bằng giây (mặc định `300`)
+  - `-cacheTimes` Số chu kỳ chờ trước khi đối chiếu lại với nhà cung cấp DNS (mặc định `5`)
+  - `-c` Đường dẫn tệp cấu hình tùy chỉnh
+  - `-noweb` Không khởi chạy giao diện web
+  - `-skipVerify` Bỏ qua xác minh chứng chỉ TLS
+  - `-disableCmd` Vô hiệu hóa tính năng lấy IP qua lệnh hệ thống (hoặc đặt biến môi trường `DDNS_DISABLE_CMD=1`)
+  - `-dns` Máy chủ DNS tùy chỉnh (ví dụ: `8.8.8.8`)
+  - `-resetPassword` Đặt lại mật khẩu quản trị
+- [Tùy chọn] Ví dụ tham khảo:
+  - Đồng bộ mỗi 10 phút và chỉ định đường dẫn tệp cấu hình:
     ```bash
     ./ddns-pro -s install -f 600 -c /Users/name/.ddns_pro_config.yaml
     ```
-  - 每 10 秒检查一次本地 IP 变化, 每 30 分钟对比一下 IP 变化, 实现 IP 变化即时触发更新且不会被服务商限流, 如果使用接口获取IP, 需要注意接口限流
+  - Kiểm tra IP cục bộ mỗi 10 giây, đối chiếu với nhà cung cấp mỗi 30 phút để phản ứng nhanh khi IP thay đổi mà không bị giới hạn tần suất API:
     ```bash
     ./ddns-pro -s install -f 10 -cacheTimes 180
     ```
-  - 重置密码
+  - Đặt lại mật khẩu:
     ```bash
-    ./ddns-pro -resetPassword 123456
-    ./ddns-pro -resetPassword 123456 -c /Users/name/.ddns_pro_config.yaml
+    ./ddns-pro -resetPassword NewStrongPassword123!
+    ./ddns-pro -resetPassword NewStrongPassword123! -c /Users/name/.ddns_pro_config.yaml
     ```
 
-## Docker中使用
+## Sử dụng với Docker
 
-- 挂载主机目录, 使用docker host模式。可把 `/opt/ddns-pro` 替换为你主机任意目录, 配置文件为隐藏文件
+- Gắn thư mục lưu cấu hình từ máy chủ và chạy ở chế độ `host` (có thể thay `/opt/ddns-pro` bằng thư mục bất kỳ trên máy chủ; tệp cấu hình là tệp ẩn `.ddns_pro_config.yaml`):
 
   ```bash
   docker run -d --name ddns-pro --restart=always --net=host -v /opt/ddns-pro:/root hong9x/ddns-pro
   ```
 
-- 打开浏览器并访问`http://Docker主机IP:9876`进行初始化配置
+- Mở trình duyệt và truy cập `http://<IP-máy-chủ-Docker>:9876` để thiết lập cấu hình ban đầu.
 
-- [可选] 使用 `ghcr.io` 镜像
+- [Tùy chọn] Sử dụng image từ `ghcr.io`:
 
   ```bash
   docker run -d --name ddns-pro --restart=always --net=host -v /opt/ddns-pro:/root ghcr.io/hong98/ddns-pro
   ```
 
-- [可选] 支持启动带参数 `-l`监听地址 `-f`间隔时间(秒)
+- [Tùy chọn] Khởi chạy kèm tham số `-l` (địa chỉ lắng nghe) và `-f` (chu kỳ kiểm tra):
 
   ```bash
   docker run -d --name ddns-pro --restart=always --net=host -v /opt/ddns-pro:/root hong9x/ddns-pro -l :9877 -f 600
   ```
 
-- [可选] 不使用docker host模式
+- [Tùy chọn] Chạy ở chế độ `bridge` (không dùng `--net=host`):
 
   ```bash
   docker run -d --name ddns-pro --restart=always -p 9876:9876 -v /opt/ddns-pro:/root hong9x/ddns-pro
   ```
 
-- [可选] 重置密码
+- [Tùy chọn] Đặt lại mật khẩu trong container:
 
   ```bash
-  docker exec ddns-pro ./ddns-pro -resetPassword 123456
+  docker exec ddns-pro ./ddns-pro -resetPassword NewStrongPassword123!
   docker restart ddns-pro
   ```
 
-## 使用IPv6
+## Sử dụng IPv6
 
-- 前提：你的电脑或终端能正常获取IPv6，并能正常访问IPv6
-- Windows/Mac：推荐 [系统中使用](#系统中使用)，Windows/Mac桌面版的docker不支持`--net=host`
-- 群晖：
-  - 套件中心下载docker并打开
-  - 注册表中搜索`hong9x/ddns-pro`并下载
-  - 映像 -> 选择`hong9x/ddns-pro` -> 启动 -> 高级设置 -> 网络中勾选`使用与 Docker Host 相同的网络`，高级设置中勾选`启动自动重新启动`
-  - 在浏览器中打开`http://群晖IP:9876`，修改你的配置，成功
-- Linux的x86或arm架构，推荐使用Docker的`--net=host`模式。参考 [Docker中使用](#Docker中使用)
-- 虚拟机中使用有可能正常获取IPv6，但不能正常访问IPv6
+- Điều kiện: thiết bị hoặc máy chủ chạy ứng dụng phải nhận được địa chỉ IPv6 hợp lệ và có kết nối IPv6 ra ngoài
+- Windows/Mac: khuyến nghị cài đặt trực tiếp theo mục [Sử dụng trên hệ thống](#sử-dụng-trên-hệ-thống) do Docker Desktop trên Windows/Mac không hỗ trợ đầy đủ `--net=host` cho IPv6
+- NAS Synology:
+  - Tải Container Manager / Docker từ Package Center
+  - Tìm và tải image `hong9x/ddns-pro` (hoặc `ghcr.io/hong98/ddns-pro`)
+  - Tạo container -> Cài đặt nâng cao -> Mạng: chọn `Sử dụng cùng mạng với Docker Host` và bật tự động khởi động lại
+  - Truy cập `http://<IP-NAS>:9876` trên trình duyệt để cấu hình
+- Linux (x86_64 hoặc ARM): khuyến nghị chạy Docker ở chế độ `--net=host` như hướng dẫn tại mục [Sử dụng với Docker](#sử-dụng-với-docker)
+- Lưu ý: môi trường máy ảo đôi khi cấp phát được IPv6 nội bộ nhưng chưa thông tuyến IPv6 ra Internet
 
 ## Webhook
 
-- 支持webhook, 域名更新成功或不成功时, 会回调填写的URL
-- 支持的变量
+- Hỗ trợ gọi Webhook tới URL đã cấu hình khi quá trình cập nhật tên miền thành công hoặc thất bại (lỗi liên tiếp đến lần thứ 3 sẽ kích hoạt cảnh báo)
+- Các biến hỗ trợ:
 
-  | 变量名         | 说明                                     |
+  | Tên biến | Mô tả |
   | -------------- | ---------------------------------------- |
-  | #{ipv4Addr}    | 新的IPv4地址                             |
-  | #{ipv4Result}  | IPv4地址更新结果: `未改变` `失败` `成功` |
-  | #{ipv4Domains} | IPv4的域名，多个以`,`分割                |
-  | #{ipv6Addr}    | 新的IPv6地址                             |
-  | #{ipv6Result}  | IPv6地址更新结果: `未改变` `失败` `成功` |
-  | #{ipv6Domains} | IPv6的域名，多个以`,`分割                |
-  | #{timestamp}   | 当前 UTC+0 时间戳（秒）                  |
+  | #{ipv4Addr} | Địa chỉ IPv4 mới |
+  | #{ipv4Result} | Kết quả cập nhật IPv4: `không thay đổi` / `thất bại` / `thành công` |
+  | #{ipv4Domains} | Danh sách tên miền IPv4, phân tách bằng dấu `,` |
+  | #{ipv6Addr} | Địa chỉ IPv6 mới |
+  | #{ipv6Result} | Kết quả cập nhật IPv6: `không thay đổi` / `thất bại` / `thành công` |
+  | #{ipv6Domains} | Danh sách tên miền IPv6, phân tách bằng dấu `,` |
+  | #{timestamp} | Dấu thời gian UTC+0 hiện tại (giây) |
 
-- 如 RequestBody 为空则为 GET 请求，否则为 POST 请求
-- <details><summary>Server酱</summary>
+- Nếu `RequestBody` để trống, hệ thống gửi yêu cầu `GET`; ngược lại sẽ gửi yêu cầu `POST`.
+- <details><summary>ServerChan (Server酱)</summary>
 
   ```
-  https://sctapi.ftqq.com/[SendKey].send?title=你的公网IP变了&desp=主人IPv4变了#{ipv4Addr},域名更新结果:#{ipv4Result}
+  https://sctapi.ftqq.com/[SendKey].send?title=IP_thay_doi&desp=IPv4:#{ipv4Addr},Ket_qua:#{ipv4Result}
   ```
+  </details>
 - <details><summary>Bark</summary>
 
   ```
-  https://api.day.app/[YOUR_KEY]/主人IPv4变了#{ipv4Addr},域名更新结果:#{ipv4Result}
+  https://api.day.app/[YOUR_KEY]/IPv4:#{ipv4Addr},Ket_qua:#{ipv4Result}
   ```
   </details>
-- <details><summary>钉钉</summary>
+- <details><summary>DingTalk</summary>
 
-  - 钉钉电脑端 -> 群设置 -> 智能群助手 -> 添加机器人 -> 自定义
-  - 只勾选 `自定义关键词`, 输入的关键字必须包含在RequestBody的content中, 如：`你的公网IP变了`
-  - URL中输入钉钉给你的 `Webhook地址`
-  - RequestBody中输入
+  - Mở DingTalk -> Cài đặt nhóm -> Trợ lý nhóm -> Thêm bot -> Tùy chỉnh
+  - Chọn `Từ khóa tùy chỉnh` và đảm bảo từ khóa xuất hiện trong nội dung `RequestBody`
+  - Nhập `Webhook URL` do DingTalk cung cấp vào trường URL
+  - Nhập nội dung vào `RequestBody`:
     ```json
     {
         "msgtype": "markdown",
         "markdown": {
-            "title": "你的公网IP变了",
-            "text": "#### 你的公网IP变了 \n - IPv4地址：#{ipv4Addr} \n - 域名更新结果：#{ipv4Result} \n"
+            "title": "Thông báo thay đổi IP công khai",
+            "text": "#### Thông báo thay đổi IP công khai \n - Địa chỉ IPv4: #{ipv4Addr} \n - Kết quả cập nhật: #{ipv4Result} \n"
         }
     }
     ```
   </details>
-- <details><summary>飞书</summary>
+- <details><summary>Lark / Feishu</summary>
 
-  - 飞书电脑端 -> 群设置 -> 添加机器人 -> 自定义机器人
-  - 安全设置只勾选 `自定义关键词`, 输入的关键字必须包含在RequestBody的content中, 如：`你的公网IP变了`
-  - URL中输入飞书给你的 `Webhook地址`
-  - RequestBody中输入
+  - Mở Lark/Feishu -> Cài đặt nhóm -> Thêm bot -> Custom Bot
+  - Bật `Từ khóa tùy chỉnh` trong phần bảo mật và đảm bảo từ khóa có trong `RequestBody`
+  - Nhập `Webhook URL` vào trường URL
+  - Nhập nội dung vào `RequestBody`:
     ```json
     {
         "msg_type": "post",
         "content": {
             "post": {
                 "zh_cn": {
-                    "title": "你的公网IP变了",
+                    "title": "Thông báo thay đổi IP công khai",
                     "content": [
                         [
                             {
                                 "tag": "text",
-                                "text": "IPv4地址：#{ipv4Addr}"
+                                "text": "Địa chỉ IPv4: #{ipv4Addr}"
                             }
                         ],
                         [
                             {
                                 "tag": "text",
-                                "text": "域名更新结果：#{ipv4Result}"
+                                "text": "Kết quả cập nhật: #{ipv4Result}"
                             }
                         ]
                     ]
@@ -197,33 +198,33 @@ Tiếng Việt / 中文 | [English](https://github.com/Hong98/ddns-pro/blob/main
 
   [ddns-telegram-bot](https://github.com/WingLim/ddns-telegram-bot)
   </details>
-- <details><summary>plusplus 推送加</summary>
+- <details><summary>PushPlus</summary>
 
-  - [获取token](https://www.pushplus.plus/push1.html)
-  - URL中输入 `https://www.pushplus.plus/send`
-  - RequestBody中输入
+  - Lấy token tại [PushPlus](https://www.pushplus.plus/push1.html)
+  - Nhập `https://www.pushplus.plus/send` vào trường URL
+  - Nhập nội dung vào `RequestBody`:
     ```json
     {
         "token": "your token",
-        "title": "你的公网IP变了",
-        "content": "你的公网IP变了 \n - IPv4地址：#{ipv4Addr} \n - 域名更新结果：#{ipv4Result} \n"
+        "title": "Thông báo thay đổi IP công khai",
+        "content": "Thông báo thay đổi IP công khai \n - Địa chỉ IPv4: #{ipv4Addr} \n - Kết quả cập nhật: #{ipv4Result} \n"
     }
     ```
   </details>
 - <details><summary>Discord</summary>
 
-  - Discord任意客户端 -> 伺服器 -> 频道设置 -> 整合 -> 查看Webhook -> 新Webhook -> 复制Webhook网址
-  - URL中输入Discord复制的 `Webhook网址`
-  - RequestBody中输入
+  - Mở Discord -> Máy chủ -> Cài đặt kênh -> Tích hợp -> Webhook -> Webhook mới -> Sao chép URL Webhook
+  - Dán URL vào trường URL
+  - Nhập nội dung vào `RequestBody`:
     ```json
     {
-        "content": "域名 #{ipv4Domains} 动态解析 #{ipv4Result}.",
+        "content": "Tên miền #{ipv4Domains} cập nhật DDNS #{ipv4Result}.",
         "embeds": [
             {
-                "description": "#{ipv4Domains} 的动态解析 #{ipv4Result}, IP: #{ipv4Addr}",
+                "description": "Cập nhật DDNS cho #{ipv4Domains}: #{ipv4Result}, IP: #{ipv4Addr}",
                 "color": 15258703,
                 "author": {
-                    "name": "DDNS"
+                    "name": "DDNS-PRO"
                 },
                 "footer": {
                     "text": "DDNS #{ipv4Result}"
@@ -233,12 +234,12 @@ Tiếng Việt / 中文 | [English](https://github.com/Hong98/ddns-pro/blob/main
     }
     ```
   </details>
-- <details><summary>微信</summary>
+- <details><summary>WeChat (ClawBot)</summary>
 
-  - 通过 [微信 ClawBot 协议](https://www.npmjs.com/package/@tencent-weixin/openclaw-weixin) 推送消息到微信
-  - 需要先通过协议获取 $your_bot_token 和 $your_user_id，可参考 [1](https://github.com/hao-ji-xing/openclaw-weixin/blob/main/weixin-bot-api.md)
-  - URL 中输入 `https://ilinkai.weixin.qq.com/ilink/bot/sendmessage`
-  - RequestBody 中输入
+  - Gửi thông báo qua giao thức [WeChat ClawBot](https://www.npmjs.com/package/@tencent-weixin/openclaw-weixin)
+  - Tham khảo cách lấy `$your_bot_token` và `$your_user_id` tại [weixin-bot-api.md](https://github.com/hao-ji-xing/openclaw-weixin/blob/main/weixin-bot-api.md)
+  - Nhập `https://ilinkai.weixin.qq.com/ilink/bot/sendmessage` vào trường URL
+  - Nhập nội dung vào `RequestBody`:
     ```json
     {
         "msg": {
@@ -251,7 +252,7 @@ Tiếng Việt / 中文 | [English](https://github.com/Hong98/ddns-pro/blob/main
                 {
                     "type": 1,
                     "text_item": {
-                        "text": "📡 IPv4: #{ipv4Result}\n   新地址: #{ipv4Addr}\n   已绑定域名: #{ipv4Domains}\n\n📡 IPv6: #{ipv6Result}\n   新地址: #{ipv6Addr}\n   已绑定域名: #{ipv6Domains}"
+                        "text": "IPv4: #{ipv4Result}\nĐịa chỉ mới: #{ipv4Addr}\nTên miền: #{ipv4Domains}\n\nIPv6: #{ipv6Result}\nĐịa chỉ mới: #{ipv6Addr}\nTên miền: #{ipv6Domains}"
                     }
                 }
             ]
@@ -261,7 +262,7 @@ Tiếng Việt / 中文 | [English](https://github.com/Hong98/ddns-pro/blob/main
         }
     }
     ```
-  - Headers 中输入
+  - Nhập nội dung vào `Headers`:
     ```
     Content-Type: application/json
     AuthorizationType: ilink_bot_token
@@ -271,32 +272,32 @@ Tiếng Việt / 中文 | [English](https://github.com/Hong98/ddns-pro/blob/main
     ```
   </details>
 
-- [查看更多Webhook配置参考](https://github.com/jeessy2/ddns-go/issues/327)
+- [Xem thêm các mẫu cấu hình Webhook khác](https://github.com/jeessy2/ddns-go/issues/327)
 
 ## Callback
 
-- 通过自定义回调可支持更多的第三方DNS服务商
-- 配置的域名有几行, 就会回调几次
-- 支持的变量
+- Cho phép tích hợp thêm các nhà cung cấp DNS bên thứ ba thông qua URL callback tùy chỉnh
+- Mỗi dòng tên miền được cấu hình sẽ kích hoạt một yêu cầu callback tương ứng
+- Các biến hỗ trợ:
 
-  | 变量名        | 说明                 |
-  | ------------- | -------------------- |
-  | #{ip}         | 新的IPv4/IPv6地址    |
-  | #{domain}     | 当前域名             |
-  | #{recordType} | 记录类型 `A`或`AAAA` |
-  | #{ttl}        | TTL                  |
-- 如 RequestBody 为空则为 GET 请求，否则为 POST 请求
-- [Callback配置参考](https://github.com/jeessy2/ddns-go/wiki/Callback配置参考)
+  | Tên biến | Mô tả |
+  | ------------- | --------------------- |
+  | #{ip} | Địa chỉ IPv4/IPv6 mới |
+  | #{domain} | Tên miền hiện tại |
+  | #{recordType} | Loại bản ghi `A` hoặc `AAAA` |
+  | #{ttl} | Giá trị TTL |
+- Nếu `RequestBody` để trống, hệ thống gửi yêu cầu `GET`; ngược lại sẽ gửi yêu cầu `POST`
+- [Tham khảo cấu hình Callback](https://github.com/jeessy2/ddns-go/wiki/Callback配置参考)
 
-## 界面
+## Giao diện
 
 ![screenshots](https://raw.githubusercontent.com/jeessy2/ddns-go/master/ddns-web.png)
 
-## 开发&自行编译
+## Phát triển và biên dịch từ mã nguồn
 
-- 如果喜欢从源代码编译自己的版本，可以使用本项目提供的 Makefile 构建
-- 使用 `make build` 生成本地编译后的 `ddns-pro` 可执行文件
-- 使用 `make build_docker_image` 自行编译 Docker 镜像
+- Có thể tự biên dịch từ mã nguồn bằng `Makefile` đi kèm trong dự án
+- Chạy `make build` để tạo tệp thực thi `ddns-pro` cục bộ
+- Chạy `make build_docker_image` để tự đóng gói Docker image
 
 ## Changelog
 
