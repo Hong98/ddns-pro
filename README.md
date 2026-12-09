@@ -305,128 +305,53 @@ Công cụ tự động thu thập địa chỉ IPv4 hoặc IPv6 công khai và 
 ## Changelog
 
 ### v1.6.1 — 2026-12-09
-- Chuyển runtime Docker image trong `Dockerfile` sang `gcr.io/distroless/static-debian12:latest` (chạy quyền `root`, `WORKDIR /app`, `ENV HOME=/root`, giữ `DDNS_DISABLE_CMD=1` và loại bỏ shell/trình quản lý gói) để tương thích trực tiếp với điểm gắn `-v /opt/ddns-pro:/root` mà không cần đổi đường dẫn mount hoặc `chown` khi cài mới và nâng cấp
+- Chuyển runtime `distroless` sang quyền `root` (`HOME=/root`, `WORKDIR /app`) để tương thích trực tiếp với mount `-v /opt/ddns-pro:/root` không cần `chown`.
 
 ### v1.6.0 — 2026-12-09
-- Bổ sung xác thực 2 yếu tố (2FA / TOTP chuẩn RFC 6238, 6 chữ số) cho trang đăng nhập, luồng thiết lập/bật/tắt tại mục Cài đặt hệ thống, chống dùng lại mã trong cùng chu kỳ và tham số CLI `-reset2FA`
-- Áp dụng Content-Security-Policy (CSP) nghiêm ngặt (`script-src 'self'`, loại bỏ `'unsafe-inline'`), tách toàn bộ mã JavaScript khỏi `web/login.html` và `web/writing.html` sang `static/login.js` và `static/app.js`
-- Chuyển runtime Docker image trong `Dockerfile` sang `gcr.io/distroless/static-debian12:nonroot` (UID `65532`, thư mục dữ liệu `/data`, mặc định `DDNS_DISABLE_CMD=1`)
-- Mã hóa thông tin nhạy cảm khi lưu trữ trên đĩa (`AES-256-GCM` với tiền tố `enc:v1:`) cho DNS `ID`, `Secret`, `ExtParam`, `WebhookURL`, `WebhookRequestBody`, `WebhookHeaders` và `TOTPSecret`, hỗ trợ `DDNS_CONFIG_KEY` hoặc tự sinh `.ddns_pro_key` (`0600`) và tự động chuyển đổi cấu hình cũ
-- Bổ sung unit test cho TOTP, mã hóa cấu hình và luồng CSP / 2FA (`util/totp_test.go`, `config/crypto_test.go`, `web/security_test.go`)
+- Bổ sung xác thực 2 yếu tố (2FA / TOTP), tham số `-reset2FA` và áp dụng CSP nghiêm ngặt (`script-src 'self'`).
+- Mã hóa thông tin nhạy cảm khi lưu trữ bằng `AES-256-GCM` (`DDNS_CONFIG_KEY` hoặc `.ddns_pro_key`) và chuyển runtime sang `distroless` (không shell, `DDNS_DISABLE_CMD=1`).
 
 ### v1.5.17 — 2026-12-09
-- Khôi phục đầy đủ nội dung `web/writing.html` từ `v1.5.15` (giữ nguyên toàn bộ tính năng giữ tab khi reload, cập nhật `csrfToken`, nút đăng xuất `POST` và sửa lỗi khai báo trùng biến `$option` làm gián đoạn tải cấu hình trên giao diện) kèm logo và favicon mới
+- Khôi phục giao diện cấu hình từ `v1.5.15`, sửa lỗi khai báo trùng biến `$option` và đồng bộ logo/favicon mới.
 
 ### v1.5.16 — 2026-12-09
-- Thiết kế mới logo vector `static/logo.svg` và biểu tượng `favicon.ico` đa kích thước (`16x16`, `32x32`, `48x48`) đồng bộ nhận diện DDNS-PRO
-- Gắn thẻ `<link rel="icon">` và cập nhật logo thương hiệu trên trang đăng nhập (`login.html`) và trang quản trị (`writing.html`), đồng thời bổ sung `Cache-Control: no-cache, must-revalidate` cho `/favicon.ico`
+- Thêm logo vector `static/logo.svg`, `favicon.ico` đa kích thước và `Cache-Control` cho biểu tượng trang.
 
 ### v1.5.15 — 2026-12-09
-- Bổ sung `cache: 'no-store'` cho các yêu cầu `fetch` (`request.get`, `request.post`) tại `static/utils.js` để trình duyệt không lưu cache trang HTML tạm dừng của reverse proxy (AcePanel/Nginx) cho API `./logs`
-- Rút gọn thông báo lỗi khi máy chủ trả về HTML hoặc văn bản dài thay vì hiển thị nguyên mã nguồn HTML, đồng thời giới hạn `max-height: 36vh` và cho phép chạm/click để đóng nhanh popup thông báo trong `static/common.css`
+- Bổ sung `cache: 'no-store'` cho `fetch` để tránh dính cache trang tạm dừng reverse proxy; rút gọn và cho phép đóng nhanh thông báo lỗi HTML.
 
 ### v1.5.14 — 2026-12-09
-- Tự động gọi API Cloudflare (`DELETE /zones/{zone_id}/dns_records/{record_id}`) để xóa bản ghi `A` (IPv4) hoặc `AAAA` (IPv6) của tên miền/subdomain khi người dùng xóa khỏi danh sách và bấm lưu cấu hình
-- Bổ sung unit test cho `Cloudflare.deleteDomainRecord` và `findRemovedCloudflareRecords`
+- Tự động xóa bản ghi `A`/`AAAA` trên Cloudflare khi xóa tên miền khỏi danh sách và lưu cấu hình.
 
 ### v1.5.13 — 2026-12-08
-- Tự động xóa cookie `token` cũ/không hợp lệ trên trình duyệt (`MaxAge: -1` qua `clearClientCookie`, giữ nguyên phiên hợp lệ của máy khách khác) tại `Auth` và `Login`, đồng thời chuyển hướng bằng mã `302 Found` để tránh kẹt trạng thái cookie sau khi khởi động lại container hoặc reverse proxy
-- Chuẩn hóa label `org.opencontainers.image.source` trong `Dockerfile` và cấu hình fallback secret Docker Hub (`DOCKER_PASSWORD` / `DOCKERHUB_TOKEN` / `DOCKER_TOKEN`) khi đẩy song song sang Docker Hub (`hong9x/ddns-pro`) và GHCR (`ghcr.io/hong98/ddns-pro`)
+- Tự xóa cookie phiên không hợp lệ (`302 Found`), chuẩn hóa label Docker và hỗ trợ đẩy song song Docker Hub / GHCR.
 
 ### v1.5.12 — 2026-12-08
-- Gỡ header `Strict-Transport-Security` (HSTS) khỏi backend Go để tránh trình duyệt bị kẹt HTTPS khi người dùng dừng hoặc cấu hình lại reverse proxy
-- Hỗ trợ đối chiếu `Origin` với `X-Forwarded-Host` tại `verifySameOrigin` khi kết nối đến từ reverse proxy nội bộ không giữ nguyên header `Host`
-- Bổ sung thông báo lỗi rõ ràng trên mã HTTP `403` khi truy cập bị chặn bởi `NotAllowWanAccess`
+- Gỡ HSTS khỏi backend Go để tránh kẹt HTTPS khi dừng reverse proxy, hỗ trợ `X-Forwarded-Host` và báo rõ lỗi `403` khi chặn WAN.
 
 ### v1.5.11 — 2026-12-08
-- Chuyển endpoint `dnsla` từ `http://` sang `https://api.dns.la` để bảo vệ thông tin xác thực HTTP Basic Auth trên đường truyền
-- Áp dụng `url.PathEscape` / `url.QueryEscape` cho các tham số đường dẫn và truy vấn trên các DNS provider (`huawei`, `cloudflare`, `porkbun`, `desec`, `gcore`, `godaddy`, `nsone`, `hipmdnsmgr`, `spaceship`) để ngăn ngừa path traversal
-- Bổ sung cơ chế khóa chống dò mật khẩu hai lớp (`clientIP` + `remote:` IP) chống vượt qua khóa bằng giả mạo `X-Forwarded-For`, từ chối request `Sec-Fetch-Site: same-site` thiếu `Origin` và tự động gắn `Strict-Transport-Security` (HSTS) khi phục vụ qua HTTPS
-- Thiết lập mặc định `MinVersion: tls.VersionTLS12` cho các `http.Transport`, lọc ký tự điều khiển trong `GetRequestIPStr`, chuẩn hóa regex chỉ mục IPv6 (`^@\d+$`) và bổ sung tùy chọn `-disableCmd` / biến môi trường `DDNS_DISABLE_CMD=1` để vô hiệu hóa hoàn toàn việc chạy lệnh hệ thống
+- Chuyển `dnsla` sang HTTPS, escape tham số URL cho các provider, khóa đăng nhập 2 lớp chống giả mạo IP, mặc định TLS 1.2+ và thêm `-disableCmd`.
 
 ### v1.5.10 — 2026-12-08
-- Nâng cấp toolchain Go lên `1.27.4` (`go.mod` và `golang:1.27.4-alpine` trong `Dockerfile`) cùng `golang.org/x/crypto v0.60.0`, `golang.org/x/net v0.63.0` để vá các CVE từ Go stdlib và thư viện phụ thuộc
-- Nâng cấp base image runtime lên `alpine:3.25` kèm `apk upgrade --no-cache`, loại bỏ `curl`/`grep` (giữ `ca-certificates` và `tzdata`, vẫn giữ shell BusyBox) để giảm tối đa lỗ hổng hệ điều hành trong Docker Scout
-- Bật `pull: true` trong workflow `docker.yml` để luôn kéo base image mới nhất khi build
+- Nâng cấp Go `1.27.4`, các thư viện `x/crypto`, `x/net` và base image `alpine:3.25` tối giản để vá các lỗ hổng CVE.
 
-### v1.5.9 — 2026-12-08
-- Bổ sung tham số phiên bản `?v={{.Version}}` cho các tệp CSS/JS tĩnh trong `writing.html`, `login.html` và header `Cache-Control: no-cache, must-revalidate` tại `/static/` để tránh trình duyệt trên PC và di động dùng cache CSS cũ
-- Bổ sung `top: auto` và `env(safe-area-inset-bottom, 0px)` cho `#msg-container` trong `static/common.css` để popup thông báo luôn neo ổn định ở góc dưới trên cả PC và thiết bị di động
+### v1.5.8 – v1.5.9 — 2026-12-08
+- Chuyển thông báo xuống góc dưới (hỗ trợ di động), chống cache CSS/JS qua `?v=` và ghi nhớ tab/cấu hình đang chọn khi reload.
 
-### v1.5.8 — 2026-12-08
-- Chuyển vị trí popup thông báo (`#msg-container`) xuống góc dưới bên phải trên desktop (và sát cạnh dưới trên màn hình nhỏ) với hiệu ứng trượt mượt mà từ dưới lên
-- Lưu và khôi phục trạng thái mục điều hướng sidebar (`ddns_pro_active_section`) cùng chỉ số cấu hình đang chọn (`ddns_pro_active_config_index`) trong `localStorage` để giữ nguyên tab/menu sau khi tải lại trang
+### v1.5.5 – v1.5.7 — 2026-12-07 – 2026-12-08
+- Vá bảo mật web và mạng: chống CSRF, Stored XSS, SSRF / DNS rebinding (`SafeDialControl`), khóa đăng nhập sai theo IP, timeout chống DoS, ẩn bí mật trong log và xác minh SHA-256 khi tự cập nhật.
 
-### v1.5.7 — 2026-12-08
-- Bổ sung `IsRequestFromPrivateNetwork` kiểm tra các header chuyển tiếp (`CF-Connecting-IP`, `True-Client-IP`, `X-Real-IP`, `X-Forwarded-For`, `Forwarded`) khi chạy sau Docker bridge hoặc reverse proxy để tránh vượt qua chế độ chặn truy cập WAN; siết chặt `shouldAllowWanOnInit` không nhận `Referer` giả mạo khi truy cập qua IP nội bộ
-- Bổ sung `SanitizeURLForLog` và `SanitizeError` để ẩn mật khẩu, khóa API, chữ ký và token trong URL khi ghi log lỗi tại `GetHTTPResponseOrg`, `Tnethk`, `Nowcn`, `NameCheap`, `NameSilo`, `Dynadot`, `Callback`, `Webhook` và bước tra cứu IP công khai
-- Chặn vượt qua kiểm tra SSRF qua biến môi trường `HTTP_PROXY`/`HTTPS_PROXY` (`safeProxyFromEnvironment`), tên miền có dấu chấm cuối, các dạng IP phi chuẩn (thập phân/hex/bát phân) và chuyển hướng hạ cấp `HTTPS -> HTTP` trong `SafeCheckRedirect`; bổ sung timeout và `SafeDialControl` cho tùy chọn `-dns`
-- Cấu hình `http.Server` với `ServeMux` riêng và các ngưỡng timeout chống DoS (`ReadHeaderTimeout`, `ReadTimeout`, `WriteTimeout`, `IdleTimeout`); thêm giới hạn timeout `30` giây cho lệnh lấy IP (`By command`)
-- Chuyển bộ đếm khóa đăng nhập sai sang theo từng IP (`loginDetect`), khóa đồng bộ khi khởi tạo tài khoản lần đầu, xoay vòng session/CSRF token khi đổi mật khẩu hoặc bật chặn WAN, nâng ngưỡng entropy mật khẩu tối thiểu (`40`/`50` bit) và đảm bảo quyền `0600` cho tệp cấu hình
-- Giới hạn kích thước phản hồi (`1 MB` qua `ReadLimitedBody`) trên toàn bộ DNS provider còn lại, sửa data race ở `InitLogLang` và `ExecWebhook`, bổ sung header `Content-Security-Policy`, xác minh SHA-256 `checksums.txt` khi tự cập nhật (`-u`) và ghim phiên bản `alpine:3.21` trong `Dockerfile`
-
-### v1.5.6 — 2026-12-07
-- Giới hạn kích thước payload JSON (`1 MB` qua `http.MaxBytesReader`) trên toàn bộ các API `POST` và ẩn thông báo lỗi giải mã JSON thô tại `LoginFunc`
-- Bổ sung `SafeDialControl` ở tầng `net.Dialer` để chặn kết nối sau phân giải DNS tới dải địa chỉ siêu dữ liệu đám mây và link-local (`169.254.0.0/16`, `100.100.100.200`, `fd00:ec2::254`, `fe80::/10`, chống DNS rebinding trên cả Windows và Linux)
-- Hợp nhất kiểm tra URL/chuyển hướng (`ValidateOutboundURL`, `SafeCheckRedirect`) và áp dụng cho `Callback` cùng `HiPMDnsMgr`, đồng thời giới hạn kích thước phản hồi và mã hóa tham số truy vấn tại `HiPMDnsMgr`
-
-### v1.5.5 — 2026-12-07
-- Vá bảo mật xác thực và phiên đăng nhập: tạo session/CSRF token bằng `crypto/rand`, loại bỏ lộ token khỏi JSON phản hồi, dùng so sánh hằng thời gian (`subtle.ConstantTimeCompare`), bổ sung `SameSite=Lax` và `Secure` tự động khi chạy qua HTTPS
-- Vá lỗi logic `shouldAllowWanOnInit` vô tình tắt `NotAllowWanAccess` khi thiếu header `Referer` ở lần thiết lập đầu tiên; sửa race condition và rò rỉ goroutine ở bộ đếm khóa đăng nhập sai
-- Bổ sung cơ chế chống CSRF (`X-CSRF-Token`, kiểm tra `POST`, `Origin` và `Sec-Fetch-Site`) cho `/save`, `/setLang`, `/clearLog`, `/webhookTest`, `/testIp`, `/logout`; thêm các HTTP security header (`X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy`, `Cache-Control: no-store`)
-- Khắc phục nguy cơ Stored XSS tại `appendConfigToIndex`, bảo vệ đồng bộ `MemoryLogs` bằng `sync.RWMutex`, chặn chuyển hướng/truy vấn tới URL siêu dữ liệu đám mây (SSRF IMDS) và trích dẫn an toàn đường dẫn xóa tệp khi tự cập nhật trên Windows
-
-### v1.5.4 — 2026-12-07
-- Tinh chỉnh cơ chế kích hoạt cập nhật IP khi lưu cấu hình: bỏ qua cập nhật IP khi chỉ thay đổi các mục không liên quan (Hệ thống & Bảo mật, Webhook, đổi tên hiển thị cấu hình hoặc ngôn ngữ); chỉ đồng bộ IP đối với cấu hình nhà cung cấp DNS, tham số lấy IP hoặc danh sách tên miền được thêm mới / thay đổi
-- Bảo vệ luồng cập nhật `Ipcache` bằng mutex (`runMu`) và bổ sung unit test cho `dns` và `web/save`
-
-### v1.5.3 — 2026-12-07
-- Chuẩn hóa tên hiển thị mặc định của cấu hình (`1 - Cloudflare`, `2 - Aliyun`...) với chữ cái đầu sau dấu gạch ngang được viết hoa theo tên nhà cung cấp
-
-### v1.5.2 — 2026-12-07
-- Bổ sung loạt API kiểm tra IP công khai quốc tế cho IPv4 & IPv6 (`Cloudflare 1.1.1.1`, `Cloudflare`, `OpenDNS`, `Akamai`, `ifconfig.co`, `ifconfig.io`, `ipinfo.io`, `ipecho.net`, `wtfismyip`)
-- Hỗ trợ phân giải chuẩn xác định dạng `cdn-cgi/trace` (lấy đúng dòng `ip=` thay vì nhầm `1.1.1.1`) và giao thức tra cứu IP qua DNS `dns://resolver/domain`
-- Bổ sung unit test cho `cdn-cgi/trace` và `dns://`
-
-### v1.5.1 — 2026-12-07
-- Tách riêng phần chọn nhanh các API kiểm tra IP công khai có sẵn (kèm nút `Mặc định` và `Kiểm tra IP`) với ô nhập API thủ công chỉ dùng cho các đường dẫn tùy chỉnh bổ sung
-
-### v1.5.0 — 2026-12-07
-- Thu gọn danh sách chọn nhà cung cấp DNS thành menu xổ xuống (`<select>`)
-- Bổ sung bộ chọn nhanh API kiểm tra IPv4/IPv6 công khai kèm nút `Kiểm tra IP` trực tiếp từ máy chủ và tự động chuyển sang API dự phòng khi API trước trả về nội dung không hợp lệ
+### v1.5.0 – v1.5.4 — 2026-12-07
+- Thêm bộ chọn nhanh API kiểm tra IP công khai (`cdn-cgi/trace`, `dns://`) và chỉ đồng bộ IP khi cấu hình DNS hoặc tên miền thay đổi.
 
 ### v1.4.0 — 2026-12-07
-- Thiết kế lại toàn bộ giao diện quản trị và trang đăng nhập theo phong cách hiện đại với chế độ Sáng/Tối đồng bộ
-- Bổ sung thanh điều hướng slider bên trái cho các mục (`Nhà cung cấp DNS`, `Cấu hình IPv4`, `Cấu hình IPv6`, `Hệ thống & Bảo mật`, `Webhook`, `Nhật ký hoạt động`) kèm trạng thái Bật/Tắt và cảnh báo nhật ký mới
-- Tối ưu responsive cho thiết bị di động với ngăn kéo trượt bên trái, khóa cuộn nền, đóng bằng phím `Esc` hoặc nhấp vùng mờ bên ngoài
-- Nâng cấp lưới chọn nhà cung cấp DNS và công tắc gạt trạng thái hiện đại
+- Thiết kế lại giao diện quản trị và đăng nhập hiện đại (Sáng/Tối, sidebar điều hướng, tối ưu thiết bị di động).
 
-### v1.3.1 — 2026-12-07
-- Chuyển đổi toàn bộ tên dự án, module Go (`github.com/Hong98/ddns-pro`), binary (`ddns-pro`), tiêu đề giao diện web (`DDNS-PRO`), dịch vụ hệ thống và tài liệu sang `ddns-pro`
-- Bổ sung cơ chế tương thích ngược tự động nhận diện tệp cấu hình `.ddns_go_config.yaml` cũ nếu `.ddns_pro_config.yaml` chưa tồn tại
+### v1.3.0 – v1.3.1 — 2026-12-07
+- Đổi tên dự án sang `ddns-pro` (tương thích ngược `.ddns_go_config.yaml`) và đặt Tiếng Việt làm ngôn ngữ mặc định.
 
-### v1.3.0 — 2026-12-07
-- Bổ sung ngôn ngữ **Tiếng Việt** làm ngôn ngữ mặc định và giữ nguyên Tiếng Anh (`English`), Tiếng Trung (`中文`)
-- Việt hóa toàn bộ giao diện quản trị, hướng dẫn các nhà cung cấp DNS, thông báo hệ thống và nhật ký hoạt động theo văn phong kỹ thuật chuẩn xác
-
-### v1.2.2 — 2026-12-07
-- Áp dụng giao diện thêm, sửa, xóa tên miền từng dòng đồng nhất cho tất cả nhà cung cấp DNS (tự động ẩn các nút/tùy chọn `Proxied` ở những nhà cung cấp không hỗ trợ)
-
-### v1.2.1 — 2026-12-07
-- Ẩn khung nhập tên miền lớn mặc định khi chọn Cloudflare (có nút `Raw` để mở lại khi cần nhập hàng loạt), giữ giao diện gọn với trình quản lý từng dòng
-- Chuẩn hóa hướng dẫn và bổ sung unit test định dạng subdomain chuẩn (`sub.example.com`, `app.example.com`) bên cạnh khả năng tương thích ngược với dạng `sub:root` cũ
-
-### v1.2.0 — 2026-12-07
-- Bổ sung giao diện quản lý và chỉnh sửa `Proxied` riêng cho từng domain và subdomain (IPv4 & IPv6) khi chọn Cloudflare, đồng bộ 2 chiều với khung danh sách tên miền và hỗ trợ thao tác hàng loạt
-- Tự động đặt `TTL = Auto (1)` cho các bản ghi Cloudflare đang bật `Proxied` và giữ nguyên `TTL` cấu hình cho các tên miền `DNS Only`
-
-### v1.1.0 — 2026-12-07
-- Thêm tùy chọn bật/tắt trạng thái Proxy (`Proxied`) cho nhà cung cấp Cloudflare trực tiếp trên giao diện web (hỗ trợ giữ nguyên mặc định, bật toàn bộ hoặc tắt toàn bộ, vẫn cho phép ghi đè từng tên miền bằng `?proxied=true`/`false`)
-- Bổ sung unit test cho `Cloudflare.create` và `Cloudflare.modify` với cấu hình `Proxied`
+### v1.1.0 – v1.2.2 — 2026-12-07
+- Hỗ trợ quản lý trạng thái Proxy (`Proxied`) từng tên miền cho Cloudflare và đồng nhất giao diện thêm/xóa tên miền từng dòng.
 
 ### v1.0.0 — 2026-12-07
-- Chuẩn hóa hiển thị số phiên bản `v1.0.0` từ tệp `VERSION` cho giao diện web và Docker image tag
-- Khắc phục cú pháp kiểm tra `secrets` trong các workflow GitHub Actions (`release.yml`, `dockerhub-description.yml`)
-- Khởi tạo nhánh tùy biến `ddns-pro` từ `jeessy2/ddns-go` (`v6.18.0`)
-- Chuyển `Dockerfile` sang cấu trúc multi-stage (Go 1.26 Alpine) với múi giờ mặc định `Asia/Ho_Chi_Minh`
-- Bổ sung workflow tự động build và đẩy Docker image đa kiến trúc (`linux/amd64`, `linux/arm64`) lên `ghcr.io/hong98/ddns-pro` và Docker Hub `hong9x/ddns-pro`
+- Khởi tạo nhánh `ddns-pro` từ `jeessy2/ddns-go` (`v6.18.0`) kèm Dockerfile multi-stage và workflow build đa kiến trúc (`amd64`, `arm64`).
