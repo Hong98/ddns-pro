@@ -82,6 +82,70 @@ func IsValidSMTPHost(raw string) (string, bool) {
 	return host, true
 }
 
+type smtpLoginAuth struct {
+	username string
+	password string
+	step     int
+}
+
+func isLocalSMTPHost(name string) bool {
+	return name == "localhost" || name == "127.0.0.1" || name == "::1"
+}
+
+func (a *smtpLoginAuth) Start(server *smtp.ServerInfo) (string, []byte, error) {
+	if server == nil || (!server.TLS && !isLocalSMTPHost(server.Name)) {
+		return "", nil, errors.New("unencrypted connection")
+	}
+	a.step = 0
+	return "LOGIN", nil, nil
+}
+
+func (a *smtpLoginAuth) Next(fromServer []byte, more bool) ([]byte, error) {
+	if !more {
+		return nil, nil
+	}
+	prompt := strings.ToLower(strings.TrimSpace(string(fromServer)))
+	switch {
+	case strings.Contains(prompt, "user"):
+		a.step = 1
+		return []byte(a.username), nil
+	case strings.Contains(prompt, "pass"):
+		a.step = 2
+		return []byte(a.password), nil
+	case a.step == 0:
+		a.step = 1
+		return []byte(a.username), nil
+	case a.step == 1:
+		a.step = 2
+		return []byte(a.password), nil
+	default:
+		return nil, fmt.Errorf("unexpected SMTP LOGIN challenge: %q", string(fromServer))
+	}
+}
+
+func selectSMTPAuth(username, password, host, authParam string) smtp.Auth {
+	hasPlain := false
+	hasLogin := false
+	hasCramMD5 := false
+	for _, mech := range strings.Fields(strings.ToUpper(authParam)) {
+		switch mech {
+		case "PLAIN":
+			hasPlain = true
+		case "LOGIN":
+			hasLogin = true
+		case "CRAM-MD5":
+			hasCramMD5 = true
+		}
+	}
+	if hasPlain || (!hasLogin && !hasCramMD5) {
+		return smtp.PlainAuth("", username, password, host)
+	}
+	if hasLogin {
+		return &smtpLoginAuth{username: username, password: password}
+	}
+	return smtp.CRAMMD5Auth(username, password)
+}
+
 // SendSMTPMail delivers a plain-text UTF-8 email using SafeDialControl and TLS 1.2+.
 func SendSMTPMail(cfg SMTPSettings, to, subject, body string) error {
 	host, hostOK := IsValidSMTPHost(cfg.Host)
@@ -170,7 +234,9 @@ func SendSMTPMail(cfg SMTPSettings, to, subject, body string) error {
 	}
 
 	if strings.TrimSpace(cfg.Username) != "" {
-		if err := client.Auth(smtp.PlainAuth("", strings.TrimSpace(cfg.Username), cfg.Password, host)); err != nil {
+		_, authParam := client.Extension("AUTH")
+		auth := selectSMTPAuth(strings.TrimSpace(cfg.Username), cfg.Password, host, authParam)
+		if err := client.Auth(auth); err != nil {
 			return err
 		}
 	}

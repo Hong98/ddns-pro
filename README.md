@@ -304,6 +304,9 @@ Công cụ tự động thu thập địa chỉ IPv4 hoặc IPv6 công khai và 
 
 ## Changelog
 
+### v1.7.2 — 2026-12-10
+- Bổ sung cơ chế xác thực SMTP `AUTH LOGIN` (cùng `PLAIN` và `CRAM-MD5`), khắc phục lỗi `504 5.7.4 Unrecognized authentication type` khi gửi mail qua Outlook / Office 365.
+
 ### v1.7.1 — 2026-12-10
 - Khắc phục điều hướng phím `Enter` trong biểu mẫu khôi phục 2FA trên trang đăng nhập, hỗ trợ kiểm tra host SMTP IPv6 (`IsValidSMTPHost`) và bổ sung kiểm thử tích hợp HTTP end-to-end.
 
