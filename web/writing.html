@@ -7,6 +7,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <meta name="author" content="jeessy2" />
   <title>DDNS-PRO</title>
+  <link rel="icon" type="image/svg+xml" href="./static/logo.svg?v={{.Version}}" />
+  <link rel="alternate icon" type="image/x-icon" href="./favicon.ico?v={{.Version}}" />
   <meta name="color-scheme" content="light dark">
   <meta name="csrf-token" content="{{.CsrfToken}}">
   <link rel="stylesheet" href="./static/bootstrap.min.css?v={{.Version}}" />
@@ -27,11 +29,7 @@
       <div class="sidebar-brand">
         <a target="blank" href="https://github.com/Hong98/ddns-pro" class="sidebar-brand__link">
           <span class="sidebar-brand__icon" aria-hidden="true">
-            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round">
-              <circle cx="12" cy="12" r="10" />
-              <line x1="2" y1="12" x2="22" y2="12" />
-              <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z" />
-            </svg>
+            <img src="./static/logo.svg?v={{.Version}}" alt="DDNS-PRO" class="sidebar-brand__logo" width="30" height="30" />
           </span>
           <span>DDNS-PRO</span>
         </a>
@@ -39,7 +37,8 @@
           <span class="version-pill">{{.Version}}</span>
           <button type="button" class="sidebar-close-btn" id="sidebarCloseBtn"
             data-i18n-attr="title:closeMenu,aria-label:closeMenu" aria-label="Close menu">
-            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"
+              stroke-linecap="round">
               <line x1="18" y1="6" x2="6" y2="18" />
               <line x1="6" y1="6" x2="18" y2="18" />
             </svg>
@@ -97,7 +96,8 @@
             <span class="sidebar-nav__text" data-i18n="navWebhook">Webhook</span>
           </button>
 
-          <button type="button" class="sidebar-nav__item" id="logsBtn" data-section="logs" data-toggle="tooltip" data-placement="right">
+          <button type="button" class="sidebar-nav__item" id="logsBtn" data-section="logs" data-toggle="tooltip"
+            data-placement="right">
             <svg viewBox="0 0 24 24" aria-hidden="true">
               <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
               <polyline points="14 2 14 8 20 8" />
@@ -150,7 +150,8 @@
             <label data-i18n="Config:" for="index" class="config-toolbar__label">Cấu hình:</label>
             <select class="form-control form-control-sm config-toolbar__select" name="Index" id="index"></select>
             <button data-i18n="Add" type="button" class="btn btn-outline-primary btn-sm" id="addBtn">Thêm</button>
-            <button data-i18n="Rename" type="button" class="btn btn-outline-secondary btn-sm" id="renameBtn">Đổi tên</button>
+            <button data-i18n="Rename" type="button" class="btn btn-outline-secondary btn-sm" id="renameBtn">Đổi
+              tên</button>
             <button data-i18n="Delete" type="button" class="btn btn-outline-danger btn-sm" id="delBtn">Xóa</button>
           </div>
         </div>
@@ -168,7 +169,8 @@
               <h5 data-i18n="DNS Provider" class="portlet__head" id="dnsProvider">Nhà cung cấp DNS</h5>
               <div class="portlet__body">
                 <div class="form-group row">
-                  <label class="col-sm-3 col-md-2 col-form-label" for="DnsSelector" data-i18n="DNS Provider">Nhà cung cấp DNS</label>
+                  <label class="col-sm-3 col-md-2 col-form-label" for="DnsSelector" data-i18n="DNS Provider">Nhà cung
+                    cấp DNS</label>
                   <div class="col-sm-9 col-md-10">
                     <select class="form-control form" name="DnsName" id="DnsSelector"></select>
                     <small id="dnsHelp" class="form-text text-muted"></small>
@@ -183,14 +185,16 @@
                 </div>
 
                 <div class="form-group row">
-                  <label for="DnsSecret" id="dnsSecretLabel" class="col-sm-3 col-md-2 col-form-label">AccessKey Secret</label>
+                  <label for="DnsSecret" id="dnsSecretLabel" class="col-sm-3 col-md-2 col-form-label">AccessKey
+                    Secret</label>
                   <div class="col-sm-9 col-md-10">
                     <input class="form-control form" name="DnsSecret" id="DnsSecret" />
                   </div>
                 </div>
 
                 <div class="form-group row" id="DnsExtParamRow" style="display: none;">
-                  <label for="DnsExtParam" id="dnsExtParamLabel" class="col-sm-3 col-md-2 col-form-label">Team ID</label>
+                  <label for="DnsExtParam" id="dnsExtParamLabel" class="col-sm-3 col-md-2 col-form-label">Team
+                    ID</label>
                   <div class="col-sm-9 col-md-10">
                     <input class="form-control form" name="DnsExtParam" id="DnsExtParam" placeholder="team_xxxxxx" />
                     <small class="form-text text-muted">
@@ -200,10 +204,12 @@
                 </div>
 
                 <div class="form-group row" id="DnsProxiedRow" style="display: none;">
-                  <label data-i18n="Proxied" for="DnsProxied" class="col-sm-3 col-md-2 col-form-label">Trạng thái Proxy</label>
+                  <label data-i18n="Proxied" for="DnsProxied" class="col-sm-3 col-md-2 col-form-label">Trạng thái
+                    Proxy</label>
                   <div class="col-sm-9 col-md-10">
                     <select class="form-control form" name="DnsProxied" id="DnsProxied">
-                      <option data-i18n="proxiedDefault" value="" selected>Mặc định (Giữ nguyên / Theo từng tên miền)</option>
+                      <option data-i18n="proxiedDefault" value="" selected>Mặc định (Giữ nguyên / Theo từng tên miền)
+                      </option>
                       <option data-i18n="proxiedTrue" value="true">Bật Proxy (Cloudflare CDN)</option>
                       <option data-i18n="proxiedFalse" value="false">Tắt Proxy (Chỉ phân giải DNS)</option>
                     </select>
@@ -230,7 +236,8 @@
                 </div>
 
                 <div class="form-group row">
-                  <label data-i18n="Http Interface" for="HttpInterface" class="col-sm-3 col-md-2 col-form-label">Card mạng HTTP</label>
+                  <label data-i18n="Http Interface" for="HttpInterface" class="col-sm-3 col-md-2 col-form-label">Card
+                    mạng HTTP</label>
                   <div class="col-sm-9 col-md-10">
                     <select class="form-control form" name="HttpInterface" id="HttpInterface">
                       <option data-i18n="Default" value="">Mặc định</option>
@@ -238,7 +245,8 @@
                       <option value="{{.Name}}">{{.Name}}</option>
                       {{end}}
                     </select>
-                    <small data-i18n-html="HttpInterfaceHelp" id="HttpInterfaceHelp" class="form-text text-muted"></small>
+                    <small data-i18n-html="HttpInterfaceHelp" id="HttpInterfaceHelp"
+                      class="form-text text-muted"></small>
                   </div>
                 </div>
               </div>
@@ -261,29 +269,35 @@
                 </div>
 
                 <div class="form-group row">
-                  <label data-i18n="Get IP method" for="Ipv4CustomUrl" class="col-sm-3 col-md-2 col-form-label">Phương thức lấy IP</label>
+                  <label data-i18n="Get IP method" for="Ipv4CustomUrl" class="col-sm-3 col-md-2 col-form-label">Phương
+                    thức lấy IP</label>
                   <div class="col-sm-9 col-md-10">
                     <div class="ip-method-radios">
                       <div class="form-check form-check-inline">
-                        <input class="form-check-input" type="radio" name="Ipv4GetType" id="urlRadioIpv4" value="url" checked />
+                        <input class="form-check-input" type="radio" name="Ipv4GetType" id="urlRadioIpv4" value="url"
+                          checked />
                         <label data-i18n="By api" class="form-check-label" for="urlRadioIpv4">Qua API</label>
                       </div>
                       <div class="form-check form-check-inline">
-                        <input class="form-check-input" type="radio" name="Ipv4GetType" id="netInterfaceRadioIpv4" value="netInterface" />
-                        <label data-i18n="By network card" class="form-check-label" for="netInterfaceRadioIpv4">Qua card mạng</label>
+                        <input class="form-check-input" type="radio" name="Ipv4GetType" id="netInterfaceRadioIpv4"
+                          value="netInterface" />
+                        <label data-i18n="By network card" class="form-check-label" for="netInterfaceRadioIpv4">Qua card
+                          mạng</label>
                       </div>
                       <div class="form-check form-check-inline">
                         <input class="form-check-input" type="radio" name="Ipv4GetType" id="cmdRadioIpv4" value="cmd" />
-                        <label data-i18n="By command" class="form-check-label" for="cmdRadioIpv4">Qua lệnh hệ thống</label>
+                        <label data-i18n="By command" class="form-check-label" for="cmdRadioIpv4">Qua lệnh hệ
+                          thống</label>
                       </div>
                     </div>
                     <input type="hidden" name="Ipv4Url" id="Ipv4Url" />
-                    <div class="ip-api-picker" data-ip-picker="ipv4" data-target-input="Ipv4Url" data-custom-input="Ipv4CustomUrl" data-visible="url">
+                    <div class="ip-api-picker" data-ip-picker="ipv4" data-target-input="Ipv4Url"
+                      data-custom-input="Ipv4CustomUrl" data-visible="url">
                       <div class="ip-api-picker__head">
                         <span data-i18n="ipApiPickerTitle">API kiểm tra IP công khai có sẵn (nhấn để bật/tắt)</span>
                         <div class="ip-api-picker__actions">
-                          <button type="button" class="btn btn-outline-secondary btn-sm ip-reset-btn" data-ip-reset="ipv4"
-                            data-i18n="ipApiResetBtn">Mặc định</button>
+                          <button type="button" class="btn btn-outline-secondary btn-sm ip-reset-btn"
+                            data-ip-reset="ipv4" data-i18n="ipApiResetBtn">Mặc định</button>
                           <button type="button" class="btn btn-outline-primary btn-sm ip-test-btn" data-ip-test="ipv4"
                             data-target-input="Ipv4Url" data-i18n="ipApiTestBtn">Kiểm tra IP</button>
                         </div>
@@ -293,21 +307,27 @@
                         <span class="ip-test-result" data-ip-result="ipv4"></span>
                       </div>
                       <div class="ip-api-custom">
-                        <label for="Ipv4CustomUrl" class="ip-api-custom__label" data-i18n="ipApiCustomLabel">API tùy chỉnh thêm (tùy chọn)</label>
+                        <label for="Ipv4CustomUrl" class="ip-api-custom__label" data-i18n="ipApiCustomLabel">API tùy
+                          chỉnh thêm (tùy chọn)</label>
                         <input type="text" class="form-control form-control-sm form" id="Ipv4CustomUrl"
                           data-i18n-attr="placeholder:ipApiPlaceholder" aria-describedby="Ipv4UrlHelp" />
                       </div>
                     </div>
-                    <select class="form-control" id="Ipv4NetInterface" name="Ipv4NetInterface" aria-describedby="Ipv4NetInterfaceHelp" data-visible="netInterface">
+                    <select class="form-control" id="Ipv4NetInterface" name="Ipv4NetInterface"
+                      aria-describedby="Ipv4NetInterfaceHelp" data-visible="netInterface">
                       {{range .Ipv4}}
                       <option value="{{.Name}}">{{.Name}}{{.Address}}</option>
                       {{end}}
                     </select>
-                    <input type="text" class="form-control form" id="Ipv4Cmd" name="Ipv4Cmd" aria-describedby="Ipv4CmdHelp" data-visible="cmd" />
-                    <small data-i18n-html="Ipv4UrlHelp" id="Ipv4UrlHelp" class="form-text text-muted" data-visible="url"></small>
-                    <small {{if len .Ipv4}} data-i18n-html="Ipv4NetInterfaceHelp" {{else}} data-i18n-html="NetInterfaceEmptyHelp" {{end}}
-                      id="Ipv4NetInterfaceHelp" class="form-text text-muted" data-visible="netInterface"></small>
-                    <small data-i18n-html="Ipv4CmdHelp" id="Ipv4CmdHelp" class="form-text text-muted" data-visible="cmd"></small>
+                    <input type="text" class="form-control form" id="Ipv4Cmd" name="Ipv4Cmd"
+                      aria-describedby="Ipv4CmdHelp" data-visible="cmd" />
+                    <small data-i18n-html="Ipv4UrlHelp" id="Ipv4UrlHelp" class="form-text text-muted"
+                      data-visible="url"></small>
+                    <small {{if len .Ipv4}} data-i18n-html="Ipv4NetInterfaceHelp" {{else}}
+                      data-i18n-html="NetInterfaceEmptyHelp" {{end}} id="Ipv4NetInterfaceHelp"
+                      class="form-text text-muted" data-visible="netInterface"></small>
+                    <small data-i18n-html="Ipv4CmdHelp" id="Ipv4CmdHelp" class="form-text text-muted"
+                      data-visible="cmd"></small>
                   </div>
                 </div>
 
@@ -315,38 +335,47 @@
                   <label data-i18n="Domains" for="Ipv4Domains" class="col-sm-3 col-md-2 col-form-label">Tên miền</label>
                   <div class="col-sm-9 col-md-10">
                     <div class="domains-field">
-                      <textarea class="form-control form" id="Ipv4Domains" name="Ipv4Domains" rows="3" aria-describedby="ipv4DomainsHelp"></textarea>
+                      <textarea class="form-control form" id="Ipv4Domains" name="Ipv4Domains" rows="3"
+                        aria-describedby="ipv4DomainsHelp"></textarea>
                       <button type="button" class="domains-expand" id="Ipv4DomainsExpand" aria-expanded="false"
                         aria-controls="Ipv4Domains" data-toggle="tooltip" data-trigger="hover" data-placement="bottom"
                         data-i18n-attr="title:Expand,aria-label:Expand">
                         <svg class="domains-expand__open" viewBox="0 0 16 16" width="14" height="14" aria-hidden="true">
                           <path d="M10 2h4v4M14 2L9 7M6 14H2v-4M2 14l5-5" />
                         </svg>
-                        <svg class="domains-expand__close" viewBox="0 0 16 16" width="14" height="14" aria-hidden="true">
+                        <svg class="domains-expand__close" viewBox="0 0 16 16" width="14" height="14"
+                          aria-hidden="true">
                           <path d="M14 6h-4V2M10 6l5-5M2 10h4v4M6 10L1 15" />
                         </svg>
                       </button>
                     </div>
                     <div class="cf-proxy-box" data-cf-proxy-box data-target="Ipv4Domains" style="display: none;">
                       <div class="cf-proxy-box__head">
-                        <span class="cf-proxy-box__title" data-i18n="cfDomainProxyTitle">Tên miền & Proxy Cloudflare</span>
+                        <span class="cf-proxy-box__title" data-i18n="cfDomainProxyTitle">Tên miền & Proxy
+                          Cloudflare</span>
                         <div class="btn-group btn-group-sm" role="group">
-                          <button type="button" class="btn btn-outline-secondary cf-proxy-bulk" data-proxied="" data-i18n="cfSetAllDefault">Tất cả mặc định</button>
-                          <button type="button" class="btn btn-outline-warning cf-proxy-bulk" data-proxied="true" data-i18n="cfSetAllProxied">Bật tất cả Proxy</button>
-                          <button type="button" class="btn btn-outline-secondary cf-proxy-bulk" data-proxied="false" data-i18n="cfSetAllDnsOnly">Chỉ DNS tất cả</button>
-                          <button type="button" class="btn btn-outline-secondary cf-proxy-raw-toggle" data-i18n="cfRawToggle">Văn bản thô</button>
+                          <button type="button" class="btn btn-outline-secondary cf-proxy-bulk" data-proxied=""
+                            data-i18n="cfSetAllDefault">Tất cả mặc định</button>
+                          <button type="button" class="btn btn-outline-warning cf-proxy-bulk" data-proxied="true"
+                            data-i18n="cfSetAllProxied">Bật tất cả Proxy</button>
+                          <button type="button" class="btn btn-outline-secondary cf-proxy-bulk" data-proxied="false"
+                            data-i18n="cfSetAllDnsOnly">Chỉ DNS tất cả</button>
+                          <button type="button" class="btn btn-outline-secondary cf-proxy-raw-toggle"
+                            data-i18n="cfRawToggle">Văn bản thô</button>
                         </div>
                       </div>
                       <div class="cf-proxy-box__list"></div>
                       <div class="cf-proxy-box__add">
                         <input type="text" class="form-control form-control-sm form cf-proxy-box__add-input"
-                          data-i18n-attr="placeholder:cfDomainAddPlaceholder" placeholder="Nhập tên miền hoặc tên miền phụ (ví dụ: sub.example.com)" />
+                          data-i18n-attr="placeholder:cfDomainAddPlaceholder"
+                          placeholder="Nhập tên miền hoặc tên miền phụ (ví dụ: sub.example.com)" />
                         <select class="form-control form-control-sm form cf-proxy-box__add-select">
                           <option value="" data-i18n="cfDomainFollowGlobal">Theo mặc định</option>
                           <option value="true" data-i18n="cfDomainProxiedOn">Bật Proxy</option>
                           <option value="false" data-i18n="cfDomainProxiedOff">Chỉ DNS</option>
                         </select>
-                        <button type="button" class="btn btn-sm btn-primary cf-proxy-box__add-btn" data-i18n="cfDomainAddBtn">Thêm</button>
+                        <button type="button" class="btn btn-sm btn-primary cf-proxy-box__add-btn"
+                          data-i18n="cfDomainAddBtn">Thêm</button>
                       </div>
                     </div>
                     <small data-i18n-html="domainsHelp" id="ipv4DomainsHelp" class="form-text text-muted"></small>
@@ -372,29 +401,35 @@
                 </div>
 
                 <div class="form-group row">
-                  <label data-i18n="Get IP method" for="Ipv6CustomUrl" class="col-sm-3 col-md-2 col-form-label">Phương thức lấy IP</label>
+                  <label data-i18n="Get IP method" for="Ipv6CustomUrl" class="col-sm-3 col-md-2 col-form-label">Phương
+                    thức lấy IP</label>
                   <div class="col-sm-9 col-md-10">
                     <div class="ip-method-radios">
                       <div class="form-check form-check-inline">
-                        <input class="form-check-input" type="radio" name="Ipv6GetType" id="urlRadioIpv6" value="url" checked />
+                        <input class="form-check-input" type="radio" name="Ipv6GetType" id="urlRadioIpv6" value="url"
+                          checked />
                         <label data-i18n="By api" class="form-check-label" for="urlRadioIpv6">Qua API</label>
                       </div>
                       <div class="form-check form-check-inline">
-                        <input class="form-check-input" type="radio" name="Ipv6GetType" id="netInterfaceRadioIpv6" value="netInterface" />
-                        <label data-i18n="By network card" class="form-check-label" for="netInterfaceRadioIpv6">Qua card mạng</label>
+                        <input class="form-check-input" type="radio" name="Ipv6GetType" id="netInterfaceRadioIpv6"
+                          value="netInterface" />
+                        <label data-i18n="By network card" class="form-check-label" for="netInterfaceRadioIpv6">Qua card
+                          mạng</label>
                       </div>
                       <div class="form-check form-check-inline">
                         <input class="form-check-input" type="radio" name="Ipv6GetType" id="cmdRadioIpv6" value="cmd" />
-                        <label data-i18n="By command" class="form-check-label" for="cmdRadioIpv6">Qua lệnh hệ thống</label>
+                        <label data-i18n="By command" class="form-check-label" for="cmdRadioIpv6">Qua lệnh hệ
+                          thống</label>
                       </div>
                     </div>
                     <input type="hidden" id="Ipv6Url" name="Ipv6Url" />
-                    <div class="ip-api-picker" data-ip-picker="ipv6" data-target-input="Ipv6Url" data-custom-input="Ipv6CustomUrl" data-visible="url">
+                    <div class="ip-api-picker" data-ip-picker="ipv6" data-target-input="Ipv6Url"
+                      data-custom-input="Ipv6CustomUrl" data-visible="url">
                       <div class="ip-api-picker__head">
                         <span data-i18n="ipApiPickerTitle">API kiểm tra IP công khai có sẵn (nhấn để bật/tắt)</span>
                         <div class="ip-api-picker__actions">
-                          <button type="button" class="btn btn-outline-secondary btn-sm ip-reset-btn" data-ip-reset="ipv6"
-                            data-i18n="ipApiResetBtn">Mặc định</button>
+                          <button type="button" class="btn btn-outline-secondary btn-sm ip-reset-btn"
+                            data-ip-reset="ipv6" data-i18n="ipApiResetBtn">Mặc định</button>
                           <button type="button" class="btn btn-outline-primary btn-sm ip-test-btn" data-ip-test="ipv6"
                             data-target-input="Ipv6Url" data-i18n="ipApiTestBtn">Kiểm tra IP</button>
                         </div>
@@ -404,26 +439,33 @@
                         <span class="ip-test-result" data-ip-result="ipv6"></span>
                       </div>
                       <div class="ip-api-custom">
-                        <label for="Ipv6CustomUrl" class="ip-api-custom__label" data-i18n="ipApiCustomLabel">API tùy chỉnh thêm (tùy chọn)</label>
+                        <label for="Ipv6CustomUrl" class="ip-api-custom__label" data-i18n="ipApiCustomLabel">API tùy
+                          chỉnh thêm (tùy chọn)</label>
                         <input type="text" class="form-control form-control-sm form" id="Ipv6CustomUrl"
                           data-i18n-attr="placeholder:ipApiPlaceholder" aria-describedby="Ipv6UrlHelp" />
                       </div>
                     </div>
-                    <select class="form-control" id="Ipv6NetInterface" name="Ipv6NetInterface" aria-describedby="Ipv6NetInterfaceHelp" data-visible="netInterface">
+                    <select class="form-control" id="Ipv6NetInterface" name="Ipv6NetInterface"
+                      aria-describedby="Ipv6NetInterfaceHelp" data-visible="netInterface">
                       {{range .Ipv6}}
                       <option value="{{.Name}}">{{.Name}}{{.Address}}</option>
                       {{end}}
                     </select>
-                    <input type="text" class="form-control form" id="Ipv6Cmd" name="Ipv6Cmd" aria-describedby="Ipv6CmdHelp" data-visible="cmd" />
-                    <small data-i18n-html="Ipv6UrlHelp" id="Ipv6UrlHelp" class="form-text text-muted" data-visible="url"></small>
-                    <small {{if len .Ipv6}} data-i18n-html="Ipv6NetInterfaceHelp" {{else}} data-i18n-html="NetInterfaceEmptyHelp" {{end}}
-                      id="Ipv6NetInterfaceHelp" class="form-text text-muted" data-visible="netInterface"></small>
-                    <small data-i18n-html="Ipv6CmdHelp" id="Ipv6CmdHelp" class="form-text text-muted" data-visible="cmd"></small>
+                    <input type="text" class="form-control form" id="Ipv6Cmd" name="Ipv6Cmd"
+                      aria-describedby="Ipv6CmdHelp" data-visible="cmd" />
+                    <small data-i18n-html="Ipv6UrlHelp" id="Ipv6UrlHelp" class="form-text text-muted"
+                      data-visible="url"></small>
+                    <small {{if len .Ipv6}} data-i18n-html="Ipv6NetInterfaceHelp" {{else}}
+                      data-i18n-html="NetInterfaceEmptyHelp" {{end}} id="Ipv6NetInterfaceHelp"
+                      class="form-text text-muted" data-visible="netInterface"></small>
+                    <small data-i18n-html="Ipv6CmdHelp" id="Ipv6CmdHelp" class="form-text text-muted"
+                      data-visible="cmd"></small>
                   </div>
                 </div>
 
                 <div class="form-group row" id="Ipv6RegDiv" data-visible="netInterface" style="display: none">
-                  <label data-i18n="Regular exp." for="Ipv6Reg" class="col-sm-3 col-md-2 col-form-label">Biểu thức chính quy</label>
+                  <label data-i18n="Regular exp." for="Ipv6Reg" class="col-sm-3 col-md-2 col-form-label">Biểu thức chính
+                    quy</label>
                   <div class="col-sm-9 col-md-10">
                     <input class="form-control form" name="Ipv6Reg" id="Ipv6Reg" aria-describedby="Ipv6RegHelp" />
                     <small data-i18n-html="regHelp" id="Ipv6RegHelp" class="form-text text-muted"></small>
@@ -434,38 +476,47 @@
                   <label data-i18n="Domains" for="Ipv6Domains" class="col-sm-3 col-md-2 col-form-label">Tên miền</label>
                   <div class="col-sm-9 col-md-10">
                     <div class="domains-field">
-                      <textarea class="form-control form" id="Ipv6Domains" name="Ipv6Domains" rows="3" aria-describedby="ipv6_domainsHelp"></textarea>
+                      <textarea class="form-control form" id="Ipv6Domains" name="Ipv6Domains" rows="3"
+                        aria-describedby="ipv6_domainsHelp"></textarea>
                       <button type="button" class="domains-expand" id="Ipv6DomainsExpand" aria-expanded="false"
                         aria-controls="Ipv6Domains" data-toggle="tooltip" data-trigger="hover" data-placement="bottom"
                         data-i18n-attr="title:Expand,aria-label:Expand">
                         <svg class="domains-expand__open" viewBox="0 0 16 16" width="14" height="14" aria-hidden="true">
                           <path d="M10 2h4v4M14 2L9 7M6 14H2v-4M2 14l5-5" />
                         </svg>
-                        <svg class="domains-expand__close" viewBox="0 0 16 16" width="14" height="14" aria-hidden="true">
+                        <svg class="domains-expand__close" viewBox="0 0 16 16" width="14" height="14"
+                          aria-hidden="true">
                           <path d="M14 6h-4V2M10 6l5-5M2 10h4v4M6 10L1 15" />
                         </svg>
                       </button>
                     </div>
                     <div class="cf-proxy-box" data-cf-proxy-box data-target="Ipv6Domains" style="display: none;">
                       <div class="cf-proxy-box__head">
-                        <span class="cf-proxy-box__title" data-i18n="cfDomainProxyTitle">Tên miền & Proxy Cloudflare</span>
+                        <span class="cf-proxy-box__title" data-i18n="cfDomainProxyTitle">Tên miền & Proxy
+                          Cloudflare</span>
                         <div class="btn-group btn-group-sm" role="group">
-                          <button type="button" class="btn btn-outline-secondary cf-proxy-bulk" data-proxied="" data-i18n="cfSetAllDefault">Tất cả mặc định</button>
-                          <button type="button" class="btn btn-outline-warning cf-proxy-bulk" data-proxied="true" data-i18n="cfSetAllProxied">Bật tất cả Proxy</button>
-                          <button type="button" class="btn btn-outline-secondary cf-proxy-bulk" data-proxied="false" data-i18n="cfSetAllDnsOnly">Chỉ DNS tất cả</button>
-                          <button type="button" class="btn btn-outline-secondary cf-proxy-raw-toggle" data-i18n="cfRawToggle">Văn bản thô</button>
+                          <button type="button" class="btn btn-outline-secondary cf-proxy-bulk" data-proxied=""
+                            data-i18n="cfSetAllDefault">Tất cả mặc định</button>
+                          <button type="button" class="btn btn-outline-warning cf-proxy-bulk" data-proxied="true"
+                            data-i18n="cfSetAllProxied">Bật tất cả Proxy</button>
+                          <button type="button" class="btn btn-outline-secondary cf-proxy-bulk" data-proxied="false"
+                            data-i18n="cfSetAllDnsOnly">Chỉ DNS tất cả</button>
+                          <button type="button" class="btn btn-outline-secondary cf-proxy-raw-toggle"
+                            data-i18n="cfRawToggle">Văn bản thô</button>
                         </div>
                       </div>
                       <div class="cf-proxy-box__list"></div>
                       <div class="cf-proxy-box__add">
                         <input type="text" class="form-control form-control-sm form cf-proxy-box__add-input"
-                          data-i18n-attr="placeholder:cfDomainAddPlaceholder" placeholder="Nhập tên miền hoặc tên miền phụ (ví dụ: sub.example.com)" />
+                          data-i18n-attr="placeholder:cfDomainAddPlaceholder"
+                          placeholder="Nhập tên miền hoặc tên miền phụ (ví dụ: sub.example.com)" />
                         <select class="form-control form-control-sm form cf-proxy-box__add-select">
                           <option value="" data-i18n="cfDomainFollowGlobal">Theo mặc định</option>
                           <option value="true" data-i18n="cfDomainProxiedOn">Bật Proxy</option>
                           <option value="false" data-i18n="cfDomainProxiedOff">Chỉ DNS</option>
                         </select>
-                        <button type="button" class="btn btn-sm btn-primary cf-proxy-box__add-btn" data-i18n="cfDomainAddBtn">Thêm</button>
+                        <button type="button" class="btn btn-sm btn-primary cf-proxy-box__add-btn"
+                          data-i18n="cfDomainAddBtn">Thêm</button>
                       </div>
                     </div>
                     <small data-i18n-html="domainsHelp" id="ipv6_domainsHelp" class="form-text text-muted"></small>
@@ -486,17 +537,22 @@
               <h5 data-i18n="navSystem" class="portlet__head">Hệ thống & Bảo mật</h5>
               <div class="portlet__body">
                 <div class="form-group row">
-                  <label data-i18n="Deny from WAN" for="NotAllowWanAccess" class="col-sm-3 col-md-2 col-form-label">Chặn truy cập WAN</label>
+                  <label data-i18n="Deny from WAN" for="NotAllowWanAccess" class="col-sm-3 col-md-2 col-form-label">Chặn
+                    truy cập WAN</label>
                   <div class="col-sm-9 col-md-10">
-                    <input type="checkbox" class="form-check-inline" id="NotAllowWanAccess" name="NotAllowWanAccess" {{if .NotAllowWanAccess}}checked{{end}} />
-                    <small data-i18n-html="NotAllowWanAccessHelp" id="NotAllowWanAccessHelp" class="form-text text-muted"></small>
+                    <input type="checkbox" class="form-check-inline" id="NotAllowWanAccess" name="NotAllowWanAccess"
+                      {{if .NotAllowWanAccess}}checked{{end}} />
+                    <small data-i18n-html="NotAllowWanAccessHelp" id="NotAllowWanAccessHelp"
+                      class="form-text text-muted"></small>
                   </div>
                 </div>
 
                 <div class="form-group row">
-                  <label data-i18n="Username" for="Username" class="col-sm-3 col-md-2 col-form-label">Tên đăng nhập</label>
+                  <label data-i18n="Username" for="Username" class="col-sm-3 col-md-2 col-form-label">Tên đăng
+                    nhập</label>
                   <div class="col-sm-9 col-md-10">
-                    <input class="form-control form" name="Username" id="Username" value="{{.Username}}" autocomplete="username" aria-describedby="UsernameHelp" />
+                    <input class="form-control form" name="Username" id="Username" value="{{.Username}}"
+                      autocomplete="username" aria-describedby="UsernameHelp" />
                     <small data-i18n-html="accountHelp" id="UsernameHelp" class="form-text text-muted"></small>
                   </div>
                 </div>
@@ -504,7 +560,8 @@
                 <div class="form-group row">
                   <label data-i18n="Password" for="Password" class="col-sm-3 col-md-2 col-form-label">Mật khẩu</label>
                   <div class="col-sm-9 col-md-10">
-                    <input class="form-control form" type="password" name="Password" id="Password" autocomplete="new-password" aria-describedby="passwordHelp" />
+                    <input class="form-control form" type="password" name="Password" id="Password"
+                      autocomplete="new-password" aria-describedby="passwordHelp" />
                     <small data-i18n-html="passwordHelp" id="passwordHelp" class="form-text text-muted"></small>
                   </div>
                 </div>
@@ -523,7 +580,8 @@
                 <div class="form-group row">
                   <label for="WebhookURL" class="col-sm-3 col-md-2 col-form-label">URL</label>
                   <div class="col-sm-9 col-md-10">
-                    <input class="form-control form" name="WebhookURL" id="WebhookURL" value="{{.WebhookURL}}" aria-describedby="WebhookURLHelp" />
+                    <input class="form-control form" name="WebhookURL" id="WebhookURL" value="{{.WebhookURL}}"
+                      aria-describedby="WebhookURLHelp" />
                     <small data-i18n-html="WebhookURLHelp" id="WebhookURLHelp" class="form-text text-muted"></small>
                   </div>
                 </div>
@@ -531,24 +589,28 @@
                 <div class="form-group row">
                   <label for="WebhookRequestBody" class="col-sm-3 col-md-2 col-form-label">RequestBody</label>
                   <div class="col-sm-9 col-md-10">
-                    <textarea class="form-control form" id="WebhookRequestBody" name="WebhookRequestBody" rows="3" aria-describedby="WebhookRequestBodyHelp">{{.WebhookRequestBody}}</textarea>
-                    <small data-i18n-html="WebhookRequestBodyHelp" id="WebhookRequestBodyHelp" class="form-text text-muted"></small>
+                    <textarea class="form-control form" id="WebhookRequestBody" name="WebhookRequestBody" rows="3"
+                      aria-describedby="WebhookRequestBodyHelp">{{.WebhookRequestBody}}</textarea>
+                    <small data-i18n-html="WebhookRequestBodyHelp" id="WebhookRequestBodyHelp"
+                      class="form-text text-muted"></small>
                   </div>
                 </div>
 
                 <div class="form-group row">
                   <label for="WebhookHeaders" class="col-sm-3 col-md-2 col-form-label">Headers</label>
                   <div class="col-sm-9 col-md-10">
-                    <textarea class="form-control form" id="WebhookHeaders" name="WebhookHeaders" rows="2" aria-describedby="WebhookHeadersHelp">{{.WebhookHeaders}}</textarea>
-                    <small data-i18n-html="WebhookHeadersHelp" id="WebhookHeadersHelp" class="form-text text-muted"></small>
+                    <textarea class="form-control form" id="WebhookHeaders" name="WebhookHeaders" rows="2"
+                      aria-describedby="WebhookHeadersHelp">{{.WebhookHeaders}}</textarea>
+                    <small data-i18n-html="WebhookHeadersHelp" id="WebhookHeadersHelp"
+                      class="form-text text-muted"></small>
                   </div>
                 </div>
 
                 <div class="form-group row">
                   <label class="col-sm-3 col-md-2 col-form-label"></label>
                   <div class="col-sm-9 col-md-10">
-                    <button data-i18n="Try it" type="button" class="webhook-button btn btn-outline-primary btn-sm" id="webhookTestBtn"
-                      data-toggle="tooltip" data-i18n-attr="title:webhookTestTooltip">
+                    <button data-i18n="Try it" type="button" class="webhook-button btn btn-outline-primary btn-sm"
+                      id="webhookTestBtn" data-toggle="tooltip" data-i18n-attr="title:webhookTestTooltip">
                       Kiểm tra Webhook
                     </button>
                   </div>
@@ -566,7 +628,8 @@
           <div class="portlet">
             <div class="portlet__head">
               <span data-i18n="navLogs">Nhật ký hoạt động</span>
-              <button data-i18n="Clear" type="button" class="btn btn-outline-danger btn-sm" id="clearLogBtn">Xóa nhật ký</button>
+              <button data-i18n="Clear" type="button" class="btn btn-outline-danger btn-sm" id="clearLogBtn">Xóa nhật
+                ký</button>
             </div>
             <div class="portlet__body">
               <textarea class="form-control logs-textarea" id="logs" readonly></textarea>
@@ -584,8 +647,6 @@
 
 <!-- 全局变量 -->
 <script>
-  const ACTIVE_SECTION_STORAGE_KEY = "ddns_pro_active_section";
-  const ACTIVE_CONFIG_INDEX_STORAGE_KEY = "ddns_pro_active_config_index";
   let configIndex = -1;
   let dnsConf = [];
   let activeSection = "provider";
@@ -671,22 +732,8 @@
     }
   });
 
-  function isValidSection(sectionName) {
-    return Boolean(sectionName && Array.from(document.querySelectorAll(".section-panel[data-section-panel]"))
-      .some($panel => $panel.getAttribute("data-section-panel") === sectionName));
-  }
-
-  function switchSection(sectionName, persist = true) {
-    if (!isValidSection(sectionName)) {
-      sectionName = "provider";
-    }
+  function switchSection(sectionName) {
     activeSection = sectionName;
-    if (persist) {
-      try {
-        localStorage.setItem(ACTIVE_SECTION_STORAGE_KEY, sectionName);
-      } catch (_) {
-      }
-    }
     document.querySelectorAll(".sidebar-nav__item[data-section]").forEach($btn => {
       $btn.classList.toggle("is-active", $btn.getAttribute("data-section") === sectionName);
     });
@@ -710,14 +757,6 @@
       switchSection($btn.getAttribute("data-section"));
     });
   });
-
-  try {
-    const savedSection = localStorage.getItem(ACTIVE_SECTION_STORAGE_KEY);
-    if (savedSection && isValidSection(savedSection)) {
-      switchSection(savedSection, false);
-    }
-  } catch (_) {
-  }
 
   function syncIpStatusPills() {
     const v4Enabled = document.getElementById("Ipv4Enable")?.checked;
@@ -906,22 +945,9 @@
       appendConfigToIndex(i);
     }
     if (configIndex < 0) {
-      let savedIndex = NaN;
-      try {
-        savedIndex = parseInt(localStorage.getItem(ACTIVE_CONFIG_INDEX_STORAGE_KEY), 10);
-      } catch (_) {
-      }
-      if (!Number.isNaN(savedIndex) && savedIndex >= 0 && savedIndex < dnsConf.length) {
-        configIndex = savedIndex;
-      } else {
-        configIndex += dnsConf.length;
-      }
+      configIndex += dnsConf.length;
     } else {
       configIndex = Math.min(configIndex, dnsConf.length - 1);
-    }
-    try {
-      localStorage.setItem(ACTIVE_CONFIG_INDEX_STORAGE_KEY, String(configIndex));
-    } catch (_) {
     }
     $index.value = configIndex;
     showConf(configIndex);
@@ -930,6 +956,10 @@
   function appendConfigToIndex(idx) {
     const $index = document.getElementById('index');
 
+    const $option = html2Element(`
+        <option id="index_${idx}" value="${idx}">
+          ${getConfName(idx)}
+        </option>`);
     const $option = document.createElement('option');
     $option.id = `index_${idx}`;
     $option.value = String(idx);
@@ -994,10 +1024,6 @@
     appendConfigToIndex(configIndex);
 
     document.getElementById("index").value = configIndex;
-    try {
-      localStorage.setItem(ACTIVE_CONFIG_INDEX_STORAGE_KEY, String(configIndex));
-    } catch (_) {
-    }
     showConf(configIndex);
   });
 
@@ -1022,10 +1048,6 @@
     }
     if (configIndex >= 0) {
       $index.value = configIndex;
-      try {
-        localStorage.setItem(ACTIVE_CONFIG_INDEX_STORAGE_KEY, String(configIndex));
-      } catch (_) {
-      }
       showConf(configIndex);
     } else {
       document.getElementById("addBtn").click();
@@ -1053,12 +1075,6 @@
             duration: 5000,
           });
         } else {
-          if (resp.csrfToken) {
-            const $csrfMeta = document.querySelector('meta[name="csrf-token"]');
-            if ($csrfMeta) {
-              $csrfMeta.setAttribute("content", resp.csrfToken);
-            }
-          }
           showMessage({
             content: i18n({
               "en": "Successfully saved",
@@ -1078,10 +1094,6 @@
 
   document.getElementById("index").addEventListener('change', e => {
     configIndex = parseInt(e.target.value);
-    try {
-      localStorage.setItem(ACTIVE_CONFIG_INDEX_STORAGE_KEY, String(configIndex));
-    } catch (_) {
-    }
     showConf(configIndex);
   });
 
@@ -1658,6 +1670,7 @@
   document.getElementById("clearLogBtn").addEventListener('click', async e => {
     e.preventDefault();
     try {
+      await request.get("./clearLog");
       await request.post("./clearLog", {});
       getLogs();
     } catch (err) {
@@ -1672,8 +1685,6 @@
   document.getElementById("logoutBtn")?.addEventListener('click', async e => {
     e.preventDefault();
     try {
-      localStorage.removeItem(ACTIVE_SECTION_STORAGE_KEY);
-      localStorage.removeItem(ACTIVE_CONFIG_INDEX_STORAGE_KEY);
       await request.post("./logout", {});
     } catch (_) {
     }
@@ -1687,7 +1698,7 @@
 </script>
 
 <!-- 主题色相关的函数和初始化 -->
-<script src="./static/theme.js?v={{.Version}}"></script>
+<script src="./static/theme.js"></script>
 
 <!-- 测试相关 -->
 <script>

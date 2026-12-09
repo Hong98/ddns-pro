@@ -193,6 +193,7 @@ func staticFsFunc(writer http.ResponseWriter, request *http.Request) {
 }
 
 func faviconFsFunc(writer http.ResponseWriter, request *http.Request) {
+	writer.Header().Set("Cache-Control", "no-cache, must-revalidate")
 	http.FileServer(http.FS(faviconEmbeddedFile)).ServeHTTP(writer, request)
 }
 

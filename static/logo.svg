@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <defs>
+    <linearGradient id="ddnsProBg" x1="6" y1="4" x2="58" y2="60" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#2563eb" />
+      <stop offset="100%" stop-color="#0ea5e9" />
+    </linearGradient>
+  </defs>
+  <rect x="2" y="2" width="60" height="60" rx="15" fill="url(#ddnsProBg)" />
+  <circle cx="32" cy="32" r="18" stroke="#ffffff" stroke-width="3.2" />
+  <ellipse cx="32" cy="32" rx="8.5" ry="18" stroke="#ffffff" stroke-width="2.6" />
+  <line x1="14.5" y1="32" x2="49.5" y2="32" stroke="#ffffff" stroke-width="2.6" stroke-linecap="round" />
+  <path d="M18 22.5h28" stroke="#ffffff" stroke-width="2.2" stroke-linecap="round" opacity="0.85" />
+  <path d="M18 41.5h28" stroke="#ffffff" stroke-width="2.2" stroke-linecap="round" opacity="0.85" />
+  <circle cx="48" cy="16" r="6" fill="#38bdf8" stroke="#ffffff" stroke-width="2.5" />
+</svg>

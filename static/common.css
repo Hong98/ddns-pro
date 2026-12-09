@@ -158,9 +158,14 @@ body.sidebar-open {
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    background-color: var(--accent-soft);
-    color: var(--accent);
+    overflow: hidden;
     flex-shrink: 0;
+}
+
+.sidebar-brand__logo {
+    width: 30px;
+    height: 30px;
+    display: block;
 }
 
 .sidebar-brand__meta {

@@ -301,6 +301,10 @@ Công cụ tự động thu thập địa chỉ IPv4 hoặc IPv6 công khai và 
 
 ## Changelog
 
+### v1.5.16 — 2026-12-09
+- Thiết kế mới logo vector `static/logo.svg` và biểu tượng `favicon.ico` đa kích thước (`16x16`, `32x32`, `48x48`) đồng bộ nhận diện DDNS-PRO
+- Gắn thẻ `<link rel="icon">` và cập nhật logo thương hiệu trên trang đăng nhập (`login.html`) và trang quản trị (`writing.html`), đồng thời bổ sung `Cache-Control: no-cache, must-revalidate` cho `/favicon.ico`
+
 ### v1.5.15 — 2026-12-09
 - Bổ sung `cache: 'no-store'` cho các yêu cầu `fetch` (`request.get`, `request.post`) tại `static/utils.js` để trình duyệt không lưu cache trang HTML tạm dừng của reverse proxy (AcePanel/Nginx) cho API `./logs`
 - Rút gọn thông báo lỗi khi máy chủ trả về HTML hoặc văn bản dài thay vì hiển thị nguyên mã nguồn HTML, đồng thời giới hạn `max-height: 36vh` và cho phép chạm/click để đóng nhanh popup thông báo trong `static/common.css`
