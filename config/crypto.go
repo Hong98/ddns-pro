@@ -11,6 +11,7 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
+	"sort"
 	"strings"
 	"time"
 
@@ -216,33 +217,76 @@ func decryptConfigFromStorage(conf *Config, key []byte) error {
 	return nil
 }
 
-type persistedSession struct {
+// MaxPersistedSessions caps the number of concurrent encrypted sessions stored on disk.
+const MaxPersistedSessions = 8
+
+// PersistedSession represents one encrypted active web session record.
+type PersistedSession struct {
+	ID          string `json:"id"`
 	Token       string `json:"token"`
 	CSRFToken   string `json:"csrfToken"`
 	Username    string `json:"username"`
+	ClientIP    string `json:"clientIp,omitempty"`
+	UserAgent   string `json:"userAgent,omitempty"`
+	CreatedUnix int64  `json:"createdUnix,omitempty"`
+	LastSeen    int64  `json:"lastSeenUnix,omitempty"`
 	ExpiresUnix int64  `json:"expiresUnix"`
+}
+
+// SessionIDForToken derives a short non-reversible identifier for UI/revocation display.
+func SessionIDForToken(token string) string {
+	sum := sha256.Sum256([]byte(token))
+	return hex.EncodeToString(sum[:6])
 }
 
 func sessionFilePath(configPath string) string {
 	return filepath.Join(filepath.Dir(configPath), ".ddns_pro_session")
 }
 
-// SaveEncryptedSession stores the active login session encrypted alongside .ddns_pro_config.yaml.
-func SaveEncryptedSession(token, csrfToken, username string, expires time.Time) error {
-	if token == "" || csrfToken == "" || username == "" || !expires.After(time.Now()) {
-		return nil
+// SaveEncryptedSessions stores up to MaxPersistedSessions unexpired sessions encrypted alongside config.
+func SaveEncryptedSessions(sessions []PersistedSession) error {
+	now := time.Now()
+	valid := make([]PersistedSession, 0, len(sessions))
+	seen := make(map[string]struct{}, len(sessions))
+	for _, s := range sessions {
+		if s.Token == "" || s.CSRFToken == "" || s.Username == "" || !time.Unix(0, s.ExpiresUnix).After(now) {
+			continue
+		}
+		if _, dup := seen[s.Token]; dup {
+			continue
+		}
+		seen[s.Token] = struct{}{}
+		if s.ID == "" {
+			s.ID = SessionIDForToken(s.Token)
+		}
+		if s.CreatedUnix == 0 {
+			s.CreatedUnix = now.UnixNano()
+		}
+		if s.LastSeen == 0 {
+			s.LastSeen = s.CreatedUnix
+		}
+		valid = append(valid, s)
 	}
+	if len(valid) == 0 {
+		return ClearEncryptedSession()
+	}
+
+	sort.SliceStable(valid, func(i, j int) bool {
+		if valid[i].LastSeen != valid[j].LastSeen {
+			return valid[i].LastSeen > valid[j].LastSeen
+		}
+		return valid[i].CreatedUnix > valid[j].CreatedUnix
+	})
+	if len(valid) > MaxPersistedSessions {
+		valid = valid[:MaxPersistedSessions]
+	}
+
 	configPath := util.GetConfigFilePath()
 	key, err := resolveConfigAESKey(configPath, true)
 	if err != nil {
 		return err
 	}
-	payload, err := json.Marshal(&persistedSession{
-		Token:       token,
-		CSRFToken:   csrfToken,
-		Username:    username,
-		ExpiresUnix: expires.UnixNano(),
-	})
+	payload, err := json.Marshal(valid)
 	if err != nil {
 		return err
 	}
@@ -258,33 +302,80 @@ func SaveEncryptedSession(token, csrfToken, username string, expires time.Time) 
 	return nil
 }
 
-// LoadEncryptedSession reads and decrypts the persisted session file if present and unexpired.
-func LoadEncryptedSession() (token, csrfToken, username string, expires time.Time, ok bool) {
+// LoadEncryptedSessions reads and decrypts all unexpired persisted sessions (supporting legacy single-object files).
+func LoadEncryptedSessions() ([]PersistedSession, bool) {
 	configPath := util.GetConfigFilePath()
 	raw, err := os.ReadFile(sessionFilePath(configPath))
 	if err != nil {
-		return "", "", "", time.Time{}, false
+		return nil, false
 	}
 	key, err := resolveConfigAESKey(configPath, false)
 	if err != nil {
 		util.Log("Không thể tải khóa giải mã phiên đăng nhập: %v", err)
-		return "", "", "", time.Time{}, false
+		return nil, false
 	}
 	plain, err := decryptSecretValue(strings.TrimSpace(string(raw)), key)
 	if err != nil {
 		util.Log("Không thể giải mã phiên đăng nhập đã lưu: %v", err)
+		return nil, false
+	}
+
+	var list []PersistedSession
+	if err := json.Unmarshal([]byte(plain), &list); err != nil {
+		var single PersistedSession
+		if errSingle := json.Unmarshal([]byte(plain), &single); errSingle != nil {
+			util.Log("Dữ liệu phiên đăng nhập đã lưu không hợp lệ: %v", err)
+			return nil, false
+		}
+		list = []PersistedSession{single}
+	}
+
+	now := time.Now()
+	out := make([]PersistedSession, 0, len(list))
+	for _, s := range list {
+		exp := time.Unix(0, s.ExpiresUnix)
+		if s.Token == "" || s.CSRFToken == "" || s.Username == "" || !exp.After(now) {
+			continue
+		}
+		if s.ID == "" {
+			s.ID = SessionIDForToken(s.Token)
+		}
+		if s.CreatedUnix == 0 {
+			s.CreatedUnix = now.UnixNano()
+		}
+		if s.LastSeen == 0 {
+			s.LastSeen = s.CreatedUnix
+		}
+		out = append(out, s)
+	}
+	return out, len(out) > 0
+}
+
+// SaveEncryptedSession stores a single active login session encrypted alongside .ddns_pro_config.yaml.
+func SaveEncryptedSession(token, csrfToken, username string, expires time.Time) error {
+	if token == "" || csrfToken == "" || username == "" || !expires.After(time.Now()) {
+		return nil
+	}
+	nowUnix := time.Now().UnixNano()
+	return SaveEncryptedSessions([]PersistedSession{{
+		ID:          SessionIDForToken(token),
+		Token:       token,
+		CSRFToken:   csrfToken,
+		Username:    username,
+		CreatedUnix: nowUnix,
+		LastSeen:    nowUnix,
+		ExpiresUnix: expires.UnixNano(),
+	}})
+}
+
+// LoadEncryptedSession reads the newest persisted session if present and unexpired.
+func LoadEncryptedSession() (token, csrfToken, username string, expires time.Time, ok bool) {
+	sessions, ok := LoadEncryptedSessions()
+	if !ok || len(sessions) == 0 {
 		return "", "", "", time.Time{}, false
 	}
-	var s persistedSession
-	if err := json.Unmarshal([]byte(plain), &s); err != nil {
-		util.Log("Dữ liệu phiên đăng nhập đã lưu không hợp lệ: %v", err)
-		return "", "", "", time.Time{}, false
-	}
-	exp := time.Unix(0, s.ExpiresUnix)
-	if s.Token == "" || s.CSRFToken == "" || s.Username == "" || !exp.After(time.Now()) {
-		return "", "", "", time.Time{}, false
-	}
-	return s.Token, s.CSRFToken, s.Username, exp, true
+	s := sessions[0]
+	return s.Token, s.CSRFToken, s.Username, time.Unix(0, s.ExpiresUnix), true
 }
 
 // ClearEncryptedSession removes the persisted session file on logout or credential reset.

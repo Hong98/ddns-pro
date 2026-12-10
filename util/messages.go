@@ -96,6 +96,10 @@ func init() {
 	message.SetString(language.English, "恢复验证码无效或已过期", "Recovery code is invalid or expired")
 	message.SetString(language.English, "测试邮件发送成功", "Test email sent successfully")
 	message.SetString(language.English, "发送邮件失败: %s", "Failed to send email: %s")
+	message.SetString(language.English, "未找到当前会话", "Current session not found")
+	message.SetString(language.English, "两步验证未启用", "Two-factor authentication is not enabled")
+	message.SetString(language.English, "配置数量超出限制", "Configuration count limit exceeded")
+	message.SetString(language.English, "未找到配置文件", "Configuration file not found")
 
 	// domains
 	message.SetString(language.English, "域名: %s 不正确", "The domain %s is incorrect")
@@ -267,6 +271,10 @@ func init() {
 	message.SetString(language.Vietnamese, "查询域名 %s 信息发生异常! %v", "Truy vấn thông tin tên miền %s thất bại! %v")
 	message.SetString(language.Vietnamese, "在DNS服务商中未找到域名: %s", "Không tìm thấy tên miền trên nhà cung cấp DNS: %s")
 	message.SetString(language.Vietnamese, "IP %s 没有变化，域名 %s", "Địa chỉ IP %s không thay đổi, tên miền %s")
+	message.SetString(language.Vietnamese, "未找到当前会话", "Không tìm thấy phiên đăng nhập hiện tại")
+	message.SetString(language.Vietnamese, "两步验证未启用", "Xác thực 2 yếu tố chưa được bật")
+	message.SetString(language.Vietnamese, "配置数量超出限制", "Số lượng cấu hình vượt quá giới hạn cho phép")
+	message.SetString(language.Vietnamese, "未找到配置文件", "Không tìm thấy tệp cấu hình")
 
 }
 

@@ -26,7 +26,7 @@ func Save(writer http.ResponseWriter, request *http.Request) {
 		conf, _ := config.GetConfigCached()
 		respPayload["dnsConf"] = getDnsConfStr(conf.DnsConf)
 		if rotateSession {
-			respPayload["csrfToken"] = issueSession(writer, request, conf.Username, conf.NotAllowWanAccess)
+			respPayload["csrfToken"] = issueExclusiveSession(writer, request, conf.Username, conf.NotAllowWanAccess)
 		}
 	}
 	byt, _ := json.Marshal(respPayload)
@@ -58,6 +58,7 @@ func checkAndSaveWithRotation(request *http.Request) (string, bool) {
 		SMTPTLSMode        string       `json:"SMTPTLSMode"`
 		Lang               string       `json:"Lang"`
 		NotAllowWanAccess  bool         `json:"NotAllowWanAccess"`
+		NotifyEmail        bool         `json:"NotifyEmail"`
 		WebhookURL         string       `json:"WebhookURL"`
 		WebhookRequestBody string       `json:"WebhookRequestBody"`
 		WebhookHeaders     string       `json:"WebhookHeaders"`
@@ -103,6 +104,7 @@ func checkAndSaveWithRotation(request *http.Request) (string, bool) {
 	}
 
 	conf.NotAllowWanAccess = data.NotAllowWanAccess
+	conf.NotifyEmail = data.NotifyEmail
 	conf.Email = emailNew
 	conf.SMTP.Host = smtpHost
 	conf.SMTP.Port = data.SMTPPort
@@ -120,9 +122,15 @@ func checkAndSaveWithRotation(request *http.Request) (string, bool) {
 	default:
 		conf.SMTP.TLSMode = ""
 	}
-	conf.WebhookURL = strings.TrimSpace(data.WebhookURL)
+	submittedWebhookURL := strings.TrimSpace(data.WebhookURL)
+	if submittedWebhookURL == "" || submittedWebhookURL != util.MaskWebhookURLForDisplay(conf.WebhookURL) {
+		conf.WebhookURL = submittedWebhookURL
+	}
 	conf.WebhookRequestBody = strings.TrimSpace(data.WebhookRequestBody)
-	conf.WebhookHeaders = strings.TrimSpace(data.WebhookHeaders)
+	submittedWebhookHeaders := strings.TrimSpace(data.WebhookHeaders)
+	if submittedWebhookHeaders == "" || submittedWebhookHeaders != strings.TrimSpace(util.MaskHeadersForDisplay(conf.WebhookHeaders)) {
+		conf.WebhookHeaders = submittedWebhookHeaders
+	}
 
 	// 如果新密码不为空则检查是否够强, 内/外网要求强度不同
 	conf.Username = usernameNew

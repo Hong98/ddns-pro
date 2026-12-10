@@ -1395,3 +1395,198 @@ func TestPublicIPEndpointAndLiveRefresh(t *testing.T) {
 		t.Fatalf("unexpected apiHealth snapshot: %+v", probeRes.Data.APIHealth)
 	}
 }
+
+func TestMultiSessionAndSelectiveRevoke(t *testing.T) {
+	dir := t.TempDir()
+	confPath := filepath.Join(dir, "conf.yaml")
+	t.Setenv(util.ConfigFilePathENV, confPath)
+	ld.resetAll()
+	setSession(&http.Cookie{}, "")
+	t.Cleanup(func() {
+		ld.resetAll()
+		setSession(&http.Cookie{}, "")
+	})
+
+	hashed, err := util.HashPassword("Str0ng!Pass#2026")
+	if err != nil {
+		t.Fatalf("HashPassword: %v", err)
+	}
+	seed := config.Config{
+		User: config.User{
+			Username: "admin",
+			Password: hashed,
+		},
+		NotAllowWanAccess: true,
+		Lang:              "vi",
+	}
+	if err := seed.SaveConfig(); err != nil {
+		t.Fatalf("SaveConfig: %v", err)
+	}
+
+	loginDevice := func(ua, ip string) (*http.Cookie, string) {
+		body, _ := json.Marshal(map[string]string{"Username": "admin", "Password": "Str0ng!Pass#2026"})
+		req := httptest.NewRequest(http.MethodPost, "/loginFunc", bytes.NewReader(body))
+		req.RemoteAddr = ip
+		req.Header.Set("User-Agent", ua)
+		rec := httptest.NewRecorder()
+		RequirePost(LoginFunc)(rec, req)
+		cookies := rec.Result().Cookies()
+		if rec.Code != http.StatusOK || len(cookies) != 1 {
+			t.Fatalf("login failed for %s: code=%d cookies=%+v", ua, rec.Code, cookies)
+		}
+		csrf := getSessionCSRFForRequest(&http.Request{Header: http.Header{"Cookie": {cookies[0].String()}}})
+		return cookies[0], csrf
+	}
+
+	c1, csrf1 := loginDevice("Mozilla/5.0 PC", "127.0.0.1:1001")
+	c2, csrf2 := loginDevice("Mozilla/5.0 Mobile", "127.0.0.1:1002")
+	if c1.Value == c2.Value || csrf1 == csrf2 {
+		t.Fatal("expected distinct session cookies and CSRF tokens per device")
+	}
+
+	// Both devices stay authenticated concurrently
+	for _, c := range []*http.Cookie{c1, c2} {
+		req := httptest.NewRequest(http.MethodGet, "/sessions", nil)
+		req.RemoteAddr = "127.0.0.1:1234"
+		req.AddCookie(c)
+		rec := httptest.NewRecorder()
+		Auth(SessionsList)(rec, req)
+		if rec.Code != http.StatusOK {
+			t.Fatalf("SessionsList failed: %d", rec.Code)
+		}
+	}
+
+	// Revoke other sessions from device 2 -> device 1 is rejected while device 2 stays active
+	revReq := httptest.NewRequest(http.MethodPost, "/revokeSession", strings.NewReader(`{"id":"others"}`))
+	revReq.RemoteAddr = "127.0.0.1:1234"
+	revReq.AddCookie(c2)
+	revReq.Header.Set("X-CSRF-Token", csrf2)
+	revRec := httptest.NewRecorder()
+	Auth(RequirePostCSRF(RevokeSession))(revRec, revReq)
+	if revRec.Code != http.StatusOK {
+		t.Fatalf("RevokeSession failed: %d", revRec.Code)
+	}
+
+	req1 := httptest.NewRequest(http.MethodGet, "/", nil)
+	req1.RemoteAddr = "127.0.0.1:1234"
+	req1.AddCookie(c1)
+	rec1 := httptest.NewRecorder()
+	Auth(Writing)(rec1, req1)
+	if rec1.Code != http.StatusFound {
+		t.Fatalf("expected revoked device 1 to redirect to login, got %d", rec1.Code)
+	}
+
+	req2 := httptest.NewRequest(http.MethodGet, "/", nil)
+	req2.RemoteAddr = "127.0.0.1:1234"
+	req2.AddCookie(c2)
+	rec2 := httptest.NewRecorder()
+	Auth(Writing)(rec2, req2)
+	if rec2.Code != http.StatusOK {
+		t.Fatalf("expected active device 2 to remain 200, got %d", rec2.Code)
+	}
+}
+
+func TestBackupCodesLoginAndWebhookExportMasking(t *testing.T) {
+	dir := t.TempDir()
+	confPath := filepath.Join(dir, "conf.yaml")
+	t.Setenv(util.ConfigFilePathENV, confPath)
+	t.Setenv(config.DisableCmdENV, "1")
+	ld.resetAll()
+	setSession(&http.Cookie{}, "")
+	t.Cleanup(func() {
+		ld.resetAll()
+		setSession(&http.Cookie{}, "")
+	})
+
+	hashed, _ := util.HashPassword("Str0ng!Pass#2026")
+	plainCodes, hashedCodes, err := util.GenerateBackupCodes(8)
+	if err != nil {
+		t.Fatalf("GenerateBackupCodes: %v", err)
+	}
+
+	dc := config.DnsConfig{Name: "1 - Cloudflare"}
+	dc.DNS.Name = "cloudflare"
+	dc.DNS.Secret = "cf-super-secret-token-999"
+
+	seed := config.Config{
+		User: config.User{
+			Username:        "admin",
+			Password:        hashed,
+			TOTPEnabled:     true,
+			TOTPSecret:      "JBSWY3DPEHPK3PXP",
+			TOTPBackupCodes: hashedCodes,
+		},
+		Webhook: config.Webhook{
+			WebhookURL:     "https://api.telegram.org/bot123456:SECRET_BOT_TOKEN/sendMessage?chat_id=1",
+			WebhookHeaders: "Authorization: Bearer secret-bearer\nContent-Type: application/json",
+		},
+		DnsConf:           []config.DnsConfig{dc},
+		NotAllowWanAccess: true,
+		NotifyEmail:       true,
+		Lang:              "vi",
+	}
+	if err := seed.SaveConfig(); err != nil {
+		t.Fatalf("SaveConfig: %v", err)
+	}
+
+	// Login using backup code succeeds once and consumes the code
+	loginBody, _ := json.Marshal(map[string]string{
+		"Username": "admin",
+		"Password": "Str0ng!Pass#2026",
+		"TOTPCode": plainCodes[0],
+	})
+	req1 := httptest.NewRequest(http.MethodPost, "/loginFunc", bytes.NewReader(loginBody))
+	req1.RemoteAddr = "127.0.0.1:1234"
+	rec1 := httptest.NewRecorder()
+	RequirePost(LoginFunc)(rec1, req1)
+	if rec1.Code != http.StatusOK {
+		t.Fatalf("expected backup code login 200, got %d body=%s", rec1.Code, rec1.Body.String())
+	}
+	sessCookie := rec1.Result().Cookies()[0]
+	csrf := getSessionCSRFForRequest(&http.Request{Header: http.Header{"Cookie": {sessCookie.String()}}})
+
+	// Reusing same backup code must fail
+	reqReuse := httptest.NewRequest(http.MethodPost, "/loginFunc", bytes.NewReader(loginBody))
+	reqReuse.RemoteAddr = "127.0.0.1:1234"
+	recReuse := httptest.NewRecorder()
+	RequirePost(LoginFunc)(recReuse, reqReuse)
+	if !strings.Contains(recReuse.Body.String(), `"Code":400`) && recReuse.Code == http.StatusOK && strings.Contains(recReuse.Body.String(), `"Code":200`) {
+		t.Fatalf("expected consumed backup code reuse to fail, got %s", recReuse.Body.String())
+	}
+
+	// Writing masks WebhookURL & WebhookHeaders; ExportConfig redacts secrets by default
+	writeReq := httptest.NewRequest(http.MethodGet, "/", nil)
+	writeReq.RemoteAddr = "127.0.0.1:1234"
+	writeReq.AddCookie(sessCookie)
+	writeRec := httptest.NewRecorder()
+	Auth(Writing)(writeRec, writeReq)
+	if strings.Contains(writeRec.Body.String(), "SECRET_BOT_TOKEN") || strings.Contains(writeRec.Body.String(), "secret-bearer") {
+		t.Fatal("Writing page leaked plaintext Webhook secrets")
+	}
+
+	expReq := httptest.NewRequest(http.MethodPost, "/exportConfig", strings.NewReader(`{"includeSecrets":false}`))
+	expReq.RemoteAddr = "127.0.0.1:1234"
+	expReq.AddCookie(sessCookie)
+	expReq.Header.Set("X-CSRF-Token", csrf)
+	expRec := httptest.NewRecorder()
+	Auth(RequirePostCSRF(ExportConfig))(expRec, expReq)
+	if expRec.Code != http.StatusOK {
+		t.Fatalf("ExportConfig status = %d", expRec.Code)
+	}
+	expBody := expRec.Body.String()
+	if strings.Contains(expBody, "cf-super-secret-token-999") || strings.Contains(expBody, "SECRET_BOT_TOKEN") || strings.Contains(expBody, "JBSWY3DPEHPK3PXP") {
+		t.Fatalf("ExportConfig leaked secrets when includeSecrets=false: %s", expBody)
+	}
+
+	// ImportConfig rejects cmd when DDNS_DISABLE_CMD=1
+	badImport := `{"lang":"vi","dnsConf":[{"DnsName":"cloudflare","Ipv4Enable":true,"Ipv4GetType":"cmd","Ipv4Cmd":"id"}]}`
+	impReq := httptest.NewRequest(http.MethodPost, "/importConfig", strings.NewReader(badImport))
+	impReq.RemoteAddr = "127.0.0.1:1234"
+	impReq.AddCookie(sessCookie)
+	impReq.Header.Set("X-CSRF-Token", csrf)
+	impRec := httptest.NewRecorder()
+	Auth(RequirePostCSRF(ImportConfig))(impRec, impReq)
+	if strings.Contains(impRec.Body.String(), `"Code":200`) {
+		t.Fatalf("expected ImportConfig to reject cmd when disabled, got %s", impRec.Body.String())
+	}
+}

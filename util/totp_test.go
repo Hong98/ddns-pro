@@ -51,6 +51,19 @@ func TestTOTPGenerateAndVerify(t *testing.T) {
 	if _, ok := VerifyTOTP(secret, "abcdef", now); ok {
 		t.Fatal("expected non-numeric code to be rejected")
 	}
+
+	// Backup codes generation + one-time consumption
+	plainCodes, hashes, err := GenerateBackupCodes(8)
+	if err != nil || len(plainCodes) != 8 || len(hashes) != 8 {
+		t.Fatalf("GenerateBackupCodes failed: err=%v len=%d/%d", err, len(plainCodes), len(hashes))
+	}
+	rem, used := MatchAndConsumeBackupCode(hashes, strings.ToLower(plainCodes[2]))
+	if !used || len(rem) != 7 {
+		t.Fatalf("expected backup code match and consumption, used=%v rem=%d", used, len(rem))
+	}
+	if _, again := MatchAndConsumeBackupCode(rem, plainCodes[2]); again {
+		t.Fatal("expected consumed backup code to be rejected on reuse")
+	}
 }
 
 func TestEmailValidationMaskingAndSMTPSecurity(t *testing.T) {

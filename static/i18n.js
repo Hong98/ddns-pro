@@ -786,6 +786,151 @@ const I18N_MAP = {
     'zh-cn': '更新:',
     'vi': 'Cập nhật:'
   },
+  "TOTPCodeOrBackup": {
+    'en': '2FA Code or Backup Code',
+    'zh-cn': '两步验证码或备用恢复码',
+    'vi': 'Mã xác thực 2FA hoặc mã dự phòng'
+  },
+  "TOTPCodeOrBackupPlaceholder": {
+    'en': '6-digit code or XXXX-XXXX backup code',
+    'zh-cn': '输入 6 位验证码或 XXXX-XXXX 备用码',
+    'vi': 'Nhập mã 6 số hoặc mã dự phòng XXXX-XXXX'
+  },
+  "runNowBtn": {
+    'en': 'Sync now',
+    'zh-cn': '立即同步',
+    'vi': 'Đồng bộ ngay'
+  },
+  "syncRunningText": {
+    'en': 'Syncing...',
+    'zh-cn': '同步中...',
+    'vi': 'Đang đồng bộ...'
+  },
+  "syncNextLabel": {
+    'en': 'Next:',
+    'zh-cn': '下次:',
+    'vi': 'Kế tiếp:'
+  },
+  "twoFactorRegenBackupBtn": {
+    'en': 'Regenerate backup codes',
+    'zh-cn': '重新生成备用码',
+    'vi': 'Tạo mã dự phòng mới'
+  },
+  "twoFactorBackupHint": {
+    'en': 'Each backup code can be used once if your authenticator is lost.',
+    'zh-cn': '每个备用恢复码仅可使用一次。',
+    'vi': 'Mỗi mã dự phòng chỉ dùng một lần khi mất thiết bị xác thực.'
+  },
+  "twoFactorBackupCount": {
+    'en': 'Backup codes left:',
+    'zh-cn': '剩余备用码:',
+    'vi': 'Mã dự phòng còn lại:'
+  },
+  "twoFactorBackupTitle": {
+    'en': 'Emergency backup codes (save now, shown once)',
+    'zh-cn': '紧急备用恢复码（仅显示一次，请妥善保存）',
+    'vi': 'Mã dự phòng khẩn cấp (lưu lại ngay, chỉ hiển thị một lần)'
+  },
+  "copyBtn": {
+    'en': 'Copy',
+    'zh-cn': '复制',
+    'vi': 'Sao chép'
+  },
+  "copiedMsg": {
+    'en': 'Copied to clipboard',
+    'zh-cn': '已复制',
+    'vi': 'Đã sao chép vào bộ nhớ tạm'
+  },
+  "notifyEmailLabel": {
+    'en': 'Send email alert on DNS update or repeated failures',
+    'zh-cn': 'DNS 更新或连续失败时发送邮件通知',
+    'vi': 'Gửi email cảnh báo khi DDNS cập nhật hoặc lỗi liên tiếp'
+  },
+  "sessionsTitle": {
+    'en': 'Active login sessions',
+    'zh-cn': '活跃登录会话',
+    'vi': 'Phiên đăng nhập đang hoạt động'
+  },
+  "refreshBtn": {
+    'en': 'Refresh',
+    'zh-cn': '刷新',
+    'vi': 'Làm mới'
+  },
+  "revokeOtherSessionsBtn": {
+    'en': 'Sign out other devices',
+    'zh-cn': '注销其他设备',
+    'vi': 'Đăng xuất thiết bị khác'
+  },
+  "sessionCurrentBadge": {
+    'en': 'Current',
+    'zh-cn': '当前设备',
+    'vi': 'Hiện tại'
+  },
+  "sessionRevokeBtn": {
+    'en': 'Sign out',
+    'zh-cn': '注销',
+    'vi': 'Thu hồi'
+  },
+  "sessionsEmpty": {
+    'en': 'No active sessions recorded.',
+    'zh-cn': '暂无活跃会话记录。',
+    'vi': 'Chưa có phiên hoạt động.'
+  },
+  "backupTitle": {
+    'en': 'Backup & Restore configuration',
+    'zh-cn': '配置备份与恢复',
+    'vi': 'Sao lưu & Khôi phục cấu hình'
+  },
+  "exportIncludeSecretsLabel": {
+    'en': 'Include API secrets & SMTP password in export',
+    'zh-cn': '导出时包含 API 密钥与 SMTP 密码',
+    'vi': 'Bao gồm khóa API và mật khẩu SMTP khi xuất tệp'
+  },
+  "exportConfigBtn": {
+    'en': 'Export (.json)',
+    'zh-cn': '导出配置 (.json)',
+    'vi': 'Xuất cấu hình (.json)'
+  },
+  "importConfigBtn": {
+    'en': 'Import (.json)',
+    'zh-cn': '导入配置 (.json)',
+    'vi': 'Nhập cấu hình (.json)'
+  },
+  "backupHelp": {
+    'en': 'Backups never export login passwords, 2FA secrets, or encryption keys.',
+    'zh-cn': '备份文件永远不会导出登录密码、2FA 密钥或系统加密密钥。',
+    'vi': 'Tệp sao lưu không bao giờ xuất mật khẩu đăng nhập, khóa 2FA hoặc khóa mã hóa hệ thống.'
+  },
+  "importSuccessMsg": {
+    'en': 'Configuration imported and saved',
+    'zh-cn': '配置已导入并保存',
+    'vi': 'Đã nhập và lưu cấu hình thành công'
+  },
+  "logSearchPlaceholder": {
+    'en': 'Search logs...',
+    'zh-cn': '搜索日志...',
+    'vi': 'Tìm trong nhật ký...'
+  },
+  "logFilterAll": {
+    'en': 'All',
+    'zh-cn': '全部',
+    'vi': 'Tất cả'
+  },
+  "logFilterSuccess": {
+    'en': 'Success',
+    'zh-cn': '成功',
+    'vi': 'Thành công'
+  },
+  "logFilterError": {
+    'en': 'Errors',
+    'zh-cn': '错误 / 失败',
+    'vi': 'Lỗi / Thất bại'
+  },
+  "logDownloadBtn": {
+    'en': 'Download',
+    'zh-cn': '下载',
+    'vi': 'Tải xuống'
+  },
 };
 
 const getCurrentLang = () => {

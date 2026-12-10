@@ -79,14 +79,16 @@ func clientIPKey(r *http.Request) string {
 	if !util.IsPrivateNetwork(r.RemoteAddr) {
 		return extractHostIP(r.RemoteAddr)
 	}
+	for _, hdr := range []string{"CF-Connecting-IP", "True-Client-IP", "X-Real-IP"} {
+		if val := extractHostIP(r.Header.Get(hdr)); val != "" {
+			return val
+		}
+	}
 	if xff := strings.TrimSpace(r.Header.Get("X-Forwarded-For")); xff != "" {
 		parts := strings.Split(xff, ",")
 		if last := extractHostIP(parts[len(parts)-1]); last != "" {
 			return last
 		}
-	}
-	if xri := extractHostIP(r.Header.Get("X-Real-IP")); xri != "" {
-		return xri
 	}
 	if remote := extractHostIP(r.RemoteAddr); remote != "" {
 		return remote
@@ -159,9 +161,8 @@ func (l *loginDetect) resetAll() {
 // Login login page
 func Login(writer http.ResponseWriter, request *http.Request) {
 	setSecurityHeaders(writer, true)
-	if cookieInWeb, err := request.Cookie(cookieName); err == nil {
-		token, expires, _ := getSessionSnapshot()
-		if token == "" || subtle.ConstantTimeCompare([]byte(token), []byte(cookieInWeb.Value)) != 1 || !expires.After(time.Now()) {
+	if _, err := request.Cookie(cookieName); err == nil {
+		if _, ok := findSessionForRequest(request); !ok {
 			clearClientCookie(writer, request)
 		}
 	}
@@ -294,7 +295,16 @@ func LoginFunc(w http.ResponseWriter, r *http.Request) {
 				return
 			}
 			step, ok := util.VerifyTOTP(conf.TOTPSecret, data.TOTPCode, now)
-			if !ok || isTOTPStepUsed(step) {
+			if ok && !isTOTPStepUsed(step) {
+				markTOTPStepUsed(step)
+			} else if remaining, usedBackup := util.MatchAndConsumeBackupCode(conf.TOTPBackupCodes, data.TOTPCode); usedBackup {
+				conf.TOTPBackupCodes = remaining
+				if saveErr := conf.SaveConfig(); saveErr != nil {
+					util.Log("Lưu mã dự phòng 2FA sau khi sử dụng thất bại: %v", saveErr)
+				} else {
+					util.Log("%q Đăng nhập bằng mã dự phòng 2FA (còn %d mã)", util.GetRequestIPStr(r), len(remaining))
+				}
+			} else {
 				ld.recordFailure(clientIP, now)
 				if remoteKey != "" {
 					ld.recordFailureWithThreshold(remoteKey, now, maxRemoteProxyFailures)
@@ -303,7 +313,6 @@ func LoginFunc(w http.ResponseWriter, r *http.Request) {
 				returnError(w, util.LogStr("两步验证码无效或已使用"))
 				return
 			}
-			markTOTPStepUsed(step)
 		}
 
 		ld.reset(clientIP)

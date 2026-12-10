@@ -72,6 +72,59 @@ func SanitizeURLForLog(rawURL string) string {
 	return u.String()
 }
 
+// MaskWebhookURLForDisplay obscures embedded secrets/tokens in WebhookURL while leaving normal placeholders intact.
+func MaskWebhookURLForDisplay(raw string) string {
+	trimmed := strings.TrimSpace(raw)
+	if trimmed == "" {
+		return ""
+	}
+	sanitized := SanitizeURLForLog(trimmed)
+	if sanitized != trimmed && (strings.Contains(sanitized, "***") || !strings.Contains(trimmed, "@")) {
+		return sanitized
+	}
+	if u, err := url.Parse(trimmed); err == nil && u.User != nil {
+		return sanitized
+	}
+	return trimmed
+}
+
+func isSensitiveHeaderName(lower string) bool {
+	for _, kw := range []string{"auth", "token", "key", "secret", "pass", "cookie"} {
+		if strings.Contains(lower, kw) {
+			return true
+		}
+	}
+	return false
+}
+
+// MaskHeadersForDisplay masks values of sensitive HTTP headers for UI rendering.
+func MaskHeadersForDisplay(raw string) string {
+	trimmed := strings.TrimSpace(raw)
+	if trimmed == "" {
+		return ""
+	}
+	normalized := strings.ReplaceAll(trimmed, "\r\n", "\n")
+	lines := strings.Split(normalized, "\n")
+	changed := false
+	for i, line := range lines {
+		k, v, ok := strings.Cut(line, ":")
+		if !ok {
+			continue
+		}
+		if strings.TrimSpace(v) == "" {
+			continue
+		}
+		if isSensitiveHeaderName(strings.ToLower(strings.TrimSpace(k))) {
+			lines[i] = strings.TrimSpace(k) + ": ***"
+			changed = true
+		}
+	}
+	if !changed {
+		return raw
+	}
+	return strings.Join(lines, "\n")
+}
+
 // SanitizeError redacts URL credentials/secrets inside *url.Error before logging or returning to users.
 func SanitizeError(err error) error {
 	if err == nil {

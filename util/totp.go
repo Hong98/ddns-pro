@@ -4,10 +4,12 @@ import (
 	"crypto/hmac"
 	"crypto/rand"
 	"crypto/sha1"
+	"crypto/sha256"
 	"crypto/subtle"
 	"encoding/base32"
 	"encoding/base64"
 	"encoding/binary"
+	"encoding/hex"
 	"errors"
 	"fmt"
 	"net/url"
@@ -120,4 +122,81 @@ func VerifyTOTP(secret, code string, now time.Time) (int64, bool) {
 		}
 	}
 	return 0, false
+}
+
+const backupCodeAlphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789" // 32 chars -> zero modulo bias with b & 31
+
+func normalizeBackupCode(raw string) string {
+	cleaned := strings.ToUpper(strings.TrimSpace(raw))
+	cleaned = strings.ReplaceAll(cleaned, "-", "")
+	cleaned = strings.ReplaceAll(cleaned, " ", "")
+	return cleaned
+}
+
+// HashBackupCode returns the canonical SHA-256 digest stored for a 2FA backup code.
+func HashBackupCode(raw string) string {
+	norm := normalizeBackupCode(raw)
+	sum := sha256.Sum256([]byte(norm))
+	return "sha256:" + hex.EncodeToString(sum[:])
+}
+
+// GenerateBackupCodes generates n one-time recovery codes (XXXX-XXXX) and their SHA-256 digests.
+func GenerateBackupCodes(n int) (plain []string, hashed []string, err error) {
+	if n <= 0 {
+		n = 8
+	}
+	plain = make([]string, 0, n)
+	hashed = make([]string, 0, n)
+	seen := make(map[string]struct{}, n)
+	var buf [8]byte
+	for len(plain) < n {
+		if _, err := rand.Read(buf[:]); err != nil {
+			return nil, nil, err
+		}
+		var code [8]byte
+		for i := 0; i < 8; i++ {
+			code[i] = backupCodeAlphabet[buf[i]&31]
+		}
+		formatted := string(code[:4]) + "-" + string(code[4:])
+		if _, dup := seen[formatted]; dup {
+			continue
+		}
+		seen[formatted] = struct{}{}
+		plain = append(plain, formatted)
+		hashed = append(hashed, HashBackupCode(formatted))
+	}
+	return plain, hashed, nil
+}
+
+// MatchAndConsumeBackupCode verifies candidate against hashed backup codes in constant time
+// and returns the remaining unused digests if matched.
+func MatchAndConsumeBackupCode(hashes []string, candidate string) ([]string, bool) {
+	norm := normalizeBackupCode(candidate)
+	if len(norm) != 8 {
+		return hashes, false
+	}
+	for i := 0; i < len(norm); i++ {
+		c := norm[i]
+		if !((c >= 'A' && c <= 'Z') || (c >= '2' && c <= '9')) {
+			return hashes, false
+		}
+	}
+
+	target := HashBackupCode(norm)
+	matchedIdx := -1
+	for i, h := range hashes {
+		if subtle.ConstantTimeCompare([]byte(h), []byte(target)) == 1 {
+			matchedIdx = i
+		}
+	}
+	if matchedIdx < 0 {
+		return hashes, false
+	}
+	remaining := make([]string, 0, len(hashes)-1)
+	for i, h := range hashes {
+		if i != matchedIdx {
+			remaining = append(remaining, h)
+		}
+	}
+	return remaining, true
 }

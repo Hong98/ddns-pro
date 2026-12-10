@@ -15,8 +15,9 @@ import (
 func PublicIP(w http.ResponseWriter, r *http.Request) {
 	statuses := dns.GetPublicIPStatuses()
 	returnOK(w, "ok", map[string]interface{}{
-		"configs":   statuses,
-		"apiHealth": config.GetAPIHealthSnapshot(),
+		"configs":    statuses,
+		"apiHealth":  config.GetAPIHealthSnapshot(),
+		"syncStatus": dns.GetSyncStatus(),
 	})
 }
 
@@ -36,9 +37,10 @@ func RefreshPublicIP(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	returnOK(w, "ok", map[string]interface{}{
-		"refreshed": refreshed,
-		"configs":   dns.GetPublicIPStatuses(),
-		"apiHealth": config.GetAPIHealthSnapshot(),
+		"refreshed":  refreshed,
+		"configs":    dns.GetPublicIPStatuses(),
+		"apiHealth":  config.GetAPIHealthSnapshot(),
+		"syncStatus": dns.GetSyncStatus(),
 	})
 }
 

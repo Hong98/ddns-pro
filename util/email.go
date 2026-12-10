@@ -237,6 +237,67 @@ func BuildTestEmailHTML(toEmail, smtpHost, tlsMode string) string {
 </html>`, safeTo, safeHost, safeTLS)
 }
 
+// BuildDDNSAlertEmailHTML builds a responsive HTML email summarizing DDNS sync updates or failures.
+func BuildDDNSAlertEmailHTML(configName, ipv4Addr, ipv4Status, ipv6Addr, ipv6Status string, domainLines []string) string {
+	safeName := html.EscapeString(configName)
+	safeV4 := html.EscapeString(ipv4Addr)
+	if safeV4 == "" {
+		safeV4 = "—"
+	}
+	safeV6 := html.EscapeString(ipv6Addr)
+	if safeV6 == "" {
+		safeV6 = "—"
+	}
+	safeV4St := html.EscapeString(ipv4Status)
+	safeV6St := html.EscapeString(ipv6Status)
+	var listHTML strings.Builder
+	for _, line := range domainLines {
+		trimmed := strings.TrimSpace(line)
+		if trimmed == "" {
+			continue
+		}
+		listHTML.WriteString(`<li style="margin:4px 0;color:#334155;">` + html.EscapeString(trimmed) + `</li>`)
+	}
+	domainsBlock := ""
+	if listHTML.Len() > 0 {
+		domainsBlock = `<ul style="margin:12px 0 0;padding-left:18px;font-size:13px;">` + listHTML.String() + `</ul>`
+	}
+	return fmt.Sprintf(`<!DOCTYPE html>
+<html lang="vi">
+<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"></head>
+<body style="margin:0;padding:24px 12px;background-color:#f3f5f9;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;color:#0f172a;">
+  <table role="presentation" width="100%%" cellspacing="0" cellpadding="0" style="max-width:560px;margin:0 auto;background:#ffffff;border:1px solid #e2e8f0;border-radius:14px;overflow:hidden;">
+    <tr>
+      <td style="padding:20px 26px;background:linear-gradient(135deg,#1d4ed8,#2563eb);color:#ffffff;">
+        <div style="font-size:12px;letter-spacing:0.08em;text-transform:uppercase;opacity:0.88;">DDNS-PRO Sync Alert</div>
+        <div style="font-size:19px;font-weight:700;margin-top:4px;">Cập nhật DDNS: %s</div>
+      </td>
+    </tr>
+    <tr>
+      <td style="padding:24px 26px;">
+        <table role="presentation" width="100%%" cellspacing="0" cellpadding="0" style="background-color:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;font-size:13px;">
+          <tr>
+            <td style="padding:10px 14px;color:#64748b;border-bottom:1px solid #e2e8f0;width:36%%;">IPv4 (%s)</td>
+            <td style="padding:10px 14px;color:#0f172a;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;border-bottom:1px solid #e2e8f0;">%s</td>
+          </tr>
+          <tr>
+            <td style="padding:10px 14px;color:#64748b;">IPv6 (%s)</td>
+            <td style="padding:10px 14px;color:#0f172a;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;">%s</td>
+          </tr>
+        </table>
+        %s
+      </td>
+    </tr>
+    <tr>
+      <td style="padding:14px 26px;background-color:#f8fafc;border-top:1px solid #e2e8f0;font-size:12px;color:#64748b;">
+        Email thông báo tự động từ DDNS-PRO.
+      </td>
+    </tr>
+  </table>
+</body>
+</html>`, safeName, safeV4St, safeV4, safeV6St, safeV6, domainsBlock)
+}
+
 // SendSMTPMail delivers a plain-text UTF-8 email using SafeDialControl and TLS 1.2+.
 func SendSMTPMail(cfg SMTPSettings, to, subject, body string) error {
 	return SendSMTPMailWithHTML(cfg, to, subject, body, "")

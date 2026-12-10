@@ -133,8 +133,15 @@ func TOTPEnable(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	backupCodes, hashedBackupCodes, err := util.GenerateBackupCodes(8)
+	if err != nil {
+		returnError(w, util.LogStr("异常信息: %s", err.Error()))
+		return
+	}
+
 	conf.TOTPEnabled = true
 	conf.TOTPSecret = secret
+	conf.TOTPBackupCodes = hashedBackupCodes
 	if err := conf.SaveConfig(); err != nil {
 		returnError(w, err.Error())
 		return
@@ -147,9 +154,50 @@ func TOTPEnable(w http.ResponseWriter, r *http.Request) {
 	}
 	totpMu.Unlock()
 
-	newCSRF := issueSession(w, r, conf.Username, conf.NotAllowWanAccess)
-	returnOK(w, "ok", map[string]string{
-		"csrfToken": newCSRF,
+	newCSRF := issueExclusiveSession(w, r, conf.Username, conf.NotAllowWanAccess)
+	returnOK(w, "ok", map[string]interface{}{
+		"csrfToken":        newCSRF,
+		"backupCodes":      backupCodes,
+		"backupCodesCount": len(backupCodes),
+	})
+}
+
+// TOTPRegenerateBackupCodes replaces the 2FA backup codes after verifying a live TOTP code.
+func TOTPRegenerateBackupCodes(w http.ResponseWriter, r *http.Request) {
+	conf, _ := config.GetConfigCached()
+	if !conf.TOTPEnabled || conf.TOTPSecret == "" {
+		returnError(w, util.LogStr("两步验证未启用"))
+		return
+	}
+	var data struct {
+		Code string `json:"Code"`
+	}
+	if err := json.NewDecoder(r.Body).Decode(&data); err != nil {
+		returnError(w, util.LogStr("数据解析失败, 请刷新页面重试"))
+		return
+	}
+
+	step, ok := util.VerifyTOTP(conf.TOTPSecret, data.Code, time.Now())
+	if !ok || isTOTPStepUsed(step) {
+		returnError(w, util.LogStr("两步验证码无效或已使用"))
+		return
+	}
+	markTOTPStepUsed(step)
+
+	backupCodes, hashedBackupCodes, err := util.GenerateBackupCodes(8)
+	if err != nil {
+		returnError(w, util.LogStr("异常信息: %s", err.Error()))
+		return
+	}
+	conf.TOTPBackupCodes = hashedBackupCodes
+	if err := conf.SaveConfig(); err != nil {
+		returnError(w, err.Error())
+		return
+	}
+
+	returnOK(w, "ok", map[string]interface{}{
+		"backupCodes":      backupCodes,
+		"backupCodesCount": len(backupCodes),
 	})
 }
 
@@ -179,14 +227,16 @@ func TOTPDisable(w http.ResponseWriter, r *http.Request) {
 
 	conf.TOTPEnabled = false
 	conf.TOTPSecret = ""
+	conf.TOTPBackupCodes = nil
 	if err := conf.SaveConfig(); err != nil {
 		returnError(w, err.Error())
 		return
 	}
 
-	newCSRF := issueSession(w, r, conf.Username, conf.NotAllowWanAccess)
-	returnOK(w, "ok", map[string]string{
-		"csrfToken": newCSRF,
+	newCSRF := issueExclusiveSession(w, r, conf.Username, conf.NotAllowWanAccess)
+	returnOK(w, "ok", map[string]interface{}{
+		"csrfToken":        newCSRF,
+		"backupCodesCount": 0,
 	})
 }
 
@@ -359,12 +409,13 @@ func TOTPRecoveryVerify(w http.ResponseWriter, r *http.Request) {
 
 	conf.TOTPEnabled = false
 	conf.TOTPSecret = ""
+	conf.TOTPBackupCodes = nil
 	if err := conf.SaveConfig(); err != nil {
 		returnError(w, err.Error())
 		return
 	}
 
-	newCSRF := issueSession(w, r, conf.Username, conf.NotAllowWanAccess)
+	newCSRF := issueExclusiveSession(w, r, conf.Username, conf.NotAllowWanAccess)
 	action := strings.ToLower(strings.TrimSpace(data.Action))
 	if action == "rekey" {
 		secret, err := util.GenerateTOTPSecret()

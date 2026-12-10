@@ -2,6 +2,7 @@ package dns
 
 import (
 	"errors"
+	"fmt"
 	"reflect"
 	"strings"
 	"sync"
@@ -43,7 +44,40 @@ var (
 	runMu            sync.Mutex
 	ipStatusMu       sync.RWMutex
 	publicIPStatuses = []PublicIPStatus{}
+
+	syncStatusMu       sync.RWMutex
+	syncStatusState    SyncStatus
+	emailNotifyMu      sync.Mutex
+	emailNotifyFails   int
+	sendDDNSEmailAlert = util.SendSMTPMailWithHTML
 )
+
+// SyncStatus stores timing and execution state for the DDNS sync loop.
+type SyncStatus struct {
+	Running     bool  `json:"running"`
+	LastRunAt   int64 `json:"lastRunAt"`
+	NextRunAt   int64 `json:"nextRunAt"`
+	IntervalSec int   `json:"intervalSec"`
+}
+
+// GetSyncStatus returns the latest DDNS sync execution state.
+func GetSyncStatus() SyncStatus {
+	syncStatusMu.RLock()
+	defer syncStatusMu.RUnlock()
+	return syncStatusState
+}
+
+// TriggerRunNow executes a non-blocking immediate RunOnce cycle if none is currently running.
+func TriggerRunNow() bool {
+	syncStatusMu.RLock()
+	alreadyRunning := syncStatusState.Running
+	syncStatusMu.RUnlock()
+	if alreadyRunning {
+		return false
+	}
+	go RunOnce()
+	return true
+}
 
 // PublicIPStatus stores the latest observed public IPv4/IPv6 addresses for a DNS config slot.
 type PublicIPStatus struct {
@@ -143,8 +177,15 @@ func RefreshPublicIPStatus(idx int) (PublicIPStatus, error) {
 
 // RunTimer 定时运行
 func RunTimer(delay time.Duration) {
+	syncStatusMu.Lock()
+	syncStatusState.IntervalSec = int(delay.Seconds())
+	syncStatusMu.Unlock()
+
 	for {
 		RunOnce()
+		syncStatusMu.Lock()
+		syncStatusState.NextRunAt = time.Now().Add(delay).UnixMilli()
+		syncStatusMu.Unlock()
 		time.Sleep(delay)
 	}
 }
@@ -153,6 +194,22 @@ func RunTimer(delay time.Duration) {
 func RunOnce() {
 	runMu.Lock()
 	defer runMu.Unlock()
+
+	syncStatusMu.Lock()
+	syncStatusState.Running = true
+	intervalSec := syncStatusState.IntervalSec
+	syncStatusMu.Unlock()
+
+	defer func() {
+		now := time.Now()
+		syncStatusMu.Lock()
+		syncStatusState.Running = false
+		syncStatusState.LastRunAt = now.UnixMilli()
+		if intervalSec > 0 {
+			syncStatusState.NextRunAt = now.Add(time.Duration(intervalSec) * time.Second).UnixMilli()
+		}
+		syncStatusMu.Unlock()
+	}()
 
 	conf, err := config.GetConfigCached()
 	if err != nil {
@@ -475,11 +532,62 @@ func runSingleConfig(i int, dc config.DnsConfig, conf *config.Config) {
 	recordPublicIPStatus(i, dc, domains.Ipv4Addr, domains.Ipv6Addr)
 	// webhook
 	v4Status, v6Status := config.ExecWebhook(&domains, conf)
+	maybeSendDDNSEmailAlert(dc, &domains, conf, v4Status, v6Status)
 	// 重置单个cache
 	if v4Status == config.UpdatedFailed {
 		Ipcache[i][0] = util.IpCache{}
 	}
 	if v6Status == config.UpdatedFailed {
 		Ipcache[i][1] = util.IpCache{}
+	}
+}
+
+func maybeSendDDNSEmailAlert(dc config.DnsConfig, domains *config.Domains, conf *config.Config, v4Status, v6Status interface{}) {
+	if conf == nil || !conf.NotifyEmail || conf.Email == "" || conf.SMTP.Host == "" {
+		return
+	}
+	v4Str := fmt.Sprint(v4Status)
+	v6Str := fmt.Sprint(v6Status)
+	if v4Str == string(config.UpdatedNothing) && v6Str == string(config.UpdatedNothing) {
+		return
+	}
+
+	hasFail := v4Str == config.UpdatedFailed || v6Str == config.UpdatedFailed
+	emailNotifyMu.Lock()
+	if hasFail {
+		emailNotifyFails++
+		if emailNotifyFails != 3 {
+			emailNotifyMu.Unlock()
+			return
+		}
+	} else {
+		emailNotifyFails = 0
+	}
+	emailNotifyMu.Unlock()
+
+	var lines []string
+	for _, d := range domains.Ipv4Domains {
+		lines = append(lines, fmt.Sprintf("A %s: %s", d.String(), d.UpdateStatus))
+	}
+	for _, d := range domains.Ipv6Domains {
+		lines = append(lines, fmt.Sprintf("AAAA %s: %s", d.String(), d.UpdateStatus))
+	}
+	subject := fmt.Sprintf("[DDNS-PRO] Cập nhật %s (IPv4: %s, IPv6: %s)", dc.Name, v4Str, v6Str)
+	plain := fmt.Sprintf("Cấu hình: %s\nIPv4 (%s): %s\nIPv6 (%s): %s\n%s",
+		dc.Name, v4Str, domains.Ipv4Addr, v6Str, domains.Ipv6Addr, strings.Join(lines, "\n"))
+	htmlBody := util.BuildDDNSAlertEmailHTML(dc.Name, domains.Ipv4Addr, v4Str, domains.Ipv6Addr, v6Str, lines)
+
+	settings := util.SMTPSettings{
+		Host:     conf.SMTP.Host,
+		Port:     conf.SMTP.Port,
+		Username: conf.SMTP.Username,
+		Password: conf.SMTP.Password,
+		From:     conf.SMTP.From,
+		TLSMode:  conf.SMTP.TLSMode,
+	}
+	if err := sendDDNSEmailAlert(settings, conf.Email, subject, plain, htmlBody); err != nil {
+		util.Log("Gửi email thông báo DDNS thất bại: %v", err)
+	} else {
+		util.Log("Đã gửi email thông báo cập nhật DDNS tới %s", util.MaskEmail(conf.Email))
 	}
 }

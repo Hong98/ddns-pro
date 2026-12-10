@@ -2,11 +2,12 @@ package config
 
 // User 登录用户
 type User struct {
-	Username    string
-	Password    string
-	Email       string `yaml:"email,omitempty"`
-	TOTPEnabled bool   `yaml:"totpEnabled,omitempty"`
-	TOTPSecret  string `yaml:"totpSecret,omitempty"`
+	Username        string
+	Password        string
+	Email           string   `yaml:"email,omitempty"`
+	TOTPEnabled     bool     `yaml:"totpEnabled,omitempty"`
+	TOTPSecret      string   `yaml:"totpSecret,omitempty"`
+	TOTPBackupCodes []string `yaml:"totpBackupCodes,omitempty"`
 }
 
 // SMTPConfig holds outbound SMTP mail configuration for 2FA recovery.

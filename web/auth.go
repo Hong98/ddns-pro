@@ -19,12 +19,100 @@ var (
 	sessionMu         sync.RWMutex
 	csrfTokenInSystem string
 	sessionLoadedPath string
+	activeSessions    []*config.PersistedSession
 )
 
-func getSessionSnapshot() (token string, expires time.Time, csrf string) {
+func sanitizeSessionUserAgent(ua string) string {
+	ua = strings.Map(func(r rune) rune {
+		if r < 0x20 || r == 0x7f {
+			return ' '
+		}
+		return r
+	}, strings.TrimSpace(ua))
+	if len(ua) > 96 {
+		return ua[:96]
+	}
+	return ua
+}
+
+func syncLatestLegacyPointersLocked() {
+	if len(activeSessions) == 0 {
+		cookieInSystem = &http.Cookie{}
+		csrfTokenInSystem = ""
+		return
+	}
+	latest := activeSessions[0]
+	cookieInSystem = &http.Cookie{
+		Name:     cookieName,
+		Value:    latest.Token,
+		Path:     "/",
+		Expires:  time.Unix(0, latest.ExpiresUnix),
+		HttpOnly: true,
+		SameSite: http.SameSiteLaxMode,
+	}
+	csrfTokenInSystem = latest.CSRFToken
+}
+
+func persistActiveSessionsLocked() error {
+	now := time.Now()
+	filtered := make([]*config.PersistedSession, 0, len(activeSessions))
+	out := make([]config.PersistedSession, 0, len(activeSessions))
+	for _, s := range activeSessions {
+		if s == nil || s.Token == "" || s.CSRFToken == "" || !time.Unix(0, s.ExpiresUnix).After(now) {
+			continue
+		}
+		filtered = append(filtered, s)
+		out = append(out, *s)
+	}
+	activeSessions = filtered
+	if len(activeSessions) > config.MaxPersistedSessions {
+		activeSessions = activeSessions[:config.MaxPersistedSessions]
+		out = out[:config.MaxPersistedSessions]
+	}
+	syncLatestLegacyPointersLocked()
+	if len(out) == 0 {
+		return config.ClearEncryptedSession()
+	}
+	return config.SaveEncryptedSessions(out)
+}
+
+func ensureSessionsLoadedLocked() {
 	curPath := util.GetConfigFilePath()
+	// Allow tests simulating restart by wiping cookieInSystem + sessionLoadedPath to reload from disk
+	if sessionLoadedPath == curPath && (cookieInSystem != nil && cookieInSystem.Value != "" || len(activeSessions) == 0) {
+		return
+	}
+	if sessionLoadedPath == "" && (cookieInSystem == nil || cookieInSystem.Value == "") {
+		activeSessions = nil
+	}
+	sessionLoadedPath = curPath
+	if curPath == "" || len(activeSessions) > 0 {
+		return
+	}
+	if loaded, ok := config.LoadEncryptedSessions(); ok {
+		conf, err := config.GetConfigCached()
+		if err == nil && conf.Username != "" {
+			for i := range loaded {
+				if subtle.ConstantTimeCompare([]byte(loaded[i].Username), []byte(conf.Username)) == 1 {
+					cp := loaded[i]
+					activeSessions = append(activeSessions, &cp)
+				}
+			}
+			syncLatestLegacyPointersLocked()
+		}
+	}
+}
+
+func getSessionSnapshot() (token string, expires time.Time, csrf string) {
 	sessionMu.RLock()
-	if sessionLoadedPath == curPath {
+	curPath := util.GetConfigFilePath()
+	ready := sessionLoadedPath == curPath && (len(activeSessions) == 0 || (cookieInSystem != nil && cookieInSystem.Value != ""))
+	if ready {
+		if len(activeSessions) > 0 {
+			s := activeSessions[0]
+			sessionMu.RUnlock()
+			return s.Token, time.Unix(0, s.ExpiresUnix), s.CSRFToken
+		}
 		if cookieInSystem != nil {
 			token, expires, csrf = cookieInSystem.Value, cookieInSystem.Expires, csrfTokenInSystem
 		}
@@ -35,29 +123,58 @@ func getSessionSnapshot() (token string, expires time.Time, csrf string) {
 
 	sessionMu.Lock()
 	defer sessionMu.Unlock()
-	if sessionLoadedPath != curPath {
-		sessionLoadedPath = curPath
-		if (cookieInSystem == nil || cookieInSystem.Value == "") && curPath != "" {
-			if tok, c, uname, exp, ok := config.LoadEncryptedSession(); ok {
-				conf, err := config.GetConfigCached()
-				if err == nil && conf.Username != "" && subtle.ConstantTimeCompare([]byte(uname), []byte(conf.Username)) == 1 {
-					cookieInSystem = &http.Cookie{
-						Name:     cookieName,
-						Value:    tok,
-						Path:     "/",
-						Expires:  exp,
-						HttpOnly: true,
-						SameSite: http.SameSiteLaxMode,
-					}
-					csrfTokenInSystem = c
-				}
-			}
-		}
+	ensureSessionsLoadedLocked()
+	if len(activeSessions) > 0 {
+		s := activeSessions[0]
+		return s.Token, time.Unix(0, s.ExpiresUnix), s.CSRFToken
 	}
 	if cookieInSystem == nil {
 		return "", time.Time{}, ""
 	}
 	return cookieInSystem.Value, cookieInSystem.Expires, csrfTokenInSystem
+}
+
+func findSessionForRequest(r *http.Request) (config.PersistedSession, bool) {
+	if r == nil {
+		return config.PersistedSession{}, false
+	}
+	cookieInWeb, err := r.Cookie(cookieName)
+	if err != nil || cookieInWeb.Value == "" {
+		return config.PersistedSession{}, false
+	}
+
+	sessionMu.Lock()
+	defer sessionMu.Unlock()
+	ensureSessionsLoadedLocked()
+
+	now := time.Now()
+	for _, s := range activeSessions {
+		if s == nil || s.Token == "" {
+			continue
+		}
+		if subtle.ConstantTimeCompare([]byte(s.Token), []byte(cookieInWeb.Value)) == 1 && time.Unix(0, s.ExpiresUnix).After(now) {
+			return *s, true
+		}
+	}
+	if cookieInSystem != nil && cookieInSystem.Value != "" &&
+		subtle.ConstantTimeCompare([]byte(cookieInSystem.Value), []byte(cookieInWeb.Value)) == 1 &&
+		cookieInSystem.Expires.After(now) {
+		return config.PersistedSession{
+			ID:          config.SessionIDForToken(cookieInSystem.Value),
+			Token:       cookieInSystem.Value,
+			CSRFToken:   csrfTokenInSystem,
+			ExpiresUnix: cookieInSystem.Expires.UnixNano(),
+		}, true
+	}
+	return config.PersistedSession{}, false
+}
+
+func getSessionCSRFForRequest(r *http.Request) string {
+	if sess, ok := findSessionForRequest(r); ok && sess.CSRFToken != "" {
+		return sess.CSRFToken
+	}
+	_, _, csrf := getSessionSnapshot()
+	return csrf
 }
 
 func setSession(cookie *http.Cookie, csrf string) {
@@ -67,21 +184,42 @@ func setSession(cookie *http.Cookie, csrf string) {
 	csrfTokenInSystem = csrf
 	sessionLoadedPath = util.GetConfigFilePath()
 	if cookie == nil || cookie.Value == "" || csrf == "" {
+		activeSessions = nil
 		_ = config.ClearEncryptedSession()
+		return
 	}
+	nowUnix := time.Now().UnixNano()
+	activeSessions = []*config.PersistedSession{{
+		ID:          config.SessionIDForToken(cookie.Value),
+		Token:       cookie.Value,
+		CSRFToken:   csrf,
+		CreatedUnix: nowUnix,
+		LastSeen:    nowUnix,
+		ExpiresUnix: cookie.Expires.UnixNano(),
+	}}
 }
 
 func setSessionForUser(cookie *http.Cookie, csrf, username string) {
 	sessionMu.Lock()
 	defer sessionMu.Unlock()
-	cookieInSystem = cookie
-	csrfTokenInSystem = csrf
 	sessionLoadedPath = util.GetConfigFilePath()
 	if cookie != nil && cookie.Value != "" && csrf != "" && username != "" {
-		if err := config.SaveEncryptedSession(cookie.Value, csrf, username, cookie.Expires); err != nil {
+		nowUnix := time.Now().UnixNano()
+		activeSessions = []*config.PersistedSession{{
+			ID:          config.SessionIDForToken(cookie.Value),
+			Token:       cookie.Value,
+			CSRFToken:   csrf,
+			Username:    username,
+			CreatedUnix: nowUnix,
+			LastSeen:    nowUnix,
+			ExpiresUnix: cookie.Expires.UnixNano(),
+		}}
+		if err := persistActiveSessionsLocked(); err != nil {
 			util.Log("Lưu phiên đăng nhập thất bại: %v", err)
 		}
 	} else {
+		activeSessions = nil
+		syncLatestLegacyPointersLocked()
 		_ = config.ClearEncryptedSession()
 	}
 }
@@ -93,24 +231,53 @@ func sessionTTL(conf config.Config) time.Duration {
 	return 7 * 24 * time.Hour
 }
 
-func renewSessionExpiry(w http.ResponseWriter, r *http.Request, username string, ttl time.Duration) {
+func renewSessionExpiry(w http.ResponseWriter, r *http.Request, token string, username string, ttl time.Duration) {
 	sessionMu.Lock()
 	defer sessionMu.Unlock()
-	if cookieInSystem == nil || cookieInSystem.Value == "" || csrfTokenInSystem == "" {
+	now := time.Now()
+	newExp := now.Add(ttl)
+
+	var matched *config.PersistedSession
+	for _, s := range activeSessions {
+		if s != nil && subtle.ConstantTimeCompare([]byte(s.Token), []byte(token)) == 1 {
+			s.ExpiresUnix = newExp.UnixNano()
+			s.LastSeen = now.UnixNano()
+			if ip := clientIPKey(r); ip != "" && ip != "unknown" {
+				s.ClientIP = ip
+			}
+			matched = s
+			break
+		}
+	}
+	if matched == nil && cookieInSystem != nil && subtle.ConstantTimeCompare([]byte(cookieInSystem.Value), []byte(token)) == 1 && csrfTokenInSystem != "" {
+		rec := &config.PersistedSession{
+			ID:          config.SessionIDForToken(token),
+			Token:       token,
+			CSRFToken:   csrfTokenInSystem,
+			Username:    username,
+			ClientIP:    clientIPKey(r),
+			UserAgent:   sanitizeSessionUserAgent(r.UserAgent()),
+			CreatedUnix: now.UnixNano(),
+			LastSeen:    now.UnixNano(),
+			ExpiresUnix: newExp.UnixNano(),
+		}
+		activeSessions = append([]*config.PersistedSession{rec}, activeSessions...)
+		matched = rec
+	}
+	if matched == nil {
 		return
 	}
-	newExp := time.Now().Add(ttl)
+
 	renewed := &http.Cookie{
 		Name:     cookieName,
-		Value:    cookieInSystem.Value,
+		Value:    matched.Token,
 		Path:     "/",
 		Expires:  newExp,
 		HttpOnly: true,
 		SameSite: http.SameSiteLaxMode,
 		Secure:   isHTTPSRequest(r),
 	}
-	cookieInSystem = renewed
-	if err := config.SaveEncryptedSession(renewed.Value, csrfTokenInSystem, username, newExp); err != nil {
+	if err := persistActiveSessionsLocked(); err != nil {
 		util.Log("Gia hạn phiên đăng nhập thất bại: %v", err)
 	}
 	http.SetCookie(w, renewed)
@@ -136,7 +303,32 @@ func clearClientCookie(w http.ResponseWriter, r *http.Request) {
 func clearSessionCookie(w http.ResponseWriter, r *http.Request) {
 	clearPendingTOTP()
 	expired := buildExpiredCookie(r)
-	setSession(expired, "")
+
+	var targetToken string
+	if r != nil {
+		if c, err := r.Cookie(cookieName); err == nil {
+			targetToken = c.Value
+		}
+	}
+
+	sessionMu.Lock()
+	ensureSessionsLoadedLocked()
+	if targetToken == "" {
+		activeSessions = nil
+		syncLatestLegacyPointersLocked()
+		_ = config.ClearEncryptedSession()
+	} else {
+		remaining := make([]*config.PersistedSession, 0, len(activeSessions))
+		for _, s := range activeSessions {
+			if s != nil && subtle.ConstantTimeCompare([]byte(s.Token), []byte(targetToken)) != 1 {
+				remaining = append(remaining, s)
+			}
+		}
+		activeSessions = remaining
+		_ = persistActiveSessionsLocked()
+	}
+	sessionMu.Unlock()
+
 	http.SetCookie(w, expired)
 }
 
@@ -162,25 +354,59 @@ func setSecurityHeaders(w http.ResponseWriter, noStore bool) {
 	}
 }
 
-func issueSession(w http.ResponseWriter, r *http.Request, username string, notAllowWanAccess bool) string {
+func issueSessionInternal(w http.ResponseWriter, r *http.Request, username string, notAllowWanAccess bool, exclusive bool) string {
 	conf, _ := config.GetConfigCached()
 	ttl := 7 * 24 * time.Hour
 	if notAllowWanAccess || conf.TOTPEnabled {
 		ttl = 30 * 24 * time.Hour
 	}
+	now := time.Now()
+	exp := now.Add(ttl)
 	newCookie := &http.Cookie{
 		Name:     cookieName,
 		Value:    util.GenerateToken(username),
 		Path:     "/",
-		Expires:  time.Now().Add(ttl),
+		Expires:  exp,
 		HttpOnly: true,
 		SameSite: http.SameSiteLaxMode,
 		Secure:   isHTTPSRequest(r),
 	}
 	csrfToken := util.GenerateToken("csrf")
-	setSessionForUser(newCookie, csrfToken, username)
+	rec := &config.PersistedSession{
+		ID:          config.SessionIDForToken(newCookie.Value),
+		Token:       newCookie.Value,
+		CSRFToken:   csrfToken,
+		Username:    username,
+		ClientIP:    clientIPKey(r),
+		UserAgent:   sanitizeSessionUserAgent(r.UserAgent()),
+		CreatedUnix: now.UnixNano(),
+		LastSeen:    now.UnixNano(),
+		ExpiresUnix: exp.UnixNano(),
+	}
+
+	sessionMu.Lock()
+	ensureSessionsLoadedLocked()
+	sessionLoadedPath = util.GetConfigFilePath()
+	if exclusive {
+		activeSessions = []*config.PersistedSession{rec}
+	} else {
+		activeSessions = append([]*config.PersistedSession{rec}, activeSessions...)
+	}
+	if err := persistActiveSessionsLocked(); err != nil {
+		util.Log("Lưu phiên đăng nhập thất bại: %v", err)
+	}
+	sessionMu.Unlock()
+
 	http.SetCookie(w, newCookie)
 	return csrfToken
+}
+
+func issueSession(w http.ResponseWriter, r *http.Request, username string, notAllowWanAccess bool) string {
+	return issueSessionInternal(w, r, username, notAllowWanAccess, false)
+}
+
+func issueExclusiveSession(w http.ResponseWriter, r *http.Request, username string, notAllowWanAccess bool) string {
+	return issueSessionInternal(w, r, username, notAllowWanAccess, true)
 }
 
 func isExpectedRequestHost(r *http.Request, originHost string) bool {
@@ -253,7 +479,7 @@ func RequirePostCSRF(f ViewFunc) ViewFunc {
 		if !preparePostRequest(w, r) {
 			return
 		}
-		_, _, expectedCSRF := getSessionSnapshot()
+		expectedCSRF := getSessionCSRFForRequest(r)
 		gotCSRF := r.Header.Get("X-CSRF-Token")
 		if expectedCSRF == "" || subtle.ConstantTimeCompare([]byte(expectedCSRF), []byte(gotCSRF)) != 1 {
 			http.Error(w, "Invalid CSRF token", http.StatusForbidden)
@@ -268,7 +494,7 @@ func Auth(f ViewFunc) ViewFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		setSecurityHeaders(w, true)
 		cookieInWeb, err := r.Cookie(cookieName)
-		if err != nil {
+		if err != nil || cookieInWeb.Value == "" {
 			http.Redirect(w, r, "./login", http.StatusFound)
 			return
 		}
@@ -285,13 +511,11 @@ func Auth(f ViewFunc) ViewFunc {
 		}
 
 		// 验证token
-		token, expires, _ := getSessionSnapshot()
-		if token != "" &&
-			subtle.ConstantTimeCompare([]byte(token), []byte(cookieInWeb.Value)) == 1 &&
-			expires.After(time.Now()) {
+		if sess, ok := findSessionForRequest(r); ok {
+			expires := time.Unix(0, sess.ExpiresUnix)
 			ttl := sessionTTL(conf)
 			if conf.Username != "" && time.Until(expires) < ttl/2 {
-				renewSessionExpiry(w, r, conf.Username, ttl)
+				renewSessionExpiry(w, r, sess.Token, conf.Username, ttl)
 			}
 			f(w, r) // 执行被装饰的函数
 			return
@@ -327,6 +551,5 @@ func AuthAssert(f ViewFunc) ViewFunc {
 		}
 
 		f(w, r) // 执行被装饰的函数
-
 	}
 }

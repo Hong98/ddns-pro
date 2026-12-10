@@ -73,12 +73,17 @@ func Writing(writer http.ResponseWriter, request *http.Request) {
 		allInterfaces = append(allInterfaces, config.NetInterface{Name: name})
 	}
 
-	_, _, csrfToken := getSessionSnapshot()
+	csrfToken := getSessionCSRFForRequest(request)
+
+	maskedWebhook := conf.Webhook
+	maskedWebhook.WebhookURL = util.MaskWebhookURLForDisplay(conf.Webhook.WebhookURL)
+	maskedWebhook.WebhookHeaders = util.MaskHeadersForDisplay(conf.Webhook.WebhookHeaders)
 
 	writer.Header().Set("Content-Type", "text/html; charset=utf-8")
 	err = tmpl.Execute(writer, struct {
 		DnsConf           string
 		NotAllowWanAccess bool
+		NotifyEmail       bool
 		Username          string
 		Email             string
 		SMTPHost          string
@@ -89,6 +94,7 @@ func Writing(writer http.ResponseWriter, request *http.Request) {
 		SMTPTLSMode       string
 		Lang              string
 		TOTPEnabled       bool
+		BackupCodesCount  int
 		CsrfToken         string
 		config.Webhook
 		Version       string
@@ -98,6 +104,7 @@ func Writing(writer http.ResponseWriter, request *http.Request) {
 	}{
 		DnsConf:           getDnsConfStr(conf.DnsConf),
 		NotAllowWanAccess: conf.NotAllowWanAccess,
+		NotifyEmail:       conf.NotifyEmail,
 		Username:          conf.User.Username,
 		Email:             conf.User.Email,
 		SMTPHost:          conf.SMTP.Host,
@@ -108,8 +115,9 @@ func Writing(writer http.ResponseWriter, request *http.Request) {
 		SMTPTLSMode:       conf.SMTP.TLSMode,
 		Lang:              util.NormalizeLang(conf.Lang),
 		TOTPEnabled:       conf.TOTPEnabled,
+		BackupCodesCount:  len(conf.TOTPBackupCodes),
 		CsrfToken:         csrfToken,
-		Webhook:           conf.Webhook,
+		Webhook:           maskedWebhook,
 		Version:           os.Getenv(VersionEnv),
 		Ipv4:              ipv4,
 		Ipv6:              ipv6,

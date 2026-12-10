@@ -21,6 +21,7 @@
     SMTPFrom: document.getElementById("SMTPFrom")?.value || "",
     SMTPTLSMode: document.getElementById("SMTPTLSMode")?.value || "starttls",
     Lang: __ddnsProLang,
+    NotifyEmail: Boolean(document.getElementById("NotifyEmail")?.checked),
     WebhookURL: document.getElementById("WebhookURL").value,
     WebhookRequestBody: document.getElementById("WebhookRequestBody").value,
     WebhookHeaders: document.getElementById("WebhookHeaders").value,
@@ -118,8 +119,12 @@
       const $logsBtn = document.getElementById("logsBtn");
       $logsBtn.classList.remove("unread");
       $logsBtn.dataset.title = "";
+      renderFilteredLogs();
       const $logs = document.getElementById("logs");
       $logs.scrollTop = $logs.scrollHeight;
+    }
+    if (sectionName === "system" && typeof loadActiveSessions === "function") {
+      loadActiveSessions();
     }
     if (window.innerWidth < 992) {
       setSidebarOpen(false);
@@ -1350,6 +1355,50 @@
   // 初始化dnsConf
   reloadConf(document.getElementById("ddnsConfData")?.value || "[]");
 
+  let cachedLogLines = [];
+
+  function matchesLogFilter(line, filterType, query) {
+    const lower = line.toLowerCase();
+    if (query && !lower.includes(query)) {
+      return false;
+    }
+    if (filterType === "error") {
+      return /thất bại|lỗi|bị chặn|không hợp lệ|error|failed|exception|invalid|异常|失败/.test(lower);
+    }
+    if (filterType === "success") {
+      return /thành công|đã lưu|đã gửi|successfully|success|成功/.test(lower);
+    }
+    return true;
+  }
+
+  function renderFilteredLogs() {
+    const $logs = document.getElementById("logs");
+    if (!$logs) return;
+    const isBottom = $logs.scrollHeight - $logs.scrollTop - $logs.clientHeight < 10;
+    const query = (document.getElementById("logSearchInput")?.value || "").trim().toLowerCase();
+    const filterType = document.getElementById("logFilterSelect")?.value || "all";
+    const lines = cachedLogLines.filter(line => matchesLogFilter(line, filterType, query));
+    $logs.value = lines.join("");
+    if (isBottom) {
+      $logs.scrollTop = $logs.scrollHeight;
+    }
+  }
+
+  document.getElementById("logSearchInput")?.addEventListener("input", renderFilteredLogs);
+  document.getElementById("logFilterSelect")?.addEventListener("change", renderFilteredLogs);
+  document.getElementById("downloadLogBtn")?.addEventListener("click", () => {
+    const content = document.getElementById("logs")?.value || cachedLogLines.join("");
+    const blob = new Blob([content], { type: "text/plain;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `ddns-pro-logs-${new Date().toISOString().slice(0, 10)}.txt`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  });
+
   const getLogs = async (loop = false) => {
     let logsList = [];
     try {
@@ -1371,12 +1420,8 @@
         fetchPublicIP();
       }
     }
-    const $logs = document.getElementById("logs");
-    const isBottom = $logs.scrollHeight - $logs.scrollTop - $logs.clientHeight < 10;
-    $logs.value = logsList.join("");
-    if (isBottom) {
-      $logs.scrollTop = $logs.scrollHeight;
-    }
+    cachedLogLines = logsList;
+    renderFilteredLogs();
     const oldLogItem = localStorage.getItem("logItem") || "";
     localStorage.setItem(
       "logItem",
@@ -1450,12 +1495,39 @@
     window.location.href = "./login";
   });
 
+  function renderSidebarSyncStatus(syncStatus) {
+    const $meta = document.getElementById("sidebarSyncMeta");
+    const $runBtn = document.getElementById("runNowBtn");
+    if ($runBtn) {
+      $runBtn.disabled = Boolean(syncStatus && syncStatus.running);
+    }
+    if (!$meta) return;
+    if (!syncStatus) {
+      $meta.textContent = "";
+      return;
+    }
+    if (syncStatus.running) {
+      $meta.textContent = i18n("syncRunningText");
+      return;
+    }
+    if (syncStatus.nextRunAt > 0) {
+      const dt = new Date(syncStatus.nextRunAt);
+      const tStr = dt.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+      $meta.textContent = `${i18n("syncNextLabel")} ${tStr}`;
+    } else {
+      $meta.textContent = "";
+    }
+  }
+
   async function fetchPublicIP() {
     try {
       const resp = await request.get("./publicIp");
       if (resp && resp.Code === 200 && resp.Data && Array.isArray(resp.Data.configs)) {
         publicIpSnapshots = resp.Data.configs;
         renderSidebarPublicIP();
+        if (resp.Data.syncStatus) {
+          renderSidebarSyncStatus(resp.Data.syncStatus);
+        }
         if (resp.Data.apiHealth) {
           mergeApiHealthSnapshot(resp.Data.apiHealth);
         }
@@ -1512,6 +1584,26 @@
   function bindSidebarPublicIPEvents() {
     document.getElementById("refreshPublicIpBtn")?.addEventListener("click", () => {
       refreshCurrentPublicIP(true);
+    });
+    document.getElementById("runNowBtn")?.addEventListener("click", async e => {
+      const $btn = e.currentTarget;
+      setBtnLoading($btn, true);
+      try {
+        const resp = await request.post("./runNow", {});
+        if (resp && resp.Code === 200 && resp.Data?.syncStatus) {
+          renderSidebarSyncStatus(resp.Data.syncStatus);
+          setTimeout(() => {
+            getLogs();
+            fetchPublicIP();
+          }, 1200);
+        } else if (resp?.Msg) {
+          showMessage({ content: resp.Msg, type: "error", duration: 4000 });
+        }
+      } catch (err) {
+        showMessage({ content: err.toString(), type: "error", duration: 4000 });
+      } finally {
+        setBtnLoading($btn, false);
+      }
     });
     [document.getElementById("sidebarIpv4Value"), document.getElementById("sidebarIpv6Value")].forEach($el => {
       $el?.addEventListener("click", async () => {
@@ -1647,10 +1739,15 @@
   });
 
 
-  // Two-Factor Authentication (2FA / TOTP) UI
+  // Two-Factor Authentication (2FA / TOTP), Backup Codes, Sessions & Config Backup UI
+  let loadActiveSessions = async () => {};
   (() => {
     const totpMeta = document.querySelector('meta[name="ddns-pro-totp"]');
+    const backupMeta = document.querySelector('meta[name="ddns-pro-backup-codes"]');
     let totpEnabled = totpMeta ? totpMeta.content === "true" : false;
+    let backupCodesCount = parseInt(backupMeta?.content || "0", 10) || 0;
+    let latestPlainBackupCodes = [];
+
     const $statusBadge = document.getElementById("totpStatusBadge");
     const $setupBtn = document.getElementById("totpSetupBtn");
     const $setupBox = document.getElementById("totpSetupBox");
@@ -1663,6 +1760,11 @@
     const $disableBox = document.getElementById("totpDisableBox");
     const $disableCode = document.getElementById("totpDisableCode");
     const $disableBtn = document.getElementById("totpDisableBtn");
+    const $regenBackupBtn = document.getElementById("totpRegenBackupBtn");
+    const $backupCountPill = document.getElementById("totpBackupCountPill");
+    const $backupBox = document.getElementById("totpBackupCodesBox");
+    const $backupGrid = document.getElementById("totpBackupCodesGrid");
+    const $copyBackupBtn = document.getElementById("copyBackupCodesBtn");
     const $emailTestBtn = document.getElementById("emailTestBtn");
 
     function updateCSRF(resp) {
@@ -1672,6 +1774,23 @@
           $csrfMeta.setAttribute("content", resp.Data.csrfToken);
         }
       }
+    }
+
+    function renderBackupCodes(codes) {
+      if (!$backupBox || !$backupGrid) return;
+      latestPlainBackupCodes = Array.isArray(codes) ? codes : [];
+      $backupGrid.textContent = "";
+      if (!latestPlainBackupCodes.length) {
+        $backupBox.style.display = "none";
+        return;
+      }
+      latestPlainBackupCodes.forEach(code => {
+        const $cell = document.createElement("div");
+        $cell.className = "totp-backup-code";
+        $cell.textContent = code;
+        $backupGrid.appendChild($cell);
+      });
+      $backupBox.style.display = "";
     }
 
     function syncTotpUI() {
@@ -1687,6 +1806,13 @@
       }
       if ($disableBox) {
         $disableBox.style.display = totpEnabled ? "" : "none";
+      }
+      if ($backupCountPill) {
+        $backupCountPill.textContent = `${i18n("twoFactorBackupCount")} ${backupCodesCount}`;
+        $backupCountPill.classList.toggle("is-on", backupCodesCount > 0);
+      }
+      if (!totpEnabled && $backupBox) {
+        $backupBox.style.display = "none";
       }
     }
 
@@ -1730,13 +1856,46 @@
         }
         updateCSRF(resp);
         totpEnabled = true;
+        backupCodesCount = resp.Data?.backupCodesCount || (resp.Data?.backupCodes?.length || 0);
         if ($enableCode) $enableCode.value = "";
         syncTotpUI();
+        renderBackupCodes(resp.Data?.backupCodes || []);
+        loadActiveSessions();
         showMessage({ content: i18n("twoFactorEnabled"), type: "success", duration: 3000 });
       } catch (err) {
         showMessage({ content: err.toString(), type: "error", duration: 5000 });
       } finally {
         setBtnLoading($enableBtn, false);
+      }
+    });
+
+    $regenBackupBtn?.addEventListener("click", async () => {
+      const code = ($disableCode?.value || "").trim();
+      setBtnLoading($regenBackupBtn, true);
+      try {
+        const resp = await request.post("./totpBackupCodes", { Code: code });
+        if (resp.Code !== 200) {
+          showMessage({ content: resp.Msg || "Error", type: "error", duration: 5000 });
+          return;
+        }
+        backupCodesCount = resp.Data?.backupCodesCount || (resp.Data?.backupCodes?.length || 0);
+        if ($disableCode) $disableCode.value = "";
+        syncTotpUI();
+        renderBackupCodes(resp.Data?.backupCodes || []);
+        showMessage({ content: i18n("twoFactorBackupTitle"), type: "success", duration: 4000 });
+      } catch (err) {
+        showMessage({ content: err.toString(), type: "error", duration: 5000 });
+      } finally {
+        setBtnLoading($regenBackupBtn, false);
+      }
+    });
+
+    $copyBackupBtn?.addEventListener("click", async () => {
+      if (!latestPlainBackupCodes.length || !navigator.clipboard?.writeText) return;
+      try {
+        await navigator.clipboard.writeText(latestPlainBackupCodes.join("\n"));
+        showMessage({ content: i18n("copiedMsg"), type: "success", duration: 2500 });
+      } catch (_) {
       }
     });
 
@@ -1751,8 +1910,10 @@
         }
         updateCSRF(resp);
         totpEnabled = false;
+        backupCodesCount = 0;
         if ($disableCode) $disableCode.value = "";
         syncTotpUI();
+        loadActiveSessions();
         showMessage({ content: i18n("twoFactorDisabled"), type: "success", duration: 3000 });
       } catch (err) {
         showMessage({ content: err.toString(), type: "error", duration: 5000 });
@@ -1785,5 +1946,167 @@
       }
     });
 
+    // Active Sessions Management
+    const $sessionsList = document.getElementById("activeSessionsList");
+    const $sessionsRefreshBtn = document.getElementById("sessionsRefreshBtn");
+    const $revokeOthersBtn = document.getElementById("revokeOtherSessionsBtn");
+
+    function renderActiveSessions(sessions) {
+      if (!$sessionsList) return;
+      $sessionsList.textContent = "";
+      if (!Array.isArray(sessions) || sessions.length === 0) {
+        const $empty = document.createElement("div");
+        $empty.className = "form-text text-muted";
+        $empty.textContent = i18n("sessionsEmpty");
+        $sessionsList.appendChild($empty);
+        return;
+      }
+      sessions.forEach(sess => {
+        const $item = document.createElement("div");
+        $item.className = "session-item";
+
+        const $main = document.createElement("div");
+        $main.className = "session-item__main";
+
+        const $title = document.createElement("div");
+        $title.className = "session-item__title";
+        const $ipSpan = document.createElement("span");
+        $ipSpan.textContent = sess.clientIp || "unknown";
+        $title.appendChild($ipSpan);
+
+        if (sess.current) {
+          const $badge = document.createElement("span");
+          $badge.className = "nav-status-pill is-on";
+          $badge.textContent = i18n("sessionCurrentBadge");
+          $title.appendChild($badge);
+        }
+
+        const $meta = document.createElement("div");
+        $meta.className = "session-item__meta";
+        const seenStr = sess.lastSeenAt ? new Date(sess.lastSeenAt).toLocaleString() : "";
+        const ua = sess.userAgent || "Browser";
+        $meta.textContent = seenStr ? `${seenStr} — ${ua}` : ua;
+
+        $main.appendChild($title);
+        $main.appendChild($meta);
+        $item.appendChild($main);
+
+        if (!sess.current) {
+          const $revokeBtn = document.createElement("button");
+          $revokeBtn.type = "button";
+          $revokeBtn.className = "btn btn-outline-danger btn-sm";
+          $revokeBtn.textContent = i18n("sessionRevokeBtn");
+          $revokeBtn.addEventListener("click", async () => {
+            setBtnLoading($revokeBtn, true);
+            try {
+              const resp = await request.post("./revokeSession", { id: sess.id });
+              if (resp.Code === 200 && resp.Data?.sessions) {
+                renderActiveSessions(resp.Data.sessions);
+              }
+            } catch (err) {
+              showMessage({ content: err.toString(), type: "error", duration: 4000 });
+            } finally {
+              setBtnLoading($revokeBtn, false);
+            }
+          });
+          $item.appendChild($revokeBtn);
+        }
+        $sessionsList.appendChild($item);
+      });
+    }
+
+    loadActiveSessions = async () => {
+      try {
+        const resp = await request.get("./sessions");
+        if (resp && resp.Code === 200 && resp.Data) {
+          renderActiveSessions(resp.Data.sessions || []);
+        }
+      } catch (_) {
+      }
+    };
+
+    $sessionsRefreshBtn?.addEventListener("click", async () => {
+      setBtnLoading($sessionsRefreshBtn, true);
+      await loadActiveSessions();
+      setBtnLoading($sessionsRefreshBtn, false);
+    });
+
+    $revokeOthersBtn?.addEventListener("click", async () => {
+      setBtnLoading($revokeOthersBtn, true);
+      try {
+        const resp = await request.post("./revokeSession", { id: "others" });
+        if (resp.Code === 200 && resp.Data?.sessions) {
+          renderActiveSessions(resp.Data.sessions);
+        }
+      } catch (err) {
+        showMessage({ content: err.toString(), type: "error", duration: 4000 });
+      } finally {
+        setBtnLoading($revokeOthersBtn, false);
+      }
+    });
+
+    // Config Export & Import
+    const $exportBtn = document.getElementById("exportConfigBtn");
+    const $exportSecrets = document.getElementById("exportIncludeSecrets");
+    const $importBtn = document.getElementById("importConfigBtn");
+    const $importFile = document.getElementById("importConfigFile");
+
+    $exportBtn?.addEventListener("click", async () => {
+      setBtnLoading($exportBtn, true);
+      try {
+        const resp = await request.post("./exportConfig", {
+          includeSecrets: Boolean($exportSecrets?.checked),
+        });
+        if (resp.Code !== 200 || !resp.Data?.backup) {
+          showMessage({ content: resp.Msg || "Error", type: "error", duration: 4000 });
+          return;
+        }
+        const blob = new Blob([JSON.stringify(resp.Data.backup, null, 2)], { type: "application/json;charset=utf-8" });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = `ddns-pro-backup-${new Date().toISOString().slice(0, 10)}.json`;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+      } catch (err) {
+        showMessage({ content: err.toString(), type: "error", duration: 4000 });
+      } finally {
+        setBtnLoading($exportBtn, false);
+      }
+    });
+
+    $importBtn?.addEventListener("click", () => {
+      if ($importFile) {
+        $importFile.value = "";
+        $importFile.click();
+      }
+    });
+
+    $importFile?.addEventListener("change", async e => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      setBtnLoading($importBtn, true);
+      try {
+        const rawText = await file.text();
+        const parsed = JSON.parse(rawText);
+        const resp = await request.post("./importConfig", parsed);
+        if (resp.Code !== 200) {
+          showMessage({ content: resp.Msg || "Error", type: "error", duration: 5000 });
+          return;
+        }
+        showMessage({ content: i18n("importSuccessMsg"), type: "success", duration: 2500 });
+        setTimeout(() => window.location.reload(), 600);
+      } catch (err) {
+        showMessage({ content: err.toString(), type: "error", duration: 5000 });
+      } finally {
+        setBtnLoading($importBtn, false);
+      }
+    });
+
     syncTotpUI();
+    if (activeSection === "system") {
+      loadActiveSessions();
+    }
   })();

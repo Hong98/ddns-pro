@@ -12,6 +12,7 @@
   <meta name="color-scheme" content="light dark">
   <meta name="ddns-pro-lang" content="{{.Lang}}">
   <meta name="ddns-pro-totp" content="{{.TOTPEnabled}}">
+  <meta name="ddns-pro-backup-codes" content="{{.BackupCodesCount}}">
   <meta name="csrf-token" content="{{.CsrfToken}}">
   <link rel="stylesheet" href="./static/bootstrap.min.css?v={{.Version}}" />
   <link class="theme" rel="stylesheet" type="text/css" href="./static/common.css?v={{.Version}}" />
@@ -130,6 +131,11 @@
               <button type="button" class="sidebar-ip-value" id="sidebarIpv6Value" title="">—</button>
             </div>
             <div class="sidebar-ip-meta" id="sidebarIpUpdatedAt" style="display: none;"></div>
+            <div class="sidebar-sync-row">
+              <span class="sidebar-sync-text" id="sidebarSyncMeta"></span>
+              <button type="button" class="btn btn-outline-primary btn-xs sidebar-run-btn" id="runNowBtn"
+                data-i18n="runNowBtn">Đồng bộ ngay</button>
+            </div>
           </div>
         </div>
       </div>
@@ -271,6 +277,37 @@
             <div class="section-footer-actions">
               <button data-i18n="Save" type="button" class="btn btn-primary submit_btn">Lưu cấu hình</button>
             </div>
+
+            <div class="portlet system-extra-portlet">
+              <div class="portlet__head">
+                <span data-i18n="sessionsTitle">Phiên đăng nhập đang hoạt động</span>
+                <div class="portlet-head-actions">
+                  <button type="button" class="btn btn-outline-secondary btn-sm" id="sessionsRefreshBtn" data-i18n="refreshBtn">Làm mới</button>
+                  <button type="button" class="btn btn-outline-danger btn-sm" id="revokeOtherSessionsBtn" data-i18n="revokeOtherSessionsBtn">Đăng xuất thiết bị khác</button>
+                </div>
+              </div>
+              <div class="portlet__body">
+                <div class="sessions-list" id="activeSessionsList"></div>
+              </div>
+            </div>
+
+            <div class="portlet system-extra-portlet">
+              <h5 class="portlet__head" data-i18n="backupTitle">Sao lưu & Khôi phục cấu hình</h5>
+              <div class="portlet__body">
+                <div class="backup-actions-row">
+                  <label class="form-check-label notify-email-toggle" for="exportIncludeSecrets">
+                    <input type="checkbox" class="form-check-inline" id="exportIncludeSecrets" />
+                    <span data-i18n="exportIncludeSecretsLabel">Bao gồm khóa API và mật khẩu SMTP khi xuất tệp</span>
+                  </label>
+                  <div class="backup-buttons">
+                    <button type="button" class="btn btn-outline-primary btn-sm" id="exportConfigBtn" data-i18n="exportConfigBtn">Xuất cấu hình (.json)</button>
+                    <input type="file" id="importConfigFile" accept="application/json,.json" hidden />
+                    <button type="button" class="btn btn-outline-secondary btn-sm" id="importConfigBtn" data-i18n="importConfigBtn">Nhập cấu hình (.json)</button>
+                  </div>
+                </div>
+                <small class="form-text text-muted" data-i18n="backupHelp">Tệp sao lưu không bao giờ xuất mật khẩu đăng nhập, khóa 2FA hoặc khóa mã hóa hệ thống.</small>
+              </div>
+            </div>
           </section>
 
           <!-- Section: IPv4 -->
@@ -397,6 +434,37 @@
             </div>
             <div class="section-footer-actions">
               <button data-i18n="Save" type="button" class="btn btn-primary submit_btn">Lưu cấu hình</button>
+            </div>
+
+            <div class="portlet system-extra-portlet">
+              <div class="portlet__head">
+                <span data-i18n="sessionsTitle">Phiên đăng nhập đang hoạt động</span>
+                <div class="portlet-head-actions">
+                  <button type="button" class="btn btn-outline-secondary btn-sm" id="sessionsRefreshBtn" data-i18n="refreshBtn">Làm mới</button>
+                  <button type="button" class="btn btn-outline-danger btn-sm" id="revokeOtherSessionsBtn" data-i18n="revokeOtherSessionsBtn">Đăng xuất thiết bị khác</button>
+                </div>
+              </div>
+              <div class="portlet__body">
+                <div class="sessions-list" id="activeSessionsList"></div>
+              </div>
+            </div>
+
+            <div class="portlet system-extra-portlet">
+              <h5 class="portlet__head" data-i18n="backupTitle">Sao lưu & Khôi phục cấu hình</h5>
+              <div class="portlet__body">
+                <div class="backup-actions-row">
+                  <label class="form-check-label notify-email-toggle" for="exportIncludeSecrets">
+                    <input type="checkbox" class="form-check-inline" id="exportIncludeSecrets" />
+                    <span data-i18n="exportIncludeSecretsLabel">Bao gồm khóa API và mật khẩu SMTP khi xuất tệp</span>
+                  </label>
+                  <div class="backup-buttons">
+                    <button type="button" class="btn btn-outline-primary btn-sm" id="exportConfigBtn" data-i18n="exportConfigBtn">Xuất cấu hình (.json)</button>
+                    <input type="file" id="importConfigFile" accept="application/json,.json" hidden />
+                    <button type="button" class="btn btn-outline-secondary btn-sm" id="importConfigBtn" data-i18n="importConfigBtn">Nhập cấu hình (.json)</button>
+                  </div>
+                </div>
+                <small class="form-text text-muted" data-i18n="backupHelp">Tệp sao lưu không bao giờ xuất mật khẩu đăng nhập, khóa 2FA hoặc khóa mã hóa hệ thống.</small>
+              </div>
             </div>
           </section>
 
@@ -533,6 +601,37 @@
             <div class="section-footer-actions">
               <button data-i18n="Save" type="button" class="btn btn-primary submit_btn">Lưu cấu hình</button>
             </div>
+
+            <div class="portlet system-extra-portlet">
+              <div class="portlet__head">
+                <span data-i18n="sessionsTitle">Phiên đăng nhập đang hoạt động</span>
+                <div class="portlet-head-actions">
+                  <button type="button" class="btn btn-outline-secondary btn-sm" id="sessionsRefreshBtn" data-i18n="refreshBtn">Làm mới</button>
+                  <button type="button" class="btn btn-outline-danger btn-sm" id="revokeOtherSessionsBtn" data-i18n="revokeOtherSessionsBtn">Đăng xuất thiết bị khác</button>
+                </div>
+              </div>
+              <div class="portlet__body">
+                <div class="sessions-list" id="activeSessionsList"></div>
+              </div>
+            </div>
+
+            <div class="portlet system-extra-portlet">
+              <h5 class="portlet__head" data-i18n="backupTitle">Sao lưu & Khôi phục cấu hình</h5>
+              <div class="portlet__body">
+                <div class="backup-actions-row">
+                  <label class="form-check-label notify-email-toggle" for="exportIncludeSecrets">
+                    <input type="checkbox" class="form-check-inline" id="exportIncludeSecrets" />
+                    <span data-i18n="exportIncludeSecretsLabel">Bao gồm khóa API và mật khẩu SMTP khi xuất tệp</span>
+                  </label>
+                  <div class="backup-buttons">
+                    <button type="button" class="btn btn-outline-primary btn-sm" id="exportConfigBtn" data-i18n="exportConfigBtn">Xuất cấu hình (.json)</button>
+                    <input type="file" id="importConfigFile" accept="application/json,.json" hidden />
+                    <button type="button" class="btn btn-outline-secondary btn-sm" id="importConfigBtn" data-i18n="importConfigBtn">Nhập cấu hình (.json)</button>
+                  </div>
+                </div>
+                <small class="form-text text-muted" data-i18n="backupHelp">Tệp sao lưu không bao giờ xuất mật khẩu đăng nhập, khóa 2FA hoặc khóa mã hóa hệ thống.</small>
+              </div>
+            </div>
           </section>
         </form>
 
@@ -603,11 +702,23 @@
                       </div>
                     </div>
                     <div id="totpDisableBox" style="display: none; margin-top: 10px;">
-                      <div class="d-flex align-items-center" style="gap: 8px;">
+                      <div class="d-flex align-items-center" style="gap: 8px; flex-wrap: wrap;">
                         <input type="text" class="form-control form-control-sm form" id="totpDisableCode" inputmode="numeric" maxlength="6"
                           data-i18n-attr="placeholder:TOTPCodePlaceholder" placeholder="Nhập mã 6 số từ ứng dụng xác thực" style="max-width: 240px;" />
+                        <button type="button" class="btn btn-outline-primary btn-sm" id="totpRegenBackupBtn" data-i18n="twoFactorRegenBackupBtn">Tạo mã dự phòng mới</button>
                         <button type="button" class="btn btn-outline-danger btn-sm" id="totpDisableBtn" data-i18n="twoFactorDisableBtn">Tắt 2FA</button>
                       </div>
+                      <div class="totp-backup-meta">
+                        <span class="nav-status-pill" id="totpBackupCountPill">0</span>
+                        <small class="form-text text-muted" data-i18n="twoFactorBackupHint" style="margin-top: 0;">Mỗi mã dự phòng chỉ dùng một lần khi mất thiết bị xác thực.</small>
+                      </div>
+                    </div>
+                    <div id="totpBackupCodesBox" class="totp-backup-box" style="display: none;">
+                      <div class="totp-backup-box__head">
+                        <span data-i18n="twoFactorBackupTitle">Mã dự phòng khẩn cấp (lưu lại ngay, chỉ hiển thị một lần)</span>
+                        <button type="button" class="btn btn-outline-secondary btn-sm" id="copyBackupCodesBtn" data-i18n="copyBtn">Sao chép</button>
+                      </div>
+                      <div class="totp-backup-grid" id="totpBackupCodesGrid"></div>
                     </div>
                   </div>
                 </div>
@@ -657,6 +768,10 @@
                         </div>
                         <div class="d-flex align-items-center" style="gap: 10px; flex-wrap: wrap;">
                           <button type="button" class="btn btn-outline-secondary btn-sm" id="emailTestBtn" data-i18n="smtpTestBtn">Gửi email thử nghiệm</button>
+                          <label class="form-check-label notify-email-toggle" for="NotifyEmail">
+                            <input type="checkbox" class="form-check-inline" id="NotifyEmail" name="NotifyEmail" {{if .NotifyEmail}}checked{{end}} />
+                            <span data-i18n="notifyEmailLabel">Gửi email cảnh báo khi DDNS cập nhật hoặc lỗi liên tiếp</span>
+                          </label>
                           <small class="form-text text-muted" data-i18n="smtpHelp" style="margin-top: 0;"></small>
                         </div>
                       </div>
@@ -667,6 +782,37 @@
             </div>
             <div class="section-footer-actions">
               <button data-i18n="Save" type="button" class="btn btn-primary submit_btn">Lưu cấu hình</button>
+            </div>
+
+            <div class="portlet system-extra-portlet">
+              <div class="portlet__head">
+                <span data-i18n="sessionsTitle">Phiên đăng nhập đang hoạt động</span>
+                <div class="portlet-head-actions">
+                  <button type="button" class="btn btn-outline-secondary btn-sm" id="sessionsRefreshBtn" data-i18n="refreshBtn">Làm mới</button>
+                  <button type="button" class="btn btn-outline-danger btn-sm" id="revokeOtherSessionsBtn" data-i18n="revokeOtherSessionsBtn">Đăng xuất thiết bị khác</button>
+                </div>
+              </div>
+              <div class="portlet__body">
+                <div class="sessions-list" id="activeSessionsList"></div>
+              </div>
+            </div>
+
+            <div class="portlet system-extra-portlet">
+              <h5 class="portlet__head" data-i18n="backupTitle">Sao lưu & Khôi phục cấu hình</h5>
+              <div class="portlet__body">
+                <div class="backup-actions-row">
+                  <label class="form-check-label notify-email-toggle" for="exportIncludeSecrets">
+                    <input type="checkbox" class="form-check-inline" id="exportIncludeSecrets" />
+                    <span data-i18n="exportIncludeSecretsLabel">Bao gồm khóa API và mật khẩu SMTP khi xuất tệp</span>
+                  </label>
+                  <div class="backup-buttons">
+                    <button type="button" class="btn btn-outline-primary btn-sm" id="exportConfigBtn" data-i18n="exportConfigBtn">Xuất cấu hình (.json)</button>
+                    <input type="file" id="importConfigFile" accept="application/json,.json" hidden />
+                    <button type="button" class="btn btn-outline-secondary btn-sm" id="importConfigBtn" data-i18n="importConfigBtn">Nhập cấu hình (.json)</button>
+                  </div>
+                </div>
+                <small class="form-text text-muted" data-i18n="backupHelp">Tệp sao lưu không bao giờ xuất mật khẩu đăng nhập, khóa 2FA hoặc khóa mã hóa hệ thống.</small>
+              </div>
             </div>
           </section>
 
@@ -713,15 +859,56 @@
             <div class="section-footer-actions">
               <button data-i18n="Save" type="button" class="btn btn-primary submit_btn">Lưu cấu hình</button>
             </div>
+
+            <div class="portlet system-extra-portlet">
+              <div class="portlet__head">
+                <span data-i18n="sessionsTitle">Phiên đăng nhập đang hoạt động</span>
+                <div class="portlet-head-actions">
+                  <button type="button" class="btn btn-outline-secondary btn-sm" id="sessionsRefreshBtn" data-i18n="refreshBtn">Làm mới</button>
+                  <button type="button" class="btn btn-outline-danger btn-sm" id="revokeOtherSessionsBtn" data-i18n="revokeOtherSessionsBtn">Đăng xuất thiết bị khác</button>
+                </div>
+              </div>
+              <div class="portlet__body">
+                <div class="sessions-list" id="activeSessionsList"></div>
+              </div>
+            </div>
+
+            <div class="portlet system-extra-portlet">
+              <h5 class="portlet__head" data-i18n="backupTitle">Sao lưu & Khôi phục cấu hình</h5>
+              <div class="portlet__body">
+                <div class="backup-actions-row">
+                  <label class="form-check-label notify-email-toggle" for="exportIncludeSecrets">
+                    <input type="checkbox" class="form-check-inline" id="exportIncludeSecrets" />
+                    <span data-i18n="exportIncludeSecretsLabel">Bao gồm khóa API và mật khẩu SMTP khi xuất tệp</span>
+                  </label>
+                  <div class="backup-buttons">
+                    <button type="button" class="btn btn-outline-primary btn-sm" id="exportConfigBtn" data-i18n="exportConfigBtn">Xuất cấu hình (.json)</button>
+                    <input type="file" id="importConfigFile" accept="application/json,.json" hidden />
+                    <button type="button" class="btn btn-outline-secondary btn-sm" id="importConfigBtn" data-i18n="importConfigBtn">Nhập cấu hình (.json)</button>
+                  </div>
+                </div>
+                <small class="form-text text-muted" data-i18n="backupHelp">Tệp sao lưu không bao giờ xuất mật khẩu đăng nhập, khóa 2FA hoặc khóa mã hóa hệ thống.</small>
+              </div>
+            </div>
           </section>
         </form>
 
         <!-- Section: Activity Logs -->
         <section class="section-panel" data-section-panel="logs" id="logs-panel">
           <div class="portlet">
-            <div class="portlet__head">
+            <div class="portlet__head logs-portlet-head">
               <span data-i18n="navLogs">Nhật ký hoạt động</span>
-              <button data-i18n="Clear" type="button" class="btn btn-outline-danger btn-sm" id="clearLogBtn">Xóa nhật ký</button>
+              <div class="logs-toolbar">
+                <input type="search" class="form-control form-control-sm logs-search-input" id="logSearchInput"
+                  data-i18n-attr="placeholder:logSearchPlaceholder" placeholder="Tìm trong nhật ký..." />
+                <select class="form-control form-control-sm logs-filter-select" id="logFilterSelect" aria-label="Filter logs">
+                  <option value="all" data-i18n="logFilterAll">Tất cả</option>
+                  <option value="success" data-i18n="logFilterSuccess">Thành công</option>
+                  <option value="error" data-i18n="logFilterError">Lỗi / Thất bại</option>
+                </select>
+                <button type="button" class="btn btn-outline-secondary btn-sm" id="downloadLogBtn" data-i18n="logDownloadBtn">Tải xuống</button>
+                <button data-i18n="Clear" type="button" class="btn btn-outline-danger btn-sm" id="clearLogBtn">Xóa nhật ký</button>
+              </div>
             </div>
             <div class="portlet__body">
               <textarea class="form-control logs-textarea" id="logs" readonly></textarea>

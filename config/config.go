@@ -76,7 +76,8 @@ type Config struct {
 	DnsConf []DnsConfig
 	User
 	Webhook
-	SMTP SMTPConfig `yaml:"smtp,omitempty"`
+	SMTP        SMTPConfig `yaml:"smtp,omitempty"`
+	NotifyEmail bool       `yaml:"notifyEmail,omitempty"`
 	// 禁止公网访问
 	NotAllowWanAccess bool
 	// 语言
@@ -263,6 +264,7 @@ func (conf *Config) Reset2FA() {
 	util.InitLogLang(conf.Lang)
 	conf.TOTPEnabled = false
 	conf.TOTPSecret = ""
+	conf.TOTPBackupCodes = nil
 	_ = conf.SaveConfig()
 	_ = ClearEncryptedSession()
 	util.Log("已重置两步验证! 请重启ddns-pro")

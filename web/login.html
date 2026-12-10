@@ -53,10 +53,10 @@
           </div>
 
           <div class="form-group" id="totpGroup" style="display: none;">
-            <label for="TOTPCode" data-i18n="TOTPCode">Mã xác thực 2 yếu tố (6 chữ số)</label>
-            <input class="form-control form" type="text" inputmode="numeric" maxlength="6" name="TOTPCode" id="TOTPCode"
-              autocomplete="one-time-code" data-i18n-attr="placeholder:TOTPCodePlaceholder"
-              placeholder="Nhập mã 6 số từ ứng dụng xác thực" />
+            <label for="TOTPCode" data-i18n="TOTPCodeOrBackup">Mã xác thực 2FA hoặc mã dự phòng</label>
+            <input class="form-control form" type="text" maxlength="12" name="TOTPCode" id="TOTPCode"
+              autocomplete="one-time-code" data-i18n-attr="placeholder:TOTPCodeOrBackupPlaceholder"
+              placeholder="Nhập mã 6 số hoặc mã dự phòng XXXX-XXXX" />
             <div id="totpForgotWrap" style="display: none; margin-top: 8px; text-align: right;">
               <button type="button" class="login-link-btn" id="forgotTotpBtn" data-i18n="forgotTotpLink">Quên mã 2FA? Khôi phục qua email</button>
             </div>

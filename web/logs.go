@@ -44,7 +44,7 @@ func (mlogs *MemoryLogs) clear() {
 	mlogs.Logs = mlogs.Logs[:0]
 }
 
-var mlogs = &MemoryLogs{MaxNum: 50}
+var mlogs = &MemoryLogs{MaxNum: 300}
 
 // 初始化日志
 func init() {

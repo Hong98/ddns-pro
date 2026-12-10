@@ -20,9 +20,16 @@ func WebhookTest(writer http.ResponseWriter, request *http.Request) {
 		return
 	}
 
+	conf, _ := config.GetConfigCached()
 	url := data.URL
+	if url != "" && url == util.MaskWebhookURLForDisplay(conf.WebhookURL) {
+		url = conf.WebhookURL
+	}
 	requestBody := data.RequestBody
 	headers := data.Headers
+	if headers != "" && headers == util.MaskHeadersForDisplay(conf.WebhookHeaders) {
+		headers = conf.WebhookHeaders
+	}
 
 	if url == "" {
 		util.Log("请输入Webhook的URL")

@@ -304,6 +304,10 @@ Công cụ tự động thu thập địa chỉ IPv4 hoặc IPv6 công khai và 
 
 ## Changelog
 
+### v1.9.0 — 2026-12-11
+- Nâng cấp xác thực đa phiên mã hóa AES-256-GCM kèm trang quản lý/thu hồi phiên theo từng thiết bị, bổ sung 8 mã dự phòng 2FA dùng một lần và che khóa bí mật trên Webhook/Headers khi hiển thị.
+- Bổ sung nút **Đồng bộ ngay**, bộ lọc/tìm kiếm/tải xuống nhật ký (tăng lên `300` dòng), cảnh báo cập nhật DDNS qua email và sao lưu/khôi phục cấu hình `.json`.
+
 ### v1.8.6 — 2026-12-11
 - Bổ sung chỉ báo trạng thái trực tiếp (chấm xanh hoạt động, chấm đỏ lỗi/không kết nối) cho từng API kiểm tra IP công khai kèm nút **Kiểm tra tất cả** đồng thời và tự động đồng bộ qua polling.
 
