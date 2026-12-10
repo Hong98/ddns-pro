@@ -162,8 +162,8 @@
     const activeConf = dnsConf[configIndex] || null;
     const v4Enabled = item ? item.ipv4Enable : Boolean(activeConf?.Ipv4Enable);
     const v6Enabled = item ? item.ipv6Enable : Boolean(activeConf?.Ipv6Enable);
-    const v4Text = v4Enabled ? (item?.ipv4 || "—") : i18n("Off");
-    const v6Text = v6Enabled ? (item?.ipv6 || "—") : i18n("Off");
+    const v4Text = v4Enabled ? (item?.ipv4 || "—") : i18n("statusOff");
+    const v6Text = v6Enabled ? (item?.ipv6 || "—") : i18n("statusOff");
 
     const sameConfig = lastRenderedConfigIdx === configIndex;
     const v4Changed = sameConfig && lastRenderedIp.v4 && item?.ipv4 && lastRenderedIp.v4 !== item.ipv4;
@@ -535,6 +535,7 @@
             if ($csrfMeta) {
               $csrfMeta.setAttribute("content", resp.csrfToken);
             }
+            loadActiveSessions();
           }
           showMessage({
             content: i18n({

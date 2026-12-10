@@ -304,6 +304,9 @@ Công cụ tự động thu thập địa chỉ IPv4 hoặc IPv6 công khai và 
 
 ## Changelog
 
+### v1.9.3 — 2026-12-11
+- Khắc phục khóa dịch `statusOff` ở thẻ IP công khai thanh bên trái và tự động cập nhật lại danh sách phiên đăng nhập khi phiên được xoay vòng sau khi lưu cấu hình bảo mật.
+
 ### v1.9.2 — 2026-12-11
 - Chuyển popup thông báo lên góc trên bên phải, tự động căn ngay phía dưới header đầu trang trên cả PC lẫn thiết bị di động để không che khuất thanh công cụ.
 
