@@ -304,6 +304,14 @@
     }
   });
 
+  document.getElementById("SMTPHost")?.addEventListener("input", e => {
+    const $pill = document.getElementById("smtpStatusPill");
+    if (!$pill) return;
+    const hostVal = (e.target.value || "").trim();
+    $pill.classList.toggle("is-on", Boolean(hostVal));
+    $pill.textContent = hostVal || i18n("smtpNotConfigured");
+  });
+
   // 处理切换IP获取方式时的UI变化
   document.querySelectorAll('[name=Ipv4GetType], [name=Ipv6GetType]').forEach($input => {
     $input.addEventListener('click', e => {

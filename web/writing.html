@@ -599,8 +599,12 @@
                 <div class="form-group row">
                   <label data-i18n="smtpTitle" class="col-sm-3 col-md-2 col-form-label">Máy chủ gửi email (SMTP)</label>
                   <div class="col-sm-9 col-md-10">
-                    <details class="smtp-details" {{if .SMTPHost}}open{{end}}>
-                      <summary class="smtp-summary" data-i18n="smtpTitle">Máy chủ gửi email (SMTP)</summary>
+                    <details class="smtp-details">
+                      <summary class="smtp-summary">
+                        <span class="smtp-summary__text" data-i18n="smtpTitle">Máy chủ gửi email (SMTP)</span>
+                        <span class="nav-status-pill smtp-summary__pill {{if .SMTPHost}}is-on{{end}}" id="smtpStatusPill"
+                          {{if not .SMTPHost}}data-i18n="smtpNotConfigured"{{end}}>{{if .SMTPHost}}{{.SMTPHost}}{{else}}Chưa cấu hình{{end}}</span>
+                      </summary>
                       <div class="smtp-fields">
                         <div class="form-row">
                           <div class="form-group col-md-6">

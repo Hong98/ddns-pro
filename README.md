@@ -304,6 +304,9 @@ Công cụ tự động thu thập địa chỉ IPv4 hoặc IPv6 công khai và 
 
 ## Changelog
 
+### v1.8.4 — 2026-12-11
+- Đặt khung cấu hình **Máy chủ gửi email (SMTP)** mặc định ở trạng thái thu gọn kèm nhãn trạng thái ngắn gọn, bấm để mở rộng khi cần chỉnh sửa.
+
 ### v1.8.3 — 2026-12-11
 - Thu gọn danh sách API kiểm tra IP công khai mặc định chỉ hiển thị các API đang bật kèm bộ đếm số lượng và nút mở rộng **Chọn API** khi cần thay đổi.
 

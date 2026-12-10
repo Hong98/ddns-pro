@@ -1478,6 +1478,18 @@ html:has(body.login-page) {
     list-style: none;
 }
 
+.smtp-summary__text {
+    flex: 1;
+    min-width: 0;
+}
+
+.smtp-summary__pill {
+    max-width: 190px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
 .smtp-summary::-webkit-details-marker {
     display: none;
 }

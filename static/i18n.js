@@ -621,6 +621,11 @@ const I18N_MAP = {
     'zh-cn': 'SMTP 邮件服务器（用于 2FA 恢复）',
     'vi': 'Máy chủ gửi email (SMTP)'
   },
+  "smtpNotConfigured": {
+    'en': 'Not configured',
+    'zh-cn': '未配置',
+    'vi': 'Chưa cấu hình'
+  },
   "smtpHostLabel": {
     'en': 'SMTP Host',
     'zh-cn': 'SMTP 服务器',
