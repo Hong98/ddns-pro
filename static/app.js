@@ -1010,6 +1010,46 @@
     if (dnsConf[configIndex] && fieldName) {
       dnsConf[configIndex][fieldName] = $hiddenInput.value;
     }
+    updateIpPickerSummary($picker);
+  }
+
+  function updateIpPickerSummary($picker) {
+    const $summary = $picker.querySelector(".ip-api-summary");
+    const $count = $picker.querySelector(".ip-api-count");
+    const customId = $picker.getAttribute("data-custom-input");
+    const $customInput = document.getElementById(customId);
+    const activeChips = Array.from($picker.querySelectorAll(".ip-api-chip.is-active"));
+    const customUrls = parseUrlList($customInput?.value || "");
+    const total = activeChips.length + customUrls.length;
+
+    if ($count) {
+      $count.textContent = String(total);
+      $count.classList.toggle("is-on", total > 0);
+    }
+    if (!$summary) {
+      return;
+    }
+    $summary.textContent = "";
+    if (total === 0) {
+      const $empty = document.createElement("span");
+      $empty.className = "ip-api-summary__empty";
+      $empty.textContent = i18n("ipApiEmptySelected");
+      $summary.appendChild($empty);
+      return;
+    }
+    activeChips.forEach($chip => {
+      const $pill = document.createElement("span");
+      $pill.className = "ip-api-summary__pill";
+      $pill.textContent = $chip.textContent.trim();
+      $summary.appendChild($pill);
+    });
+    customUrls.forEach(url => {
+      const $pill = document.createElement("span");
+      $pill.className = "ip-api-summary__pill is-custom";
+      $pill.textContent = url.replace(/^https?:\/\//i, "");
+      $pill.title = url;
+      $summary.appendChild($pill);
+    });
   }
 
   function syncIpApiPicker($picker) {
@@ -1036,6 +1076,7 @@
     if ($customInput) {
       $customInput.value = allUrls.filter(url => !presetSet.has(url)).join(", ");
     }
+    updateIpPickerSummary($picker);
   }
 
   function syncAllIpApiPickers() {
@@ -1057,7 +1098,25 @@
     const $customInput = document.getElementById(customId);
     const $chipsWrap = $picker.querySelector(".ip-api-chips");
     const $resetBtn = $picker.querySelector("[data-ip-reset]");
+    const $expandBtn = $picker.querySelector("[data-ip-expand]");
+    const $summary = $picker.querySelector(".ip-api-summary");
     const presets = (typeof IP_CHECK_APIS !== "undefined" && IP_CHECK_APIS[ipType]) || [];
+
+    const setPickerExpanded = expanded => {
+      $picker.classList.toggle("is-expanded", expanded);
+      if ($expandBtn) {
+        $expandBtn.setAttribute("aria-expanded", expanded ? "true" : "false");
+        $expandBtn.textContent = i18n(expanded ? "ipApiCollapseBtn" : "ipApiChooseBtn");
+      }
+    };
+
+    $expandBtn?.addEventListener("click", () => {
+      setPickerExpanded(!$picker.classList.contains("is-expanded"));
+    });
+
+    $summary?.addEventListener("click", () => {
+      setPickerExpanded(!$picker.classList.contains("is-expanded"));
+    });
 
     presets.forEach(item => {
       const $chip = document.createElement("button");

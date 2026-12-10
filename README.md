@@ -304,6 +304,9 @@ Công cụ tự động thu thập địa chỉ IPv4 hoặc IPv6 công khai và 
 
 ## Changelog
 
+### v1.8.3 — 2026-12-11
+- Thu gọn danh sách API kiểm tra IP công khai mặc định chỉ hiển thị các API đang bật kèm bộ đếm số lượng và nút mở rộng **Chọn API** khi cần thay đổi.
+
 ### v1.8.2 — 2026-12-10
 - Thu gọn bộ chọn trạng thái Proxy Cloudflare trên di động thành nút icon đám mây (`Mặc định`, `Bật Proxy` cam, `Chỉ DNS` xám) đặt gọn cạnh nút `×` trên cùng một hàng với tên miền.
 

@@ -305,22 +305,30 @@
                     <input type="hidden" name="Ipv4Url" id="Ipv4Url" />
                     <div class="ip-api-picker" data-ip-picker="ipv4" data-target-input="Ipv4Url" data-custom-input="Ipv4CustomUrl" data-visible="url">
                       <div class="ip-api-picker__head">
-                        <span data-i18n="ipApiPickerTitle">API kiểm tra IP công khai có sẵn (nhấn để bật/tắt)</span>
+                        <div class="ip-api-picker__title-wrap">
+                          <span data-i18n="ipApiPickerTitleCompact">API kiểm tra IP</span>
+                          <span class="nav-status-pill is-on ip-api-count">0</span>
+                        </div>
                         <div class="ip-api-picker__actions">
+                          <button type="button" class="btn btn-outline-secondary btn-sm ip-expand-btn" data-ip-expand="ipv4"
+                            aria-expanded="false" data-i18n="ipApiChooseBtn">Chọn API</button>
                           <button type="button" class="btn btn-outline-secondary btn-sm ip-reset-btn" data-ip-reset="ipv4"
                             data-i18n="ipApiResetBtn">Mặc định</button>
                           <button type="button" class="btn btn-outline-primary btn-sm ip-test-btn" data-ip-test="ipv4"
                             data-target-input="Ipv4Url" data-i18n="ipApiTestBtn">Kiểm tra IP</button>
                         </div>
                       </div>
-                      <div class="ip-api-chips"></div>
+                      <div class="ip-api-summary" data-i18n-attr="title:ipApiSummaryTitle" title="Nhấn để chọn hoặc thay đổi API kiểm tra IP"></div>
+                      <div class="ip-api-drawer">
+                        <div class="ip-api-chips"></div>
+                        <div class="ip-api-custom">
+                          <label for="Ipv4CustomUrl" class="ip-api-custom__label" data-i18n="ipApiCustomLabel">API tùy chỉnh thêm (tùy chọn)</label>
+                          <input type="text" class="form-control form-control-sm form" id="Ipv4CustomUrl"
+                            data-i18n-attr="placeholder:ipApiPlaceholder" aria-describedby="Ipv4UrlHelp" />
+                        </div>
+                      </div>
                       <div class="ip-test-status">
                         <span class="ip-test-result" data-ip-result="ipv4"></span>
-                      </div>
-                      <div class="ip-api-custom">
-                        <label for="Ipv4CustomUrl" class="ip-api-custom__label" data-i18n="ipApiCustomLabel">API tùy chỉnh thêm (tùy chọn)</label>
-                        <input type="text" class="form-control form-control-sm form" id="Ipv4CustomUrl"
-                          data-i18n-attr="placeholder:ipApiPlaceholder" aria-describedby="Ipv4UrlHelp" />
                       </div>
                     </div>
                     <select class="form-control" id="Ipv4NetInterface" name="Ipv4NetInterface" aria-describedby="Ipv4NetInterfaceHelp" data-visible="netInterface">
@@ -416,22 +424,30 @@
                     <input type="hidden" id="Ipv6Url" name="Ipv6Url" />
                     <div class="ip-api-picker" data-ip-picker="ipv6" data-target-input="Ipv6Url" data-custom-input="Ipv6CustomUrl" data-visible="url">
                       <div class="ip-api-picker__head">
-                        <span data-i18n="ipApiPickerTitle">API kiểm tra IP công khai có sẵn (nhấn để bật/tắt)</span>
+                        <div class="ip-api-picker__title-wrap">
+                          <span data-i18n="ipApiPickerTitleCompact">API kiểm tra IP</span>
+                          <span class="nav-status-pill is-on ip-api-count">0</span>
+                        </div>
                         <div class="ip-api-picker__actions">
+                          <button type="button" class="btn btn-outline-secondary btn-sm ip-expand-btn" data-ip-expand="ipv6"
+                            aria-expanded="false" data-i18n="ipApiChooseBtn">Chọn API</button>
                           <button type="button" class="btn btn-outline-secondary btn-sm ip-reset-btn" data-ip-reset="ipv6"
                             data-i18n="ipApiResetBtn">Mặc định</button>
                           <button type="button" class="btn btn-outline-primary btn-sm ip-test-btn" data-ip-test="ipv6"
                             data-target-input="Ipv6Url" data-i18n="ipApiTestBtn">Kiểm tra IP</button>
                         </div>
                       </div>
-                      <div class="ip-api-chips"></div>
+                      <div class="ip-api-summary" data-i18n-attr="title:ipApiSummaryTitle" title="Nhấn để chọn hoặc thay đổi API kiểm tra IP"></div>
+                      <div class="ip-api-drawer">
+                        <div class="ip-api-chips"></div>
+                        <div class="ip-api-custom">
+                          <label for="Ipv6CustomUrl" class="ip-api-custom__label" data-i18n="ipApiCustomLabel">API tùy chỉnh thêm (tùy chọn)</label>
+                          <input type="text" class="form-control form-control-sm form" id="Ipv6CustomUrl"
+                            data-i18n-attr="placeholder:ipApiPlaceholder" aria-describedby="Ipv6UrlHelp" />
+                        </div>
+                      </div>
                       <div class="ip-test-status">
                         <span class="ip-test-result" data-ip-result="ipv6"></span>
-                      </div>
-                      <div class="ip-api-custom">
-                        <label for="Ipv6CustomUrl" class="ip-api-custom__label" data-i18n="ipApiCustomLabel">API tùy chỉnh thêm (tùy chọn)</label>
-                        <input type="text" class="form-control form-control-sm form" id="Ipv6CustomUrl"
-                          data-i18n-attr="placeholder:ipApiPlaceholder" aria-describedby="Ipv6UrlHelp" />
                       </div>
                     </div>
                     <select class="form-control" id="Ipv6NetInterface" name="Ipv6NetInterface" aria-describedby="Ipv6NetInterfaceHelp" data-visible="netInterface">

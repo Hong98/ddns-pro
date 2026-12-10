@@ -491,6 +491,31 @@ const I18N_MAP = {
     'zh-cn': '内置公网 IP 检测接口（点击启用/停用）',
     'vi': 'API kiểm tra IP công khai có sẵn (nhấn để bật/tắt)'
   },
+  "ipApiPickerTitleCompact": {
+    'en': 'Public IP APIs',
+    'zh-cn': 'IP 检测接口',
+    'vi': 'API kiểm tra IP'
+  },
+  "ipApiChooseBtn": {
+    'en': 'Select APIs',
+    'zh-cn': '选择接口',
+    'vi': 'Chọn API'
+  },
+  "ipApiCollapseBtn": {
+    'en': 'Done',
+    'zh-cn': '收起',
+    'vi': 'Thu gọn'
+  },
+  "ipApiEmptySelected": {
+    'en': 'No IP check API selected',
+    'zh-cn': '暂未选择检测接口',
+    'vi': 'Chưa chọn API kiểm tra IP'
+  },
+  "ipApiSummaryTitle": {
+    'en': 'Click to select or change IP check APIs',
+    'zh-cn': '点击选择或调整公网 IP 检测接口',
+    'vi': 'Nhấn để chọn hoặc thay đổi API kiểm tra IP'
+  },
   "ipApiResetBtn": {
     'en': 'Reset defaults',
     'zh-cn': '恢复默认',
