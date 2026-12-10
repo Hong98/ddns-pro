@@ -658,6 +658,47 @@
     syncDomainField($textarea.closest(".domains-field"));
   }
 
+  const CLOUD_SVG_HTML = '<svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true"><path d="M18 10h-1.26A8 8 0 1 0 9 20h9a5 5 0 0 0 0-10z" /></svg>';
+
+  function getProxyStateInfo(val) {
+    if (val === "true") {
+      return { state: "proxied", label: i18n("cfDomainProxiedOn") };
+    }
+    if (val === "false") {
+      return { state: "dns-only", label: i18n("cfDomainProxiedOff") };
+    }
+    return { state: "default", label: i18n("cfDomainFollowGlobal") };
+  }
+
+  function nextProxyValue(val) {
+    if (val === "") return "true";
+    if (val === "true") return "false";
+    return "";
+  }
+
+  function syncCloudBtnState($btn, proxiedValue) {
+    if (!$btn) return;
+    const info = getProxyStateInfo(proxiedValue || "");
+    $btn.setAttribute("data-state", info.state);
+    $btn.title = info.label;
+    $btn.setAttribute("aria-label", info.label);
+  }
+
+  function createCloudToggleBtn(initialValue, onChange) {
+    const $btn = document.createElement("button");
+    $btn.type = "button";
+    $btn.className = "btn btn-sm cf-proxy-cloud-btn";
+    $btn.innerHTML = CLOUD_SVG_HTML;
+    let curVal = initialValue || "";
+    syncCloudBtnState($btn, curVal);
+    $btn.addEventListener("click", () => {
+      curVal = nextProxyValue(curVal);
+      syncCloudBtnState($btn, curVal);
+      onChange(curVal);
+    });
+    return $btn;
+  }
+
   function updateProxyDotClass($dot, proxiedValue) {
     const globalProxied = document.getElementById("DnsProxied")?.value || "";
     const effective = proxiedValue || globalProxied;
@@ -747,16 +788,26 @@
           $opt.textContent = opt.label;
           $select.appendChild($opt);
         });
+        let $cloudBtn = null;
         $select.value = row.proxied;
         $select.addEventListener("change", () => {
           rows[idx].proxied = $select.value;
           updateProxyDotClass($dot, $select.value);
+          syncCloudBtnState($cloudBtn, $select.value);
+          writeDomainRows($textarea, rows);
+        });
+
+        $cloudBtn = createCloudToggleBtn(row.proxied, nextVal => {
+          $select.value = nextVal;
+          rows[idx].proxied = nextVal;
+          updateProxyDotClass($dot, nextVal);
           writeDomainRows($textarea, rows);
         });
 
         $statusWrap.appendChild($dot);
         $statusWrap.appendChild($select);
         $controls.appendChild($statusWrap);
+        $controls.appendChild($cloudBtn);
       }
 
       const $removeBtn = document.createElement("button");
@@ -796,6 +847,14 @@
     if ($addSelect) {
       $addSelect.style.display = supportProxied ? "" : "none";
     }
+    const $addCloudBtn = $box.querySelector(".cf-proxy-add-cloud");
+    if ($addCloudBtn) {
+      $addCloudBtn.classList.toggle("is-hidden-provider", !supportProxied);
+    }
+    const $legend = $box.querySelector(".cf-proxy-mobile-legend");
+    if ($legend) {
+      $legend.classList.toggle("is-hidden-provider", !supportProxied);
+    }
 
     const rawVisible = $box.dataset.rawVisible === "true";
     if ($domainsField) {
@@ -829,6 +888,40 @@
     const $addSelect = $box.querySelector(".cf-proxy-box__add-select");
     const $addBtn = $box.querySelector(".cf-proxy-box__add-btn");
     const $rawBtn = $box.querySelector(".cf-proxy-raw-toggle");
+    const $listEl = $box.querySelector(".cf-proxy-box__list");
+
+    if ($listEl && !$box.querySelector(".cf-proxy-mobile-legend")) {
+      const $legend = document.createElement("div");
+      $legend.className = "cf-proxy-mobile-legend";
+      [
+        { state: "default", label: i18n("cfDomainFollowGlobal") },
+        { state: "proxied", label: i18n("cfDomainProxiedOn") },
+        { state: "dns-only", label: i18n("cfDomainProxiedOff") },
+      ].forEach(item => {
+        const $item = document.createElement("span");
+        $item.className = "cf-proxy-legend-item";
+        const $ico = document.createElement("span");
+        $ico.className = `cf-proxy-legend-icon is-${item.state}`;
+        $ico.innerHTML = CLOUD_SVG_HTML;
+        const $txt = document.createElement("span");
+        $txt.textContent = item.label;
+        $item.appendChild($ico);
+        $item.appendChild($txt);
+        $legend.appendChild($item);
+      });
+      $listEl.parentNode.insertBefore($legend, $listEl);
+    }
+
+    if ($addSelect && $addBtn && !$box.querySelector(".cf-proxy-add-cloud")) {
+      const $addCloudBtn = createCloudToggleBtn($addSelect.value || "", nextVal => {
+        $addSelect.value = nextVal;
+      });
+      $addCloudBtn.classList.add("cf-proxy-add-cloud");
+      $addSelect.addEventListener("change", () => {
+        syncCloudBtnState($addCloudBtn, $addSelect.value);
+      });
+      $addBtn.parentNode.insertBefore($addCloudBtn, $addBtn);
+    }
 
     $rawBtn?.addEventListener("click", () => {
       $box.dataset.rawVisible = $box.dataset.rawVisible === "true" ? "false" : "true";

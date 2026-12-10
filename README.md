@@ -304,6 +304,9 @@ Công cụ tự động thu thập địa chỉ IPv4 hoặc IPv6 công khai và 
 
 ## Changelog
 
+### v1.8.2 — 2026-12-10
+- Thu gọn bộ chọn trạng thái Proxy Cloudflare trên di động thành nút icon đám mây (`Mặc định`, `Bật Proxy` cam, `Chỉ DNS` xám) đặt gọn cạnh nút `×` trên cùng một hàng với tên miền.
+
 ### v1.8.1 — 2026-12-10
 - Chuyển trạng thái ghi nhớ tab đang mở sang `sessionStorage` kết hợp kiểm tra loại điều hướng (`reload`), giúp giữ nguyên tab khi tải lại trang nhưng luôn mở tab đầu tiên khi mới đăng nhập hoặc mở phiên mới.
 
