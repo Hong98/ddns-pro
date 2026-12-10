@@ -153,6 +153,14 @@ func findSessionForRequest(r *http.Request) (config.PersistedSession, bool) {
 			continue
 		}
 		if subtle.ConstantTimeCompare([]byte(s.Token), []byte(cookieInWeb.Value)) == 1 && time.Unix(0, s.ExpiresUnix).After(now) {
+			if s.ClientIP == "" {
+				if ip := clientIPKey(r); ip != "" && ip != "unknown" {
+					s.ClientIP = ip
+				}
+			}
+			if s.UserAgent == "" {
+				s.UserAgent = sanitizeSessionUserAgent(r.UserAgent())
+			}
 			return *s, true
 		}
 	}

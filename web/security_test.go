@@ -1444,7 +1444,7 @@ func TestMultiSessionAndSelectiveRevoke(t *testing.T) {
 		t.Fatal("expected distinct session cookies and CSRF tokens per device")
 	}
 
-	// Both devices stay authenticated concurrently
+	// Both devices stay authenticated concurrently and see their own current session
 	for _, c := range []*http.Cookie{c1, c2} {
 		req := httptest.NewRequest(http.MethodGet, "/sessions", nil)
 		req.RemoteAddr = "127.0.0.1:1234"
@@ -1453,6 +1453,27 @@ func TestMultiSessionAndSelectiveRevoke(t *testing.T) {
 		Auth(SessionsList)(rec, req)
 		if rec.Code != http.StatusOK {
 			t.Fatalf("SessionsList failed: %d", rec.Code)
+		}
+		var sRes struct {
+			Code int `json:"Code"`
+			Data struct {
+				Sessions []SessionSummary `json:"sessions"`
+			} `json:"Data"`
+		}
+		if err := json.Unmarshal(rec.Body.Bytes(), &sRes); err != nil {
+			t.Fatalf("decode SessionsList: %v", err)
+		}
+		if len(sRes.Data.Sessions) != 2 {
+			t.Fatalf("expected 2 active sessions, got %d", len(sRes.Data.Sessions))
+		}
+		curCount := 0
+		for _, s := range sRes.Data.Sessions {
+			if s.Current {
+				curCount++
+			}
+		}
+		if curCount != 1 {
+			t.Fatalf("expected exactly 1 current session marker, got %d", curCount)
 		}
 	}
 

@@ -9,6 +9,7 @@
   let configIndex = -1;
   let dnsConf = [];
   let activeSection = "provider";
+  let loadActiveSessions = async () => {};
   const globalConf = {
     NotAllowWanAccess: document.getElementById("NotAllowWanAccess").checked,
     Username: document.getElementById("Username").value,
@@ -1740,7 +1741,6 @@
 
 
   // Two-Factor Authentication (2FA / TOTP), Backup Codes, Sessions & Config Backup UI
-  let loadActiveSessions = async () => {};
   (() => {
     const totpMeta = document.querySelector('meta[name="ddns-pro-totp"]');
     const backupMeta = document.querySelector('meta[name="ddns-pro-backup-codes"]');
@@ -2106,7 +2106,5 @@
     });
 
     syncTotpUI();
-    if (activeSection === "system") {
-      loadActiveSessions();
-    }
+    loadActiveSessions();
   })();

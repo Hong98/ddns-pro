@@ -304,6 +304,9 @@ Công cụ tự động thu thập địa chỉ IPv4 hoặc IPv6 công khai và 
 
 ## Changelog
 
+### v1.9.1 — 2026-12-11
+- Loại bỏ khối quản lý phiên và sao lưu cấu hình bị lặp ở tab Webhook để chỉ hiển thị trong mục Hệ thống & Bảo mật; sửa lỗi khởi tạo JS và tự động điền thông tin phiên hiện tại để luôn hiển thị đầy đủ phiên đang đăng nhập.
+
 ### v1.9.0 — 2026-12-11
 - Nâng cấp xác thực đa phiên mã hóa AES-256-GCM kèm trang quản lý/thu hồi phiên theo từng thiết bị, bổ sung 8 mã dự phòng 2FA dùng một lần và che khóa bí mật trên Webhook/Headers khi hiển thị.
 - Bổ sung nút **Đồng bộ ngay**, bộ lọc/tìm kiếm/tải xuống nhật ký (tăng lên `300` dòng), cảnh báo cập nhật DDNS qua email và sao lưu/khôi phục cấu hình `.json`.

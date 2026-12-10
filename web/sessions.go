@@ -48,6 +48,15 @@ func buildSessionSummaries(currentToken string) []SessionSummary {
 			ExpiresAt:  s.ExpiresUnix / int64(time.Millisecond),
 		})
 	}
+	if len(out) == 0 && cookieInSystem != nil && cookieInSystem.Value != "" && cookieInSystem.Expires.After(now) {
+		isCur := currentToken != "" && subtle.ConstantTimeCompare([]byte(cookieInSystem.Value), []byte(currentToken)) == 1
+		out = append(out, SessionSummary{
+			ID:         config.SessionIDForToken(cookieInSystem.Value),
+			Current:    isCur,
+			LastSeenAt: now.UnixMilli(),
+			ExpiresAt:  cookieInSystem.Expires.UnixMilli(),
+		})
+	}
 	return out
 }
 
