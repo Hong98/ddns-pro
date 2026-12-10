@@ -304,6 +304,9 @@ Công cụ tự động thu thập địa chỉ IPv4 hoặc IPv6 công khai và 
 
 ## Changelog
 
+### v1.9.2 — 2026-12-11
+- Chuyển popup thông báo lên góc trên bên phải, tự động căn ngay phía dưới header đầu trang trên cả PC lẫn thiết bị di động để không che khuất thanh công cụ.
+
 ### v1.9.1 — 2026-12-11
 - Loại bỏ khối quản lý phiên và sao lưu cấu hình bị lặp ở tab Webhook để chỉ hiển thị trong mục Hệ thống & Bảo mật; sửa lỗi khởi tạo JS và tự động điền thông tin phiên hiện tại để luôn hiển thị đầy đủ phiên đang đăng nhập.
 

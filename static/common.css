@@ -1368,8 +1368,8 @@ input[type="checkbox"].form-check-inline:focus-visible {
     pointer-events: none;
     z-index: 1080;
     position: fixed;
-    top: auto;
-    bottom: calc(16px + env(safe-area-inset-bottom, 0px));
+    top: calc(var(--topbar-height) + 12px + env(safe-area-inset-top, 0px));
+    bottom: auto;
     right: 16px;
     left: auto;
     max-width: min(440px, calc(100vw - 32px));
@@ -1394,14 +1394,14 @@ input[type="checkbox"].form-check-inline:focus-visible {
     box-shadow: var(--shadow-md);
     font-size: 13.5px;
     background-color: var(--bg-surface);
-    margin: 6px 0 0;
+    margin: 0 0 8px;
     color: var(--text-primary);
     transition: all 0.2s ease-in;
 }
 
 #msg-container .msg-fade {
     opacity: 0;
-    transform: translateY(0.75rem) scale(0.96);
+    transform: translateY(-0.75rem) scale(0.96);
     transition: all 0.2s ease-in-out;
 }
 
@@ -1820,12 +1820,16 @@ html:has(body.login-page) {
     }
 
     #msg-container {
-        top: auto;
+        top: calc(114px + env(safe-area-inset-top, 0px));
+        bottom: auto;
         left: 12px;
         right: 12px;
-        bottom: calc(12px + env(safe-area-inset-bottom, 0px));
         max-width: none;
-        align-items: stretch;
+        align-items: flex-end;
+    }
+
+    body.login-page #msg-container {
+        top: calc(64px + env(safe-area-inset-top, 0px));
     }
 
     .login-topbar {

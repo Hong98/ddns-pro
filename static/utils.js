@@ -77,6 +77,13 @@ const showMessage = async (msgObj) => {
     $container = html2Element('<div id="msg-container"></div>')
     document.body.appendChild($container)
   }
+  const $topbar = document.querySelector('.app-topbar, .login-topbar')
+  if ($topbar) {
+    const rect = $topbar.getBoundingClientRect()
+    if (rect.bottom > 0) {
+      $container.style.top = `${Math.ceil(rect.bottom + 10)}px`
+    }
+  }
   // 创建消息元素
   const $msg = html2Element('<div class="msg msg-fade"></div>')
   // 创建两个span，用于显示消息的图标和内容
