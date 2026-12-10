@@ -304,6 +304,9 @@ Công cụ tự động thu thập địa chỉ IPv4 hoặc IPv6 công khai và 
 
 ## Changelog
 
+### v1.8.1 — 2026-12-10
+- Chuyển trạng thái ghi nhớ tab đang mở sang `sessionStorage` kết hợp kiểm tra loại điều hướng (`reload`), giúp giữ nguyên tab khi tải lại trang nhưng luôn mở tab đầu tiên khi mới đăng nhập hoặc mở phiên mới.
+
 ### v1.8.0 — 2026-12-10
 - Bổ sung thẻ hiển thị địa chỉ IP công khai (IPv4/IPv6) ở menu trượt bên trái, tự động cập nhật theo chu kỳ và khi IP thay đổi kèm nút làm mới và sao chép nhanh.
 

@@ -1,7 +1,11 @@
   const __ddnsProLang = document.querySelector('meta[name="ddns-pro-lang"]')?.content || "vi";
 
-  const ACTIVE_SECTION_STORAGE_KEY = "ddns_pro_active_section";
-  const ACTIVE_CONFIG_INDEX_STORAGE_KEY = "ddns_pro_active_config_index";
+  const ACTIVE_SECTION_STORAGE_KEY = DDNS_ACTIVE_SECTION_KEY;
+  const ACTIVE_CONFIG_INDEX_STORAGE_KEY = DDNS_ACTIVE_CONFIG_KEY;
+  const shouldRestoreTabOnLoad = isPageReloadNavigation();
+  if (!shouldRestoreTabOnLoad) {
+    clearTabSessionState();
+  }
   let configIndex = -1;
   let dnsConf = [];
   let activeSection = "provider";
@@ -102,10 +106,7 @@
     }
     activeSection = sectionName;
     if (persist) {
-      try {
-        localStorage.setItem(ACTIVE_SECTION_STORAGE_KEY, sectionName);
-      } catch (_) {
-      }
+      setTabSessionItem(ACTIVE_SECTION_STORAGE_KEY, sectionName);
     }
     document.querySelectorAll(".sidebar-nav__item[data-section]").forEach($btn => {
       $btn.classList.toggle("is-active", $btn.getAttribute("data-section") === sectionName);
@@ -131,12 +132,11 @@
     });
   });
 
-  try {
-    const savedSection = localStorage.getItem(ACTIVE_SECTION_STORAGE_KEY);
+  if (shouldRestoreTabOnLoad) {
+    const savedSection = getTabSessionItem(ACTIVE_SECTION_STORAGE_KEY);
     if (savedSection && isValidSection(savedSection)) {
       switchSection(savedSection, false);
     }
-  } catch (_) {
   }
 
   let publicIpSnapshots = [];
@@ -378,23 +378,18 @@
       appendConfigToIndex(i);
     }
     if (configIndex < 0) {
-      let savedIndex = NaN;
-      try {
-        savedIndex = parseInt(localStorage.getItem(ACTIVE_CONFIG_INDEX_STORAGE_KEY), 10);
-      } catch (_) {
-      }
+      const savedIndex = shouldRestoreTabOnLoad
+        ? parseInt(getTabSessionItem(ACTIVE_CONFIG_INDEX_STORAGE_KEY), 10)
+        : NaN;
       if (!Number.isNaN(savedIndex) && savedIndex >= 0 && savedIndex < dnsConf.length) {
         configIndex = savedIndex;
       } else {
-        configIndex += dnsConf.length;
+        configIndex = 0;
       }
     } else {
       configIndex = Math.min(configIndex, dnsConf.length - 1);
     }
-    try {
-      localStorage.setItem(ACTIVE_CONFIG_INDEX_STORAGE_KEY, String(configIndex));
-    } catch (_) {
-    }
+    setTabSessionItem(ACTIVE_CONFIG_INDEX_STORAGE_KEY, configIndex);
     $index.value = configIndex;
     showConf(configIndex);
   }
@@ -466,10 +461,7 @@
     appendConfigToIndex(configIndex);
 
     document.getElementById("index").value = configIndex;
-    try {
-      localStorage.setItem(ACTIVE_CONFIG_INDEX_STORAGE_KEY, String(configIndex));
-    } catch (_) {
-    }
+    setTabSessionItem(ACTIVE_CONFIG_INDEX_STORAGE_KEY, configIndex);
     showConf(configIndex);
   });
 
@@ -494,10 +486,7 @@
     }
     if (configIndex >= 0) {
       $index.value = configIndex;
-      try {
-        localStorage.setItem(ACTIVE_CONFIG_INDEX_STORAGE_KEY, String(configIndex));
-      } catch (_) {
-      }
+      setTabSessionItem(ACTIVE_CONFIG_INDEX_STORAGE_KEY, configIndex);
       showConf(configIndex);
     } else {
       document.getElementById("addBtn").click();
@@ -559,10 +548,7 @@
 
   document.getElementById("index").addEventListener('change', e => {
     configIndex = parseInt(e.target.value);
-    try {
-      localStorage.setItem(ACTIVE_CONFIG_INDEX_STORAGE_KEY, String(configIndex));
-    } catch (_) {
-    }
+    setTabSessionItem(ACTIVE_CONFIG_INDEX_STORAGE_KEY, configIndex);
     showConf(configIndex);
     renderSidebarPublicIP();
   });
@@ -1160,8 +1146,7 @@
   document.getElementById("logoutBtn")?.addEventListener('click', async e => {
     e.preventDefault();
     try {
-      localStorage.removeItem(ACTIVE_SECTION_STORAGE_KEY);
-      localStorage.removeItem(ACTIVE_CONFIG_INDEX_STORAGE_KEY);
+      clearTabSessionState();
       await request.post("./logout", {});
     } catch (_) {
     }

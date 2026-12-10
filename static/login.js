@@ -1,4 +1,5 @@
 document.addEventListener("DOMContentLoaded", () => {
+  clearTabSessionState();
   const langMeta = document.querySelector('meta[name="ddns-pro-lang"]');
   const serverLang = langMeta ? langMeta.content : "";
   const $totpGroup = document.getElementById("totpGroup");
@@ -110,6 +111,7 @@ document.addEventListener("DOMContentLoaded", () => {
         showMode("rekey");
         return;
       }
+      clearTabSessionState();
       window.location.href = "./";
     } catch (err) {
       showMessage({ content: err.toString(), type: "error", duration: 5000 });
@@ -150,6 +152,7 @@ document.addEventListener("DOMContentLoaded", () => {
         showMessage({ content: resp.Msg || "Error", type: "error", duration: 5000 });
         return;
       }
+      clearTabSessionState();
       window.location.href = "./";
     } catch (err) {
       showMessage({ content: err.toString(), type: "error", duration: 5000 });
@@ -159,6 +162,7 @@ document.addEventListener("DOMContentLoaded", () => {
   });
 
   $rekeySkipBtn?.addEventListener("click", () => {
+    clearTabSessionState();
     window.location.href = "./";
   });
 
@@ -201,6 +205,7 @@ document.addEventListener("DOMContentLoaded", () => {
           if (serverLang) {
             localStorage.setItem("lang", serverLang);
           }
+          clearTabSessionState();
           window.location.href = "./";
         }
       } catch (err) {

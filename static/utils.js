@@ -1,5 +1,50 @@
 const delay = (ms) => new Promise((resolve) => setTimeout(resolve, ms))
 
+const DDNS_ACTIVE_SECTION_KEY = 'ddns_pro_active_section'
+const DDNS_ACTIVE_CONFIG_KEY = 'ddns_pro_active_config_index'
+
+const getTabSessionItem = (key) => {
+  try {
+    return sessionStorage.getItem(key)
+  } catch (_) {
+    return null
+  }
+}
+
+const setTabSessionItem = (key, value) => {
+  try {
+    sessionStorage.setItem(key, String(value))
+  } catch (_) {
+  }
+}
+
+const clearTabSessionState = () => {
+  ;[DDNS_ACTIVE_SECTION_KEY, DDNS_ACTIVE_CONFIG_KEY].forEach((key) => {
+    try {
+      sessionStorage.removeItem(key)
+    } catch (_) {
+    }
+    try {
+      localStorage.removeItem(key)
+    } catch (_) {
+    }
+  })
+}
+
+const isPageReloadNavigation = () => {
+  try {
+    const entries = performance.getEntriesByType?.('navigation')
+    if (entries && entries.length > 0 && entries[0].type) {
+      return entries[0].type === 'reload'
+    }
+    if (performance.navigation) {
+      return performance.navigation.type === 1
+    }
+  } catch (_) {
+  }
+  return true
+}
+
 const setBtnLoading = ($btn, loading) => {
   if (!$btn) return
   $btn.disabled = Boolean(loading)
