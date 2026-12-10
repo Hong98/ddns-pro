@@ -1019,9 +1019,127 @@
       dnsConf[configIndex][fieldName] = $hiddenInput.value;
     }
     updateIpPickerSummary($picker);
+    applyApiHealthToPicker($picker);
+  }
+
+  const apiHealthState = { ipv4: {}, ipv6: {} };
+  const apiHealthProbedAt = { ipv4: 0, ipv6: 0 };
+  const apiHealthInFlight = { ipv4: false, ipv6: false };
+  let initialApiHealthChecked = false;
+
+  function formatApiHealthTitle(url, status) {
+    if (!status) {
+      return `${url} — ${i18n("ipApiStatusUnchecked")}`;
+    }
+    const timeStr = status.checkedAt ? ` (${new Date(status.checkedAt).toLocaleTimeString()})` : "";
+    if (status.ok) {
+      return `${url} — ${i18n("ipApiStatusOkPrefix")}: ${status.ip || "OK"}${timeStr}`;
+    }
+    return `${url} — ${i18n("ipApiStatusErrPrefix")}: ${status.error || i18n("ipApiLegendErr")}${timeStr}`;
+  }
+
+  function applyDotHealth($dot, $titleTarget, ipType, url) {
+    if (!$dot || !url) return;
+    const status = apiHealthState[ipType]?.[url];
+    $dot.classList.toggle("is-ok", Boolean(status && status.ok));
+    $dot.classList.toggle("is-err", Boolean(status && !status.ok));
+    if ($titleTarget) {
+      $titleTarget.title = formatApiHealthTitle(url, status);
+    }
+  }
+
+  function applyApiHealthToPicker($picker) {
+    const ipType = $picker.getAttribute("data-ip-picker");
+    if (!ipType) return;
+    $picker.querySelectorAll(".ip-api-chip").forEach($chip => {
+      const url = $chip.getAttribute("data-api-url");
+      const $dot = $chip.querySelector(".ip-api-chip__dot");
+      applyDotHealth($dot, $chip, ipType, url);
+    });
+    $picker.querySelectorAll(".ip-api-summary__pill").forEach($pill => {
+      const url = $pill.getAttribute("data-api-url");
+      const $dot = $pill.querySelector(".ip-api-chip__dot");
+      applyDotHealth($dot, $pill, ipType, url);
+    });
+  }
+
+  function applyAllApiHealthIndicators() {
+    document.querySelectorAll("[data-ip-picker]").forEach($picker => {
+      applyApiHealthToPicker($picker);
+    });
+  }
+
+  function mergeApiHealthSnapshot(snapshot) {
+    if (!snapshot || typeof snapshot !== "object") return;
+    ["ipv4", "ipv6"].forEach(ver => {
+      if (snapshot[ver] && typeof snapshot[ver] === "object") {
+        apiHealthState[ver] = Object.assign({}, apiHealthState[ver], snapshot[ver]);
+      }
+    });
+    applyAllApiHealthIndicators();
+  }
+
+  function collectPickerUrls($picker, onlySelected = false) {
+    const urls = [];
+    const seen = new Set();
+    const selector = onlySelected ? ".ip-api-chip.is-active" : ".ip-api-chip";
+    $picker.querySelectorAll(selector).forEach($chip => {
+      const url = $chip.getAttribute("data-api-url");
+      if (url && !seen.has(url)) {
+        seen.add(url);
+        urls.push(url);
+      }
+    });
+    const customId = $picker.getAttribute("data-custom-input");
+    const $customInput = customId ? document.getElementById(customId) : null;
+    parseUrlList($customInput?.value || "").forEach(url => {
+      if (!seen.has(url)) {
+        seen.add(url);
+        urls.push(url);
+      }
+    });
+    return urls;
+  }
+
+  async function probeIpApis(ipType, urls, $btn = null, markDrawerProbed = false) {
+    const targetUrls = (urls || []).filter(Boolean).slice(0, 40);
+    if (!targetUrls.length || apiHealthInFlight[ipType]) {
+      return;
+    }
+    apiHealthInFlight[ipType] = true;
+    const origText = $btn ? $btn.textContent : "";
+    if ($btn) {
+      setBtnLoading($btn, true);
+      $btn.textContent = i18n("ipApiTesting");
+    }
+    try {
+      const resp = await request.post("./checkIpApis", {
+        ipVersion: ipType,
+        httpInterface: document.getElementById("HttpInterface")?.value || "",
+        urls: targetUrls,
+      });
+      if (resp && resp.Code === 200 && resp.Data) {
+        if (resp.Data.apiHealth) {
+          mergeApiHealthSnapshot(resp.Data.apiHealth);
+        } else if (resp.Data.results) {
+          mergeApiHealthSnapshot({ [ipType]: resp.Data.results });
+        }
+        if (markDrawerProbed) {
+          apiHealthProbedAt[ipType] = Date.now();
+        }
+      }
+    } catch (_) {
+    } finally {
+      apiHealthInFlight[ipType] = false;
+      if ($btn) {
+        setBtnLoading($btn, false);
+        $btn.textContent = origText;
+      }
+    }
   }
 
   function updateIpPickerSummary($picker) {
+    const ipType = $picker.getAttribute("data-ip-picker");
     const $summary = $picker.querySelector(".ip-api-summary");
     const $count = $picker.querySelector(".ip-api-count");
     const customId = $picker.getAttribute("data-custom-input");
@@ -1045,18 +1163,27 @@
       $summary.appendChild($empty);
       return;
     }
-    activeChips.forEach($chip => {
+    const buildSummaryPill = (url, labelText, isCustom) => {
       const $pill = document.createElement("span");
-      $pill.className = "ip-api-summary__pill";
-      $pill.textContent = $chip.textContent.trim();
+      $pill.className = isCustom ? "ip-api-summary__pill is-custom" : "ip-api-summary__pill";
+      $pill.setAttribute("data-api-url", url);
+      const $dot = document.createElement("span");
+      $dot.className = "ip-api-chip__dot";
+      const $txt = document.createElement("span");
+      $txt.className = "ip-api-summary__pill__text";
+      $txt.textContent = labelText;
+      $pill.appendChild($dot);
+      $pill.appendChild($txt);
+      applyDotHealth($dot, $pill, ipType, url);
       $summary.appendChild($pill);
+    };
+    activeChips.forEach($chip => {
+      const url = $chip.getAttribute("data-api-url") || "";
+      const labelText = ($chip.querySelector("span:last-child")?.textContent || $chip.textContent).trim();
+      buildSummaryPill(url, labelText, false);
     });
     customUrls.forEach(url => {
-      const $pill = document.createElement("span");
-      $pill.className = "ip-api-summary__pill is-custom";
-      $pill.textContent = url.replace(/^https?:\/\//i, "");
-      $pill.title = url;
-      $summary.appendChild($pill);
+      buildSummaryPill(url, url.replace(/^https?:\/\//i, ""), true);
     });
   }
 
@@ -1085,6 +1212,7 @@
       $customInput.value = allUrls.filter(url => !presetSet.has(url)).join(", ");
     }
     updateIpPickerSummary($picker);
+    applyApiHealthToPicker($picker);
   }
 
   function syncAllIpApiPickers() {
@@ -1107,6 +1235,7 @@
     const $chipsWrap = $picker.querySelector(".ip-api-chips");
     const $resetBtn = $picker.querySelector("[data-ip-reset]");
     const $expandBtn = $picker.querySelector("[data-ip-expand]");
+    const $checkAllBtn = $picker.querySelector("[data-ip-check-all]");
     const $summary = $picker.querySelector(".ip-api-summary");
     const presets = (typeof IP_CHECK_APIS !== "undefined" && IP_CHECK_APIS[ipType]) || [];
 
@@ -1116,6 +1245,9 @@
         $expandBtn.setAttribute("aria-expanded", expanded ? "true" : "false");
         $expandBtn.textContent = i18n(expanded ? "ipApiCollapseBtn" : "ipApiChooseBtn");
       }
+      if (expanded && Date.now() - (apiHealthProbedAt[ipType] || 0) > 60000) {
+        probeIpApis(ipType, collectPickerUrls($picker, false), $checkAllBtn, true);
+      }
     };
 
     $expandBtn?.addEventListener("click", () => {
@@ -1124,6 +1256,10 @@
 
     $summary?.addEventListener("click", () => {
       setPickerExpanded(!$picker.classList.contains("is-expanded"));
+    });
+
+    $checkAllBtn?.addEventListener("click", () => {
+      probeIpApis(ipType, collectPickerUrls($picker, false), $checkAllBtn, true);
     });
 
     presets.forEach(item => {
@@ -1206,6 +1342,7 @@
       } finally {
         setBtnLoading($btn, false);
         $btn.textContent = originalText;
+        fetchPublicIP();
       }
     });
   });
@@ -1319,6 +1456,20 @@
       if (resp && resp.Code === 200 && resp.Data && Array.isArray(resp.Data.configs)) {
         publicIpSnapshots = resp.Data.configs;
         renderSidebarPublicIP();
+        if (resp.Data.apiHealth) {
+          mergeApiHealthSnapshot(resp.Data.apiHealth);
+        }
+        if (!initialApiHealthChecked) {
+          initialApiHealthChecked = true;
+          document.querySelectorAll("[data-ip-picker]").forEach($picker => {
+            const ver = $picker.getAttribute("data-ip-picker");
+            const selectedUrls = collectPickerUrls($picker, true);
+            const missingUrls = selectedUrls.filter(u => !apiHealthState[ver]?.[u]);
+            if (missingUrls.length > 0) {
+              probeIpApis(ver, missingUrls, null, false);
+            }
+          });
+        }
         const cur = publicIpSnapshots[configIndex] || publicIpSnapshots[0];
         if (!autoRefreshedPublicIpOnce && cur && (cur.ipv4Enable || cur.ipv6Enable) && !cur.ipv4 && !cur.ipv6) {
           autoRefreshedPublicIpOnce = true;
@@ -1340,6 +1491,9 @@
       if (resp && resp.Code === 200 && resp.Data && Array.isArray(resp.Data.configs)) {
         publicIpSnapshots = resp.Data.configs;
         renderSidebarPublicIP();
+        if (resp.Data.apiHealth) {
+          mergeApiHealthSnapshot(resp.Data.apiHealth);
+        }
       } else if (showFeedback && resp?.Msg) {
         showMessage({ content: resp.Msg, type: "error", duration: 4000 });
       }

@@ -536,6 +536,36 @@ const I18N_MAP = {
     'zh-cn': '检测中...',
     'vi': 'Đang kiểm tra...'
   },
+  "ipApiCheckAllBtn": {
+    'en': 'Check all',
+    'zh-cn': '检测全部',
+    'vi': 'Kiểm tra tất cả'
+  },
+  "ipApiLegendOk": {
+    'en': 'Online',
+    'zh-cn': '可用',
+    'vi': 'Hoạt động'
+  },
+  "ipApiLegendErr": {
+    'en': 'Error / Unreachable',
+    'zh-cn': '异常 / 不可达',
+    'vi': 'Lỗi / Không kết nối'
+  },
+  "ipApiStatusOkPrefix": {
+    'en': 'Live',
+    'zh-cn': '正常',
+    'vi': 'Hoạt động'
+  },
+  "ipApiStatusErrPrefix": {
+    'en': 'Error',
+    'zh-cn': '异常',
+    'vi': 'Lỗi'
+  },
+  "ipApiStatusUnchecked": {
+    'en': 'Not checked',
+    'zh-cn': '未检测',
+    'vi': 'Chưa kiểm tra'
+  },
   "ipApiPlaceholder": {
     'en': 'Optional: enter extra API URLs (https://... or dns://resolver/domain) separated by commas',
     'zh-cn': '可选：输入其他自定义 API 地址（https://... 或 dns://...），多个以英文逗号分隔',

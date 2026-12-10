@@ -1343,4 +1343,55 @@ func TestPublicIPEndpointAndLiveRefresh(t *testing.T) {
 	if res.Code != http.StatusOK || len(res.Data.Configs) != 1 || res.Data.Configs[0].IPv4 != "203.0.113.77" {
 		t.Fatalf("unexpected PublicIP response: %+v", res)
 	}
+
+	badSrv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.WriteHeader(http.StatusInternalServerError)
+		_, _ = w.Write([]byte("down"))
+	}))
+	defer badSrv.Close()
+
+	// CSRF is required on /checkIpApis
+	noCsrfReq := httptest.NewRequest(http.MethodPost, "/checkIpApis", strings.NewReader(`{"ipVersion":"ipv4","urls":["`+ipSrv.URL+`"]}`))
+	noCsrfReq.RemoteAddr = "127.0.0.1:1234"
+	noCsrfReq.AddCookie(sessionCookie)
+	noCsrfRec := httptest.NewRecorder()
+	Auth(RequirePostCSRF(CheckIPApis))(noCsrfRec, noCsrfReq)
+	if noCsrfRec.Code != http.StatusForbidden {
+		t.Fatalf("expected 403 without CSRF token, got %d", noCsrfRec.Code)
+	}
+
+	probeBody, err := json.Marshal(map[string]interface{}{
+		"ipVersion": "ipv4",
+		"urls":      []string{ipSrv.URL, badSrv.URL},
+	})
+	if err != nil {
+		t.Fatalf("marshal payload: %v", err)
+	}
+	probeReq := httptest.NewRequest(http.MethodPost, "/checkIpApis", strings.NewReader(string(probeBody)))
+	probeReq.RemoteAddr = "127.0.0.1:1234"
+	probeReq.AddCookie(sessionCookie)
+	probeReq.Header.Set("X-CSRF-Token", "csrf-public-ip")
+	probeRec := httptest.NewRecorder()
+	Auth(RequirePostCSRF(CheckIPApis))(probeRec, probeReq)
+	if probeRec.Code != http.StatusOK {
+		t.Fatalf("CheckIPApis status = %d", probeRec.Code)
+	}
+
+	var probeRes struct {
+		Code int `json:"Code"`
+		Data struct {
+			IPVersion string                              `json:"ipVersion"`
+			Results   map[string]config.APIHealthStatus   `json:"results"`
+			APIHealth map[string]map[string]config.APIHealthStatus `json:"apiHealth"`
+		} `json:"Data"`
+	}
+	if err := json.Unmarshal(probeRec.Body.Bytes(), &probeRes); err != nil {
+		t.Fatalf("decode CheckIPApis response: %v", err)
+	}
+	if probeRes.Data.IPVersion != "ipv4" || !probeRes.Data.Results[ipSrv.URL].OK || probeRes.Data.Results[badSrv.URL].OK {
+		t.Fatalf("unexpected CheckIPApis results: %+v", probeRes.Data)
+	}
+	if !probeRes.Data.APIHealth["ipv4"][ipSrv.URL].OK || probeRes.Data.APIHealth["ipv4"][badSrv.URL].OK {
+		t.Fatalf("unexpected apiHealth snapshot: %+v", probeRes.Data.APIHealth)
+	}
 }

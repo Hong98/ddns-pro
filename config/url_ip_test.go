@@ -138,3 +138,40 @@ func TestValidatePublicIPFetchURLBlocksUnsafeAndMetadataTargets(t *testing.T) {
 		}
 	}
 }
+
+func TestProbePublicIPURLsAndHealthSnapshot(t *testing.T) {
+	okSrv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		fmt.Fprint(w, "198.51.100.55\n")
+	}))
+	defer okSrv.Close()
+
+	badSrv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.WriteHeader(http.StatusBadGateway)
+		fmt.Fprint(w, "upstream error")
+	}))
+	defer badSrv.Close()
+
+	blockedURL := "http://169.254.169.254/latest/meta-data/"
+	results := ProbePublicIPURLs("ipv4", "", []string{okSrv.URL, badSrv.URL, blockedURL, okSrv.URL})
+
+	if len(results) != 3 {
+		t.Fatalf("expected 3 deduplicated results, got %d", len(results))
+	}
+	if !results[okSrv.URL].OK || results[okSrv.URL].IP != "198.51.100.55" {
+		t.Fatalf("expected okSrv healthy with 198.51.100.55, got %+v", results[okSrv.URL])
+	}
+	if results[badSrv.URL].OK || results[badSrv.URL].Error == "" {
+		t.Fatalf("expected badSrv unhealthy with error, got %+v", results[badSrv.URL])
+	}
+	if results[blockedURL].OK || results[blockedURL].Error == "" {
+		t.Fatalf("expected blockedURL unhealthy, got %+v", results[blockedURL])
+	}
+
+	snapshot := GetAPIHealthSnapshot()
+	if !snapshot["ipv4"][okSrv.URL].OK {
+		t.Fatalf("expected snapshot to retain okSrv healthy state, got %+v", snapshot["ipv4"][okSrv.URL])
+	}
+	if snapshot["ipv4"][badSrv.URL].OK {
+		t.Fatalf("expected snapshot to retain badSrv unhealthy state, got %+v", snapshot["ipv4"][badSrv.URL])
+	}
+}

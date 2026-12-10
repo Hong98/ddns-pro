@@ -304,6 +304,9 @@ Công cụ tự động thu thập địa chỉ IPv4 hoặc IPv6 công khai và 
 
 ## Changelog
 
+### v1.8.6 — 2026-12-11
+- Bổ sung chỉ báo trạng thái trực tiếp (chấm xanh hoạt động, chấm đỏ lỗi/không kết nối) cho từng API kiểm tra IP công khai kèm nút **Kiểm tra tất cả** đồng thời và tự động đồng bộ qua polling.
+
 ### v1.8.5 — 2026-12-11
 - Nâng thời hạn phiên đăng nhập qua WAN lên `7` ngày (`30` ngày khi bật 2FA hoặc chỉ cho phép LAN), bổ sung tự động gia hạn trượt (`sliding renewal`) và ghi nhật ký nếu tệp phiên `.ddns_pro_session` gặp lỗi.
 

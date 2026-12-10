@@ -402,6 +402,113 @@ func fetchIPFromDNS(network, httpInterface, rawURL string) (string, error) {
 	return "", fmt.Errorf("no matching IP for %s", queryDomain)
 }
 
+// APIHealthStatus lưu trạng thái kiểm tra trực tiếp gần nhất của một API lấy IP.
+type APIHealthStatus struct {
+	OK        bool   `json:"ok"`
+	IP        string `json:"ip,omitempty"`
+	Error     string `json:"error,omitempty"`
+	CheckedAt int64  `json:"checkedAt"`
+}
+
+var (
+	apiHealthMu  sync.RWMutex
+	apiHealthMap = map[string]map[string]APIHealthStatus{
+		"ipv4": {},
+		"ipv6": {},
+	}
+)
+
+func normalizeIPVersionKey(ipVersionOrLabel string) string {
+	if strings.EqualFold(ipVersionOrLabel, "ipv6") {
+		return "ipv6"
+	}
+	return "ipv4"
+}
+
+func recordAPIHealth(ipVersion, targetURL string, ok bool, ip, errMsg string) APIHealthStatus {
+	ver := normalizeIPVersionKey(ipVersion)
+	trimmed := strings.TrimSpace(targetURL)
+	status := APIHealthStatus{
+		OK:        ok,
+		IP:        strings.TrimSpace(ip),
+		Error:     strings.TrimSpace(errMsg),
+		CheckedAt: time.Now().UnixMilli(),
+	}
+	if trimmed == "" {
+		return status
+	}
+	apiHealthMu.Lock()
+	if apiHealthMap[ver] == nil {
+		apiHealthMap[ver] = make(map[string]APIHealthStatus)
+	}
+	apiHealthMap[ver][trimmed] = status
+	apiHealthMu.Unlock()
+	return status
+}
+
+// GetAPIHealthSnapshot trả về bản sao trạng thái trực tiếp gần nhất của các API lấy IP.
+func GetAPIHealthSnapshot() map[string]map[string]APIHealthStatus {
+	apiHealthMu.RLock()
+	defer apiHealthMu.RUnlock()
+
+	snapshot := map[string]map[string]APIHealthStatus{
+		"ipv4": make(map[string]APIHealthStatus, len(apiHealthMap["ipv4"])),
+		"ipv6": make(map[string]APIHealthStatus, len(apiHealthMap["ipv6"])),
+	}
+	for k, v := range apiHealthMap["ipv4"] {
+		snapshot["ipv4"][k] = v
+	}
+	for k, v := range apiHealthMap["ipv6"] {
+		snapshot["ipv6"][k] = v
+	}
+	return snapshot
+}
+
+func probeSingleIPURL(network, httpInterface string, client *http.Client, targetURL, ipLabel string, extract func(string) string) (string, string, APIHealthStatus, error) {
+	u := strings.TrimSpace(targetURL)
+	if u == "" {
+		err := errors.New("empty url")
+		return "", "", APIHealthStatus{}, err
+	}
+	scheme, valid := util.ValidateOutboundURL(u, true)
+	if !valid {
+		err := errors.New("invalid or blocked url")
+		status := recordAPIHealth(ipLabel, u, false, "", err.Error())
+		return "", "", status, err
+	}
+	if scheme == "dns" {
+		ip, err := fetchIPFromDNS(network, httpInterface, u)
+		if err != nil {
+			sanitized := util.SanitizeError(err)
+			status := recordAPIHealth(ipLabel, u, false, "", sanitized.Error())
+			return "", "", status, sanitized
+		}
+		if ip == "" {
+			err := errors.New("no matching IP in DNS response")
+			status := recordAPIHealth(ipLabel, u, false, "", err.Error())
+			return "", "", status, err
+		}
+		status := recordAPIHealth(ipLabel, u, true, ip, "")
+		return ip, "", status, nil
+	}
+
+	if client == nil {
+		client = util.CreateBoundNoProxyHTTPClient(network, httpInterface)
+	}
+	result, bodyStr, err := fetchIPFromURL(client, u, extract)
+	if err != nil {
+		sanitized := util.SanitizeError(err)
+		status := recordAPIHealth(ipLabel, u, false, "", sanitized.Error())
+		return "", bodyStr, status, sanitized
+	}
+	if result == "" {
+		status := recordAPIHealth(ipLabel, u, false, "", "no IP found in response")
+		return "", bodyStr, status, nil
+	}
+	status := recordAPIHealth(ipLabel, u, true, result, "")
+	return result, bodyStr, status, nil
+}
+
 func fetchIPFromURLs(network, httpInterface, rawURLs, ipLabel string, extract func(string) string) (string, string) {
 	var client *http.Client
 	for _, raw := range strings.Split(rawURLs, ",") {
@@ -410,28 +517,16 @@ func fetchIPFromURLs(network, httpInterface, rawURLs, ipLabel string, extract fu
 			continue
 		}
 		scheme, valid := util.ValidateOutboundURL(u, true)
-		safeU := util.SanitizeURLForLog(u)
-		if !valid {
-			util.Log("通过接口获取"+ipLabel+"失败! 接口地址: %s", safeU)
-			continue
-		}
-		if scheme == "dns" {
-			ip, err := fetchIPFromDNS(network, httpInterface, u)
-			if err != nil {
-				util.Log("通过接口获取"+ipLabel+"失败! 接口地址: %s", safeU)
-				util.Log("异常信息: %s", err)
-				continue
-			}
-			return ip, u
-		}
-
-		if client == nil {
+		if valid && scheme != "dns" && client == nil {
 			client = util.CreateBoundNoProxyHTTPClient(network, httpInterface)
 		}
-		result, bodyStr, err := fetchIPFromURL(client, u, extract)
+		result, bodyStr, _, err := probeSingleIPURL(network, httpInterface, client, u, ipLabel, extract)
+		safeU := util.SanitizeURLForLog(u)
 		if err != nil {
 			util.Log("通过接口获取"+ipLabel+"失败! 接口地址: %s", safeU)
-			util.Log("异常信息: %s", err)
+			if !strings.Contains(err.Error(), "invalid or blocked url") {
+				util.Log("异常信息: %s", err)
+			}
 			continue
 		}
 		if result == "" {
@@ -441,6 +536,61 @@ func fetchIPFromURLs(network, httpInterface, rawURLs, ipLabel string, extract fu
 		return result, u
 	}
 	return "", ""
+}
+
+// ProbePublicIPURLs kiểm tra đồng thời danh sách URL API lấy IP với tối đa 6 luồng và timeout 6 giây mỗi kết nối.
+func ProbePublicIPURLs(ipVersion, httpInterface string, urls []string) map[string]APIHealthStatus {
+	network := "tcp4"
+	ipLabel := "IPv4"
+	extract := Ipv4Reg.FindString
+	if strings.EqualFold(ipVersion, "ipv6") {
+		network = "tcp6"
+		ipLabel = "IPv6"
+		extract = findIPv6InText
+	}
+
+	unique := make([]string, 0, len(urls))
+	seen := make(map[string]struct{}, len(urls))
+	for _, raw := range urls {
+		u := strings.TrimSpace(raw)
+		if u == "" {
+			continue
+		}
+		if _, ok := seen[u]; ok {
+			continue
+		}
+		seen[u] = struct{}{}
+		unique = append(unique, u)
+	}
+
+	results := make(map[string]APIHealthStatus, len(unique))
+	if len(unique) == 0 {
+		return results
+	}
+
+	baseClient := util.CreateBoundNoProxyHTTPClient(network, httpInterface)
+	probeClient := *baseClient
+	probeClient.Timeout = 6 * time.Second
+
+	const maxWorkers = 6
+	sem := make(chan struct{}, maxWorkers)
+	var wg sync.WaitGroup
+	var resMu sync.Mutex
+
+	for _, targetURL := range unique {
+		wg.Add(1)
+		sem <- struct{}{}
+		go func(u string) {
+			defer wg.Done()
+			defer func() { <-sem }()
+			_, _, status, _ := probeSingleIPURL(network, httpInterface, &probeClient, u, ipLabel, extract)
+			resMu.Lock()
+			results[u] = status
+			resMu.Unlock()
+		}(targetURL)
+	}
+	wg.Wait()
+	return results
 }
 
 // TestPublicIP tests the configured API URLs for the specified IP version ("ipv4" or "ipv6")

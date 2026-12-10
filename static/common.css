@@ -886,10 +886,8 @@ input[type="checkbox"].form-check-inline:focus-visible {
 .ip-api-summary__pill {
     display: inline-flex;
     align-items: center;
+    gap: 5px;
     max-width: 220px;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
     padding: 2px 8px;
     border-radius: 999px;
     border: 1px solid rgba(37, 99, 235, 0.25);
@@ -897,6 +895,17 @@ input[type="checkbox"].form-check-inline:focus-visible {
     color: var(--accent);
     font-size: 11.5px;
     font-weight: 500;
+}
+
+.ip-api-summary__pill__text {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.ip-api-summary__pill .ip-api-chip__dot {
+    width: 6px;
+    height: 6px;
 }
 
 .ip-api-summary__pill.is-custom {
@@ -915,6 +924,35 @@ input[type="checkbox"].form-check-inline:focus-visible {
     margin-top: 10px;
     padding-top: 10px;
     border-top: 1px dashed var(--border-color);
+}
+
+.ip-api-drawer__bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 8px;
+}
+
+.ip-api-drawer__hint {
+    display: inline-flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 10px;
+    font-size: 11.5px;
+    color: var(--text-muted);
+}
+
+.ip-api-drawer__legend {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+}
+
+.ip-api-drawer__bar .btn {
+    font-size: 11.5px;
+    padding: 2px 8px;
 }
 
 .ip-api-picker.is-expanded .ip-api-drawer {
@@ -978,15 +1016,28 @@ input[type="checkbox"].form-check-inline:focus-visible {
 }
 
 .ip-api-chip__dot {
-    width: 6px;
-    height: 6px;
+    width: 7px;
+    height: 7px;
     border-radius: 50%;
     background-color: var(--border-strong);
     flex-shrink: 0;
+    transition: background-color 0.2s ease, box-shadow 0.2s ease;
 }
 
 .ip-api-chip.is-active .ip-api-chip__dot {
     background-color: var(--accent);
+}
+
+.ip-api-chip__dot.is-ok,
+.ip-api-chip.is-active .ip-api-chip__dot.is-ok {
+    background-color: var(--success);
+    box-shadow: 0 0 0 2px var(--success-soft);
+}
+
+.ip-api-chip__dot.is-err,
+.ip-api-chip.is-active .ip-api-chip__dot.is-err {
+    background-color: var(--danger);
+    box-shadow: 0 0 0 2px var(--danger-soft);
 }
 
 .ip-test-result {
