@@ -1208,6 +1208,71 @@ func TestSessionPersistenceAcrossContainerRestart(t *testing.T) {
 	}
 }
 
+func TestSessionLifetimeAndSlidingRenewal(t *testing.T) {
+	dir := t.TempDir()
+	confPath := filepath.Join(dir, "conf.yaml")
+	t.Setenv(util.ConfigFilePathENV, confPath)
+	ld.resetAll()
+	setSession(&http.Cookie{}, "")
+	t.Cleanup(func() {
+		ld.resetAll()
+		setSession(&http.Cookie{}, "")
+	})
+
+	hashed, err := util.HashPassword("Str0ng!Pass#2026")
+	if err != nil {
+		t.Fatalf("HashPassword: %v", err)
+	}
+	// WAN access allowed (NotAllowWanAccess = false), no 2FA -> should get 7 days instead of 1 day
+	seed := config.Config{
+		User: config.User{
+			Username: "admin",
+			Password: hashed,
+		},
+		NotAllowWanAccess: false,
+		Lang:              "vi",
+	}
+	if err := seed.SaveConfig(); err != nil {
+		t.Fatalf("SaveConfig: %v", err)
+	}
+
+	loginPayload, _ := json.Marshal(map[string]string{"Username": "admin", "Password": "Str0ng!Pass#2026"})
+	loginReq := httptest.NewRequest(http.MethodPost, "/loginFunc", bytes.NewReader(loginPayload))
+	loginReq.RemoteAddr = "203.0.113.10:1234"
+	loginRec := httptest.NewRecorder()
+	RequirePost(LoginFunc)(loginRec, loginReq)
+	cookies := loginRec.Result().Cookies()
+	if len(cookies) != 1 {
+		t.Fatalf("expected 1 cookie, got %d", len(cookies))
+	}
+	if remaining := time.Until(cookies[0].Expires); remaining < 6*24*time.Hour {
+		t.Fatalf("expected WAN session TTL >= 6 days (7d), got %v", remaining)
+	}
+
+	// Simulate nearing expiration (< 3.5 days remaining) and verify Auth slides expiration forward
+	nearExpiryCookie := &http.Cookie{
+		Name:     cookieName,
+		Value:    cookies[0].Value,
+		Path:     "/",
+		Expires:  time.Now().Add(24 * time.Hour),
+		HttpOnly: true,
+	}
+	setSessionForUser(nearExpiryCookie, "csrf-slide", "admin")
+
+	slideReq := httptest.NewRequest(http.MethodGet, "/", nil)
+	slideReq.RemoteAddr = "203.0.113.10:1234"
+	slideReq.AddCookie(nearExpiryCookie)
+	slideRec := httptest.NewRecorder()
+	Auth(Writing)(slideRec, slideReq)
+	if slideRec.Code != http.StatusOK {
+		t.Fatalf("Auth status = %d", slideRec.Code)
+	}
+	renewedCookies := slideRec.Result().Cookies()
+	if len(renewedCookies) != 1 || time.Until(renewedCookies[0].Expires) < 6*24*time.Hour {
+		t.Fatalf("expected sliding renewal cookie to ~7 days, got %+v", renewedCookies)
+	}
+}
+
 func TestPublicIPEndpointAndLiveRefresh(t *testing.T) {
 	dir := t.TempDir()
 	confPath := filepath.Join(dir, "conf.yaml")

@@ -78,10 +78,42 @@ func setSessionForUser(cookie *http.Cookie, csrf, username string) {
 	csrfTokenInSystem = csrf
 	sessionLoadedPath = util.GetConfigFilePath()
 	if cookie != nil && cookie.Value != "" && csrf != "" && username != "" {
-		_ = config.SaveEncryptedSession(cookie.Value, csrf, username, cookie.Expires)
+		if err := config.SaveEncryptedSession(cookie.Value, csrf, username, cookie.Expires); err != nil {
+			util.Log("Lưu phiên đăng nhập thất bại: %v", err)
+		}
 	} else {
 		_ = config.ClearEncryptedSession()
 	}
+}
+
+func sessionTTL(conf config.Config) time.Duration {
+	if conf.NotAllowWanAccess || conf.TOTPEnabled {
+		return 30 * 24 * time.Hour
+	}
+	return 7 * 24 * time.Hour
+}
+
+func renewSessionExpiry(w http.ResponseWriter, r *http.Request, username string, ttl time.Duration) {
+	sessionMu.Lock()
+	defer sessionMu.Unlock()
+	if cookieInSystem == nil || cookieInSystem.Value == "" || csrfTokenInSystem == "" {
+		return
+	}
+	newExp := time.Now().Add(ttl)
+	renewed := &http.Cookie{
+		Name:     cookieName,
+		Value:    cookieInSystem.Value,
+		Path:     "/",
+		Expires:  newExp,
+		HttpOnly: true,
+		SameSite: http.SameSiteLaxMode,
+		Secure:   isHTTPSRequest(r),
+	}
+	cookieInSystem = renewed
+	if err := config.SaveEncryptedSession(renewed.Value, csrfTokenInSystem, username, newExp); err != nil {
+		util.Log("Gia hạn phiên đăng nhập thất bại: %v", err)
+	}
+	http.SetCookie(w, renewed)
 }
 
 func buildExpiredCookie(r *http.Request) *http.Cookie {
@@ -131,15 +163,16 @@ func setSecurityHeaders(w http.ResponseWriter, noStore bool) {
 }
 
 func issueSession(w http.ResponseWriter, r *http.Request, username string, notAllowWanAccess bool) string {
-	timeoutDays := 1
-	if notAllowWanAccess {
-		timeoutDays = 30
+	conf, _ := config.GetConfigCached()
+	ttl := 7 * 24 * time.Hour
+	if notAllowWanAccess || conf.TOTPEnabled {
+		ttl = 30 * 24 * time.Hour
 	}
 	newCookie := &http.Cookie{
 		Name:     cookieName,
 		Value:    util.GenerateToken(username),
 		Path:     "/",
-		Expires:  time.Now().AddDate(0, 0, timeoutDays),
+		Expires:  time.Now().Add(ttl),
 		HttpOnly: true,
 		SameSite: http.SameSiteLaxMode,
 		Secure:   isHTTPSRequest(r),
@@ -256,6 +289,10 @@ func Auth(f ViewFunc) ViewFunc {
 		if token != "" &&
 			subtle.ConstantTimeCompare([]byte(token), []byte(cookieInWeb.Value)) == 1 &&
 			expires.After(time.Now()) {
+			ttl := sessionTTL(conf)
+			if conf.Username != "" && time.Until(expires) < ttl/2 {
+				renewSessionExpiry(w, r, conf.Username, ttl)
+			}
 			f(w, r) // 执行被装饰的函数
 			return
 		}

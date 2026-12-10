@@ -304,6 +304,9 @@ Công cụ tự động thu thập địa chỉ IPv4 hoặc IPv6 công khai và 
 
 ## Changelog
 
+### v1.8.5 — 2026-12-11
+- Nâng thời hạn phiên đăng nhập qua WAN lên `7` ngày (`30` ngày khi bật 2FA hoặc chỉ cho phép LAN), bổ sung tự động gia hạn trượt (`sliding renewal`) và ghi nhật ký nếu tệp phiên `.ddns_pro_session` gặp lỗi.
+
 ### v1.8.4 — 2026-12-11
 - Đặt khung cấu hình **Máy chủ gửi email (SMTP)** mặc định ở trạng thái thu gọn kèm nhãn trạng thái ngắn gọn, bấm để mở rộng khi cần chỉnh sửa.
 

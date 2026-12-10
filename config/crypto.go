@@ -267,14 +267,17 @@ func LoadEncryptedSession() (token, csrfToken, username string, expires time.Tim
 	}
 	key, err := resolveConfigAESKey(configPath, false)
 	if err != nil {
+		util.Log("Không thể tải khóa giải mã phiên đăng nhập: %v", err)
 		return "", "", "", time.Time{}, false
 	}
 	plain, err := decryptSecretValue(strings.TrimSpace(string(raw)), key)
 	if err != nil {
+		util.Log("Không thể giải mã phiên đăng nhập đã lưu: %v", err)
 		return "", "", "", time.Time{}, false
 	}
 	var s persistedSession
 	if err := json.Unmarshal([]byte(plain), &s); err != nil {
+		util.Log("Dữ liệu phiên đăng nhập đã lưu không hợp lệ: %v", err)
 		return "", "", "", time.Time{}, false
 	}
 	exp := time.Unix(0, s.ExpiresUnix)
